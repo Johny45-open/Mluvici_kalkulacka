@@ -16521,6 +16521,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   StatsDisplayConfig get statsDisplayConfigForTest => _statsDisplayConfig;
 
   @visibleForTesting
+  List<StatsSummarySection> get statsSummaryOrderForTest => _statsSummaryOrder;
+
+  @visibleForTesting
   void setStatsDisplayPresetForTest(StatsDisplayPreset preset) =>
       _setStatsDisplayPreset(preset);
 

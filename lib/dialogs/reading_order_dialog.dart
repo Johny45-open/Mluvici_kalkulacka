@@ -452,6 +452,29 @@ class _StatsSummaryReadingOrderDialogState
                   ),
                   container: true,
                   explicitChildNodes: true,
+                  // Akce pro čtečku: pohyb výběru nezávisle na šipkách.
+                  customSemanticsActions: {
+                    if (_sectionSelectedIdx > 0)
+                      CustomSemanticsAction(
+                        label: p._s(
+                          'Vybrat předchozí položku',
+                          'Select previous item',
+                        ),
+                      ): () {
+                        setState(() => _sectionSelectedIdx--);
+                        _announceSection();
+                      },
+                    if (_sectionSelectedIdx < p._statsSummaryOrder.length - 1)
+                      CustomSemanticsAction(
+                        label: p._s(
+                          'Vybrat další položku',
+                          'Select next item',
+                        ),
+                      ): () {
+                        setState(() => _sectionSelectedIdx++);
+                        _announceSection();
+                      },
+                  },
                   child: Focus(
                     onKeyEvent: (n, e) => _handleKey(n, e, true),
                     child: Container(
@@ -607,38 +630,35 @@ class _StatsSummaryReadingOrderDialogState
                                           ),
                                         ),
                                       ),
-                                      // Tlačítka nejsou samostatné Tab – ExcludeFocusTraversal, jako u ostatních dialogů
-                                      ExcludeFocusTraversal(
-                                        child: Semantics(
-                                          button: true,
-                                          label: p._s(
-                                            'Posunout $label výše',
-                                            'Move $label up',
-                                          ),
-                                          enabled: !isFirst,
-                                          child: OutlinedButton(
-                                            onPressed: isFirst
-                                                ? null
-                                                : () => _moveSection(i, -1),
-                                            child: Text(p._s('Výše', 'Up')),
-                                          ),
+                                      // Tlačítka jsou v řádu Tab (bez ExcludeFocusTraversal):
+                                      // myš, klávesnice i čtečka obrazovky je musí dosáhnout.
+                                      Semantics(
+                                        button: true,
+                                        label: p._s(
+                                          'Posunout $label výše',
+                                          'Move $label up',
+                                        ),
+                                        enabled: !isFirst,
+                                        child: OutlinedButton(
+                                          onPressed: isFirst
+                                              ? null
+                                              : () => _moveSection(i, -1),
+                                          child: Text(p._s('Výše', 'Up')),
                                         ),
                                       ),
                                       const SizedBox(width: 4),
-                                      ExcludeFocusTraversal(
-                                        child: Semantics(
-                                          button: true,
-                                          label: p._s(
-                                            'Posunout $label níže',
-                                            'Move $label down',
-                                          ),
-                                          enabled: !isLast,
-                                          child: OutlinedButton(
-                                            onPressed: isLast
-                                                ? null
-                                                : () => _moveSection(i, 1),
-                                            child: Text(p._s('Níže', 'Down')),
-                                          ),
+                                      Semantics(
+                                        button: true,
+                                        label: p._s(
+                                          'Posunout $label níže',
+                                          'Move $label down',
+                                        ),
+                                        enabled: !isLast,
+                                        child: OutlinedButton(
+                                          onPressed: isLast
+                                              ? null
+                                              : () => _moveSection(i, 1),
+                                          child: Text(p._s('Níže', 'Down')),
                                         ),
                                       ),
                                     ],
@@ -751,6 +771,29 @@ class _StatsSummaryReadingOrderDialogState
                   ),
                   container: true,
                   explicitChildNodes: true,
+                  // Akce pro čtečku: pohyb výběru nezávisle na šipkách.
+                  customSemanticsActions: {
+                    if (_itemSelectedIdx > 0)
+                      CustomSemanticsAction(
+                        label: p._s(
+                          'Vybrat předchozí položku',
+                          'Select previous item',
+                        ),
+                      ): () {
+                        setState(() => _itemSelectedIdx--);
+                        _announceItem();
+                      },
+                    if (_itemSelectedIdx < p._statsDisplayConfig.order.length - 1)
+                      CustomSemanticsAction(
+                        label: p._s(
+                          'Vybrat další položku',
+                          'Select next item',
+                        ),
+                      ): () {
+                        setState(() => _itemSelectedIdx++);
+                        _announceItem();
+                      },
+                  },
                   child: Focus(
                     onKeyEvent: (n, e) => _handleKey(n, e, false),
                     child: Container(
@@ -857,37 +900,33 @@ class _StatsSummaryReadingOrderDialogState
                                           ),
                                         ),
                                       ),
-                                      ExcludeFocusTraversal(
-                                        child: Semantics(
-                                          button: true,
-                                          label: p._s(
-                                            'Posunout $label výše',
-                                            'Move $label up',
-                                          ),
-                                          enabled: !isFirst,
-                                          child: OutlinedButton(
-                                            onPressed: isFirst
-                                                ? null
-                                                : () => _moveItem(i, -1),
-                                            child: Text(p._s('Výše', 'Up')),
-                                          ),
+                                      Semantics(
+                                        button: true,
+                                        label: p._s(
+                                          'Posunout $label výše',
+                                          'Move $label up',
+                                        ),
+                                        enabled: !isFirst,
+                                        child: OutlinedButton(
+                                          onPressed: isFirst
+                                              ? null
+                                              : () => _moveItem(i, -1),
+                                          child: Text(p._s('Výše', 'Up')),
                                         ),
                                       ),
                                       const SizedBox(width: 4),
-                                      ExcludeFocusTraversal(
-                                        child: Semantics(
-                                          button: true,
-                                          label: p._s(
-                                            'Posunout $label níže',
-                                            'Move $label down',
-                                          ),
-                                          enabled: !isLast,
-                                          child: OutlinedButton(
-                                            onPressed: isLast
-                                                ? null
-                                                : () => _moveItem(i, 1),
-                                            child: Text(p._s('Níže', 'Down')),
-                                          ),
+                                      Semantics(
+                                        button: true,
+                                        label: p._s(
+                                          'Posunout $label níže',
+                                          'Move $label down',
+                                        ),
+                                        enabled: !isLast,
+                                        child: OutlinedButton(
+                                          onPressed: isLast
+                                              ? null
+                                              : () => _moveItem(i, 1),
+                                          child: Text(p._s('Níže', 'Down')),
                                         ),
                                       ),
                                     ],
