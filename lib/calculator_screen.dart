@@ -113,18 +113,23 @@ Widget _buildTransientAnnouncementRegion(
   );
 }
 
-class _HistoryAnnouncementRegion extends StatefulWidget {
-  const _HistoryAnnouncementRegion({required this.parent});
+class _DialogAnnouncementRegion extends StatefulWidget {
+  const _DialogAnnouncementRegion({
+    required this.parent,
+    this.semanticsKey = const ValueKey<String>(
+      'dialog_announcement_live_region',
+    ),
+  });
 
   final _CalculatorScreenState parent;
+  final Key semanticsKey;
 
   @override
-  State<_HistoryAnnouncementRegion> createState() =>
-      _HistoryAnnouncementRegionState();
+  State<_DialogAnnouncementRegion> createState() =>
+      _DialogAnnouncementRegionState();
 }
 
-class _HistoryAnnouncementRegionState
-    extends State<_HistoryAnnouncementRegion> {
+class _DialogAnnouncementRegionState extends State<_DialogAnnouncementRegion> {
   final _TransientAnnouncementController _announcementController =
       _TransientAnnouncementController();
 
@@ -133,12 +138,12 @@ class _HistoryAnnouncementRegionState
   @override
   void initState() {
     super.initState();
-    widget.parent._registerHistoryAnnouncementPublisher(this, _publisher);
+    widget.parent._registerDialogAnnouncementPublisher(this, _publisher);
   }
 
   @override
   void dispose() {
-    widget.parent._unregisterHistoryAnnouncementPublisher(this);
+    widget.parent._unregisterDialogAnnouncementPublisher(this);
     _announcementController.dispose();
     super.dispose();
   }
@@ -147,7 +152,7 @@ class _HistoryAnnouncementRegionState
   Widget build(BuildContext context) {
     return _buildTransientAnnouncementRegion(
       _announcementController,
-      semanticsKey: const ValueKey<String>('history_announcement_live_region'),
+      semanticsKey: widget.semanticsKey,
     );
   }
 }
@@ -954,8 +959,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   /// aplikace, nikoli skutečný počet vyslovení NVDA/TalkBack.
   int _publishedAnnouncementCount = 0;
 
-  Object? _historyAnnouncementOwner;
-  void Function(String)? _historyAnnouncementPublisher;
+  Object? _dialogAnnouncementOwner;
+  void Function(String)? _dialogAnnouncementPublisher;
 
   bool _scientificFunctionsPage = false;
   List<String> _quickAccessFunctions = ['SIN', 'x²', '√', 'π', 'e'];
@@ -3339,8 +3344,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     FocusManager.instance.removeListener(_handlePrimaryFocusChanged);
-    _historyAnnouncementOwner = null;
-    _historyAnnouncementPublisher = null;
+    _dialogAnnouncementOwner = null;
+    _dialogAnnouncementPublisher = null;
     _globalAnnouncementController.dispose();
     _scientificAnnouncementController.dispose();
     final accessibilityEventsSubscription = _accessibilityEventsSubscription;
@@ -4200,16 +4205,11 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   /// Nikdy současně s vlastním TTS stejné události.
   void _publishSemanticsAnnouncement(String formatted) {
     if (formatted.isEmpty || !mounted) return;
-    final historyPublisher = _historyAnnouncementPublisher;
+    final dialogPublisher = _dialogAnnouncementPublisher;
     _lastPublishedAnnouncement = formatted;
     _publishedAnnouncementCount++;
-    if (historyPublisher != null) {
-      historyPublisher(formatted);
-      return;
-    }
     if (defaultTargetPlatform == TargetPlatform.windows) {
       _globalAnnouncementController.clear();
-      bool delivered = false;
       try {
         final view = View.of(context);
         TextDirection dir = TextDirection.ltr;
@@ -4219,31 +4219,49 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           dir = TextDirection.ltr;
         }
         // ignore: deprecated_member_use_from_same_package
-        unawaited(SemanticsService.sendAnnouncement(view, formatted, dir));
-        delivered = true;
+        unawaited(
+          SemanticsService.sendAnnouncement(view, formatted, dir).catchError((
+            _,
+          ) {
+            if (!mounted) return;
+            final fallbackPublisher = _dialogAnnouncementPublisher;
+            if (fallbackPublisher != null) {
+              fallbackPublisher(formatted);
+            } else {
+              _globalAnnouncementController.publish(formatted);
+            }
+          }),
+        );
       } catch (_) {
-        delivered = false;
+        if (mounted) {
+          if (dialogPublisher != null) {
+            dialogPublisher(formatted);
+          } else {
+            _globalAnnouncementController.publish(formatted);
+          }
+        }
       }
-      if (!delivered && mounted) {
-        _globalAnnouncementController.publish(formatted);
-      }
+      return;
+    }
+    if (dialogPublisher != null) {
+      dialogPublisher(formatted);
       return;
     }
     _globalAnnouncementController.publish(formatted);
   }
 
-  void _registerHistoryAnnouncementPublisher(
+  void _registerDialogAnnouncementPublisher(
     Object owner,
     void Function(String) publisher,
   ) {
-    _historyAnnouncementOwner = owner;
-    _historyAnnouncementPublisher = publisher;
+    _dialogAnnouncementOwner = owner;
+    _dialogAnnouncementPublisher = publisher;
   }
 
-  void _unregisterHistoryAnnouncementPublisher(Object owner) {
-    if (!identical(_historyAnnouncementOwner, owner)) return;
-    _historyAnnouncementOwner = null;
-    _historyAnnouncementPublisher = null;
+  void _unregisterDialogAnnouncementPublisher(Object owner) {
+    if (!identical(_dialogAnnouncementOwner, owner)) return;
+    _dialogAnnouncementOwner = null;
+    _dialogAnnouncementPublisher = null;
   }
 
   Future<int?> speak(String text, {bool force = false}) async {
@@ -17369,7 +17387,12 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                     ),
             ),
             actions: [
-              _HistoryAnnouncementRegion(parent: this),
+              _DialogAnnouncementRegion(
+                parent: this,
+                semanticsKey: const ValueKey<String>(
+                  'history_announcement_live_region',
+                ),
+              ),
               TextButton(
                 onPressed: historyEmpty
                     ? null
@@ -17390,7 +17413,11 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         },
       ),
     );
-    if (_history.isEmpty) speak(_l10n.emptyHistory);
+    if (_history.isEmpty) {
+      unawaited(
+        announceEvent(_l10n.emptyHistory, category: SpeechCategory.actionConfirm),
+      );
+    }
   }
 
   void _showClearHistoryConfirmation() {

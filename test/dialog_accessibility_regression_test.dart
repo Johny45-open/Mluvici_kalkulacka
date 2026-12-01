@@ -1,0 +1,188 @@
+import 'package:flutter/foundation.dart'
+    show debugDefaultTargetPlatformOverride;
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mluvici_kalkulacka/main.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  final List<String> ttsLog = <String>[];
+
+  setUp(() {
+    ttsLog.clear();
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      'modeQuestionAsked': true,
+    });
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(const MethodChannel('flutter_tts'), (
+          MethodCall call,
+        ) async {
+          if (call.method == 'speak') {
+            ttsLog.add(call.arguments as String? ?? '');
+          }
+          return 1;
+        });
+  });
+
+  tearDown(() {
+    debugDefaultTargetPlatformOverride = null;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(const MethodChannel('flutter_tts'), null);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockDecodedMessageHandler<dynamic>(
+          SystemChannels.accessibility,
+          null,
+        );
+  });
+
+  List<String> captureWindowsAnnouncements() {
+    final announcements = <String>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockDecodedMessageHandler<dynamic>(SystemChannels.accessibility, (
+          dynamic message,
+        ) async {
+          if (message is Map && message['type'] == 'announce') {
+            final data = message['data'];
+            if (data is Map && data['message'] is String) {
+              announcements.add(data['message'] as String);
+            }
+          }
+          return null;
+        });
+    return announcements;
+  }
+
+  Future<dynamic> pumpApp(
+    WidgetTester tester, {
+    required ScreenReaderMode mode,
+  }) async {
+    await tester.pumpWidget(
+      const ScientificCalculatorApp(locale: Locale('cs')),
+    );
+    await tester.pump();
+    final state = tester.state(find.byType(CalculatorScreen)) as dynamic;
+    state.updateGlobalSettingsForTest(
+      (GlobalSettings s) => s.copyWith(
+        screenReaderMode: mode,
+        ttsEnabled: true,
+      ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    ttsLog.clear();
+    return state;
+  }
+
+  group('Regrese přístupnosti dialogů (Windows)', () {
+    testWidgets(
+      'Windows + ON: otevření prázdné historie oznamuje přes SystemChannels.accessibility a bez TTS',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final announcements = captureWindowsAnnouncements();
+        final state = await pumpApp(tester, mode: ScreenReaderMode.on);
+
+        state.showHistoryDialogForTest();
+        await tester.pumpAndSettle();
+
+        expect(
+          announcements.any(
+            (m) =>
+                m.toLowerCase().contains('prázdná') ||
+                m.toLowerCase().contains('empty'),
+          ),
+          isTrue,
+        );
+        expect(ttsLog, isEmpty);
+      },
+    );
+
+    testWidgets(
+      'Windows + ON: smazání posledního záznamu historie oznamuje přes SystemChannels.accessibility a vypne Vymazat historii',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final announcements = captureWindowsAnnouncements();
+        final state = await pumpApp(tester, mode: ScreenReaderMode.on);
+
+        state.addHistoryEntryForTest(
+          CalculationHistoryEntry(expression: '2+3', numericResult: '5'),
+        );
+        state.showHistoryDialogForTest();
+        await tester.pumpAndSettle();
+        announcements.clear();
+        ttsLog.clear();
+
+        await tester.tap(find.byIcon(Icons.delete_outline).first);
+        await tester.pumpAndSettle();
+
+        expect(
+          announcements.any(
+            (m) =>
+                m.toLowerCase().contains('prázdná') ||
+                m.toLowerCase().contains('empty'),
+          ),
+          isTrue,
+        );
+        expect(ttsLog, isEmpty);
+
+        final clearButton = tester.widget<TextButton>(
+          find
+              .descendant(
+                of: find.byType(AlertDialog),
+                matching: find.byType(TextButton),
+              )
+              .first,
+        );
+        expect(clearButton.onPressed, isNull);
+      },
+    );
+
+    testWidgets(
+      'Windows + OFF / AUTO (UNKNOWN): režimy čtečky při otevření prázdné historie',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final announcements = captureWindowsAnnouncements();
+
+        // OFF -> právě 1 TTS, žádné Semantics announce
+        final stateOff = await pumpApp(tester, mode: ScreenReaderMode.off);
+        stateOff.showHistoryDialogForTest();
+        await tester.pumpAndSettle();
+        expect(announcements, isEmpty);
+        expect(ttsLog, hasLength(1));
+
+        await tester.tap(
+          find
+              .descendant(
+                of: find.byType(AlertDialog),
+                matching: find.byType(TextButton),
+              )
+              .last,
+        );
+        await tester.pumpAndSettle();
+
+        // AUTO (UNKNOWN před detekcí) -> ticho (žádné Semantics announce ani TTS)
+        announcements.clear();
+        ttsLog.clear();
+        final stateAutoUnknown = await pumpApp(
+          tester,
+          mode: ScreenReaderMode.auto,
+        );
+        stateAutoUnknown.showHistoryDialogForTest();
+        await tester.pumpAndSettle();
+        expect(
+          announcements.where(
+            (m) =>
+                m.toLowerCase().contains('empty') ||
+                m.toLowerCase().contains('prázdná'),
+          ),
+          isEmpty,
+        );
+        expect(ttsLog, isEmpty);
+      },
+    );
+  });
+}
