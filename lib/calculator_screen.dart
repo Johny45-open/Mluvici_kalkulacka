@@ -307,6 +307,17 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   // či racionální tvar, pokud patří k aktuálnímu výsledku (klíč + generace),
   // jinak numerický _lastResult. Přesnost se nikdy neodvozuje parsováním
   // numerického řetězce.
+  String get _numericDisplayResult {
+    if (_lastResult.isEmpty) return '0.';
+    if (!_usePeriodicNotation &&
+        _lastResult.contains('(') &&
+        _lastNumericValue != null &&
+        _lastNumericValue!.isFinite) {
+      return _formatNumberSmart(_lastNumericValue!);
+    }
+    return _lastResult;
+  }
+
   String get _displayedResultString {
     final exact = _lastExact;
     if (_isLastExactValid && _lastResult.isNotEmpty) {
@@ -314,7 +325,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       final r = _validRationalNonTrivial;
       if (r != null) return r.toDisplayString();
     }
-    return _lastResult.isEmpty ? '0.' : _lastResult;
+    return _numericDisplayResult;
   }
 
   // Aktivní reprezentace výsledku mimo zlomkový pohled podle skutečně
@@ -333,9 +344,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         if (_isSurdValid || _validRationalNonTrivial != null) {
           return _displayedResultString;
         }
-        return _lastResult.isEmpty ? '0.' : _lastResult;
+        return _numericDisplayResult;
       case ResultDisplayMode.segment:
-        return _lastResult.isEmpty ? '0.' : _lastResult;
+        return _numericDisplayResult;
     }
   }
 
@@ -1037,7 +1048,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     });
   }
 
-  bool _usePeriodicNotation = true;
+  bool get _usePeriodicNotation =>
+      activeAccessibilitySettings.usePeriodicNotation;
   int _precision = 2;
   double? _lastNumericValue;
   // Monotónní generace výsledku: razítko platnosti _lastExact a zlomkového
@@ -2181,16 +2193,18 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     // ... pak i surd vložený do delšího zápisu ("2+6√2", "Výsledek je 6√2").
     // Znaky √/∛ se v běžných větách nevyskytují, takže je to bezpečné.
     String result = _speakSurdsInSentence(text);
-    result = result.replaceAllMapped(RegExp(r'(\d+)(?:[.,](\d*))?\((\d+)\)'), (
-      m,
-    ) {
-      final intPart = m.group(1)!;
-      final nonRepeating = m.group(2) ?? '';
-      final period = m.group(3)!;
-      final suffix = _s('periodických', 'repeating');
-      if (nonRepeating.isEmpty) return '$intPart,$period $suffix';
-      return '$intPart,$nonRepeating, $period $suffix';
-    });
+    if (_usePeriodicNotation) {
+      result = result.replaceAllMapped(RegExp(r'(\d+)(?:[.,](\d*))?\((\d+)\)'), (
+        m,
+      ) {
+        final intPart = m.group(1)!;
+        final nonRepeating = m.group(2) ?? '';
+        final period = m.group(3)!;
+        final suffix = _s('periodických', 'repeating');
+        if (nonRepeating.isEmpty) return '$intPart,$period $suffix';
+        return '$intPart,$nonRepeating, $period $suffix';
+      });
+    }
     // Centrální exponenciální převod (mantisa E±exponent) – používá ordinál
     // pro češtinu. Mantisa s tečkou i čárkou ("1.5E+03" i "1,5E+03").
     result = result.replaceAllMapped(RegExp(r"(\d+(?:[.,]\d+)?)E([+-])(\d+)"), (
@@ -7255,7 +7269,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     }
     if (_isForceDecimalActive) {
       if (_lastResult == 'Error') return _s('Chyba', 'Error');
-      return _spokenForDisplay(_lastResult.isEmpty ? '0.' : _lastResult);
+      return _spokenForDisplay(_numericDisplayResult);
     }
     final active = _activeResultString();
     // R7: chybový stav číst lokalizovaně ("Chyba"/"Error"),

@@ -257,8 +257,7 @@ class _StatsSummaryReadingOrderDialogState
   }
 
   void _announceItem() {
-    final entry =
-        widget.parent._statsDisplayConfig.order[_itemSelectedIdx];
+    final entry = widget.parent._statsDisplayConfig.order[_itemSelectedIdx];
     final label = widget.parent._getStatsOrderEntryLabel(entry);
     widget.parent._announce(
       '$label, ${_itemSelectedIdx + 1} z ${widget.parent._statsDisplayConfig.order.length}',
@@ -466,10 +465,7 @@ class _StatsSummaryReadingOrderDialogState
                       },
                     if (_sectionSelectedIdx < p._statsSummaryOrder.length - 1)
                       CustomSemanticsAction(
-                        label: p._s(
-                          'Vybrat další položku',
-                          'Select next item',
-                        ),
+                        label: p._s('Vybrat další položku', 'Select next item'),
                       ): () {
                         setState(() => _sectionSelectedIdx++);
                         _announceSection();
@@ -630,35 +626,30 @@ class _StatsSummaryReadingOrderDialogState
                                           ),
                                         ),
                                       ),
-                                      // Tlačítka jsou v řádu Tab (bez ExcludeFocusTraversal):
-                                      // myš, klávesnice i čtečka obrazovky je musí dosáhnout.
-                                      Semantics(
-                                        button: true,
-                                        label: p._s(
-                                          'Posunout $label výše',
-                                          'Move $label up',
-                                        ),
-                                        enabled: !isFirst,
-                                        child: OutlinedButton(
-                                          onPressed: isFirst
-                                              ? null
-                                              : () => _moveSection(i, -1),
-                                          child: Text(p._s('Výše', 'Up')),
+                                      // OutlinedButton má vlastní sémantiku a je v Tab pořadí.
+                                      OutlinedButton(
+                                        onPressed: isFirst
+                                            ? null
+                                            : () => _moveSection(i, -1),
+                                        child: Text(
+                                          p._s('Výše', 'Up'),
+                                          semanticsLabel: p._s(
+                                            'Posunout $label výše',
+                                            'Move $label up',
+                                          ),
                                         ),
                                       ),
                                       const SizedBox(width: 4),
-                                      Semantics(
-                                        button: true,
-                                        label: p._s(
-                                          'Posunout $label níže',
-                                          'Move $label down',
-                                        ),
-                                        enabled: !isLast,
-                                        child: OutlinedButton(
-                                          onPressed: isLast
-                                              ? null
-                                              : () => _moveSection(i, 1),
-                                          child: Text(p._s('Níže', 'Down')),
+                                      OutlinedButton(
+                                        onPressed: isLast
+                                            ? null
+                                            : () => _moveSection(i, 1),
+                                        child: Text(
+                                          p._s('Níže', 'Down'),
+                                          semanticsLabel: p._s(
+                                            'Posunout $label níže',
+                                            'Move $label down',
+                                          ),
                                         ),
                                       ),
                                     ],
@@ -783,12 +774,10 @@ class _StatsSummaryReadingOrderDialogState
                         setState(() => _itemSelectedIdx--);
                         _announceItem();
                       },
-                    if (_itemSelectedIdx < p._statsDisplayConfig.order.length - 1)
+                    if (_itemSelectedIdx <
+                        p._statsDisplayConfig.order.length - 1)
                       CustomSemanticsAction(
-                        label: p._s(
-                          'Vybrat další položku',
-                          'Select next item',
-                        ),
+                        label: p._s('Vybrat další položku', 'Select next item'),
                       ): () {
                         setState(() => _itemSelectedIdx++);
                         _announceItem();
@@ -900,33 +889,30 @@ class _StatsSummaryReadingOrderDialogState
                                           ),
                                         ),
                                       ),
-                                      Semantics(
-                                        button: true,
-                                        label: p._s(
-                                          'Posunout $label výše',
-                                          'Move $label up',
-                                        ),
-                                        enabled: !isFirst,
-                                        child: OutlinedButton(
-                                          onPressed: isFirst
-                                              ? null
-                                              : () => _moveItem(i, -1),
-                                          child: Text(p._s('Výše', 'Up')),
+                                      // OutlinedButton má vlastní sémantiku a je v Tab pořadí.
+                                      OutlinedButton(
+                                        onPressed: isFirst
+                                            ? null
+                                            : () => _moveItem(i, -1),
+                                        child: Text(
+                                          p._s('Výše', 'Up'),
+                                          semanticsLabel: p._s(
+                                            'Posunout $label výše',
+                                            'Move $label up',
+                                          ),
                                         ),
                                       ),
                                       const SizedBox(width: 4),
-                                      Semantics(
-                                        button: true,
-                                        label: p._s(
-                                          'Posunout $label níže',
-                                          'Move $label down',
-                                        ),
-                                        enabled: !isLast,
-                                        child: OutlinedButton(
-                                          onPressed: isLast
-                                              ? null
-                                              : () => _moveItem(i, 1),
-                                          child: Text(p._s('Níže', 'Down')),
+                                      OutlinedButton(
+                                        onPressed: isLast
+                                            ? null
+                                            : () => _moveItem(i, 1),
+                                        child: Text(
+                                          p._s('Níže', 'Down'),
+                                          semanticsLabel: p._s(
+                                            'Posunout $label níže',
+                                            'Move $label down',
+                                          ),
                                         ),
                                       ),
                                     ],

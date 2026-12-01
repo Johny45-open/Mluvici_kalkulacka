@@ -250,6 +250,38 @@ class _GlobalSettingsControls extends StatelessWidget {
             parent._s('Motiv změněn', 'Theme changed'),
           ),
         ),
+        const SizedBox(height: 12),
+        DropdownButtonFormField<CalculatorMode>(
+          decoration: InputDecoration(
+            labelText: parent._s(
+              'Výchozí režim po spuštění',
+              'Default startup mode',
+            ),
+          ),
+          value: parent._defaultMode,
+          items: [
+            for (final mode in CalculatorMode.values)
+              DropdownMenuItem<CalculatorMode>(
+                value: mode,
+                child: Text(parent._getModeName(mode)),
+              ),
+          ],
+          onChanged: (mode) {
+            if (mode == null || mode == parent._defaultMode) return;
+            parent._setDefaultMode(mode);
+            onChanged();
+            unawaited(
+              parent.announceEvent(
+                parent._s(
+                  'Výchozí režim po spuštění: ${parent._getModeName(mode)}',
+                  'Default startup mode: ${parent._getModeName(mode)}',
+                ),
+                category: SpeechCategory.settings,
+                interruptCurrentSpeech: true,
+              ),
+            );
+          },
+        ),
         const Divider(),
         Semantics(header: true, child: Text(parent._l10n.screenReaderSection)),
         SegmentedButton<ScreenReaderMode>(

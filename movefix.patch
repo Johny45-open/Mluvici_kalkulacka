@@ -1,0 +1,50 @@
+--- a/lib/dialogs/reading_order_dialog.dart
++++ b/lib/dialogs/reading_order_dialog.dart
+@@ -630,37 +630,19 @@ class _StatsSummaryReadingOrderDialogState
+                                           ),
+                                         ),
+                                       ),
+-                                      // Tlačítka jsou v řádu Tab (bez ExcludeFocusTraversal):
+-                                      // myš, klávesnice i čtečka obrazovky je musí dosáhnout.
+-                                      Semantics(
+-                                        button: true,
+-                                        label: p._s(
+-                                          'Posunout $label výše',
+-                                          'Move $label up',
+-                                        ),
+-                                        enabled: !isFirst,
+-                                        child: OutlinedButton(
+-                                          onPressed: isFirst
+-                                              ? null
+-                                              : () => _moveSection(i, -1),
+-                                          child: Text(p._s('Výše', 'Up')),
+-                                        ),
+-                                      ),
+-                                      const SizedBox(width: 4),
+-                                      Semantics(
+-                                        button: true,
+-                                        label: p._s(
+-                                          'Posunout $label níže',
+-                                          'Move $label down',
+-                                        ),
+-                                        enabled: !isLast,
+-                                        child: OutlinedButton(
+-                                          onPressed: isLast
+-                                              ? null
+-                                              : () => _moveSection(i, 1),
+-                                          child: Text(p._s('Níže', 'Down')),
+-                                        ),
+-                                      ),
++                                      // OutlinedButton vlastní plnou sémantiku.
++                                      OutlinedButton(
++                                        onPressed: isFirst ? null : () => _moveSection(i, -1),
++                                        child: Text(p._s('Výše', 'Up')),
++                                      ),
++                                      const SizedBox(width: 4),
++                                      OutlinedButton(
++                                        onPressed: isLast ? null : () => _moveSection(i, 1),
++                                        child: Text(p._s('Níže', 'Down')),
++                                      ),
+                                     ],
+                                   ),
+                                 ),
