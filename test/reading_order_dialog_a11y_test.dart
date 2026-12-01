@@ -310,5 +310,133 @@ void main() {
       expect(customActionLabels(list2), contains('Vybrat předchozí položku'));
       handle.dispose();
     });
+
+    testWidgets(
+      'sémantický strom obsahuje samostatné uzly tlačítek se správným stavem povolení',
+      (tester) async {
+        final state = await openReadingOrderDialog(tester);
+        final handle = tester.ensureSemantics();
+        await tester.pump();
+
+        final n = itemCount(state);
+        final nodes = collectSemanticsNodes(tester);
+        final buttonNodes = nodes.where((node) {
+          final data = node.getSemanticsData();
+          return data.flagsCollection.isButton &&
+              data.label.startsWith('Posunout ');
+        }).toList();
+
+        // 3 sekce + n položek = (3 + n) řádků, každý má 2 tlačítka (Výše, Níže).
+        expect(
+          buttonNodes.length,
+          equals(2 * (3 + n)),
+          reason:
+              'Všechna tlačítka Výše/Níže musí být samostatné sémantické uzly',
+        );
+
+        final disabledButtons = buttonNodes
+            .where((node) =>
+                node.getSemanticsData().flagsCollection.isEnabled ==
+                Tristate.isFalse)
+            .toList();
+        // V každém ze 2 seznamů je zakázáno 1. tlačítko Výše a poslední tlačítko Níže => celkem 4.
+        expect(
+          disabledButtons.length,
+          equals(4),
+          reason:
+              'První Výše a poslední Níže v obou seznamech musí být zakázaná',
+        );
+
+        handle.dispose();
+      },
+    );
+
+    testWidgets(
+      'Tab a Shift+Tab procházejí tlačítky, šipky na tlačítku nemění výběr a fokus zůstává po přesunu',
+      (tester) async {
+        final state = await openReadingOrderDialog(tester);
+        await tester.pump();
+
+        final upFinder = find.widgetWithText(OutlinedButton, 'Výše');
+        final downFinder = find.widgetWithText(OutlinedButton, 'Níže');
+
+        // Najdeme Tabem první povolené tlačítko Výše (uvnitř OutlinedButtonu).
+        FocusNode? firstUpNode;
+        for (var i = 0; i < 40; i++) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+          final pf = FocusManager.instance.primaryFocus;
+          if (pf == null) continue;
+          for (final el in upFinder.evaluate()) {
+            final textEl = find
+                .descendant(
+                  of: find.byWidget(el.widget),
+                  matching: find.byType(Text),
+                )
+                .evaluate();
+            if (textEl.isNotEmpty && Focus.of(textEl.first).hasPrimaryFocus) {
+              firstUpNode = Focus.of(textEl.first);
+              break;
+            }
+          }
+          if (firstUpNode != null) break;
+        }
+        expect(firstUpNode, isNotNull,
+            reason: 'Tab musí dosáhnout na tlačítko Výše');
+
+        // Ověření Shift+Tab a následného návratu Tabem.
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.pump();
+        expect(firstUpNode!.hasPrimaryFocus, isFalse);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        expect(firstUpNode.hasPrimaryFocus, isTrue);
+
+        // Šipka dolů na tlačítku nesmí být zachycena nadřazeným seznamem (nesmí spustit TTS výběru).
+        ttsLog.clear();
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pump();
+        expect(ttsLog, isEmpty,
+            reason: 'Šipka na tlačítku nesmí měnit výběr v seznamu');
+
+        // Přejdeme Tabem na povolené tlačítko Níže v prvním řádku nebo aktivujeme aktuální Výše
+        // a ověříme, že přesun ohlásí přesně jednu zprávu a fokus se neztratí.
+        FocusNode? downNode;
+        for (var i = 0; i < 5; i++) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+          for (final el in downFinder.evaluate()) {
+            final textEl = find
+                .descendant(
+                  of: find.byWidget(el.widget),
+                  matching: find.byType(Text),
+                )
+                .evaluate();
+            if (textEl.isNotEmpty && Focus.of(textEl.first).hasPrimaryFocus) {
+              downNode = Focus.of(textEl.first);
+              break;
+            }
+          }
+          if (downNode != null) break;
+        }
+        expect(downNode, isNotNull);
+
+        ttsLog.clear();
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+
+        expect(
+          ttsLog.where((t) => t.contains('přesunuto')).length,
+          equals(1),
+          reason: 'Přesun musí vyvolat přesně jedno hlasové oznámení',
+        );
+        expect(FocusManager.instance.primaryFocus, isNotNull,
+            reason: 'Fokus se po přesunu položky nesmí ztratit');
+        expect(itemCount(state), greaterThan(0));
+      },
+    );
   });
 }

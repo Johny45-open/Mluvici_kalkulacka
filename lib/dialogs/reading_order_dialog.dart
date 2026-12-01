@@ -134,6 +134,7 @@ class _StatsSummaryReadingOrderDialogState
 
   KeyEventResult _handleKey(FocusNode node, KeyEvent event, bool isSection) {
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    if (!node.hasPrimaryFocus) return KeyEventResult.ignored;
     final isAlt = HardwareKeyboard.instance.isAltPressed;
     final len = isSection
         ? widget.parent._statsSummaryOrder.length
@@ -493,6 +494,8 @@ class _StatsSummaryReadingOrderDialogState
                           final isSelected = i == _sectionSelectedIdx;
                           final total = p._statsSummaryOrder.length;
                           return Semantics(
+                            key: ValueKey<StatsSummarySection>(section),
+                            explicitChildNodes: true,
                             selected: isSelected,
                             label:
                                 '$label, ${i + 1} z $total, $desc${isSelected ? p._s(', vybráno', ', selected') : ''}',
@@ -804,6 +807,10 @@ class _StatsSummaryReadingOrderDialogState
                           final isSelected = i == _itemSelectedIdx;
                           final total = p._statsDisplayConfig.order.length;
                           return Semantics(
+                            key: ValueKey<String>(
+                              item.fixedItem?.name ?? 'p:${item.percentileId}',
+                            ),
+                            explicitChildNodes: true,
                             selected: isSelected,
                             label:
                                 '$label, ${i + 1} z $total, $desc${isSelected ? p._s(', vybráno', ', selected') : ''}',
@@ -846,11 +853,13 @@ class _StatsSummaryReadingOrderDialogState
                                   ),
                                   child: Row(
                                     children: [
-                                      Icon(
-                                        isSelected
-                                            ? Icons.radio_button_checked
-                                            : Icons.drag_handle,
-                                        size: 18,
+                                      ExcludeSemantics(
+                                        child: Icon(
+                                          isSelected
+                                              ? Icons.radio_button_checked
+                                              : Icons.drag_handle,
+                                          size: 18,
+                                        ),
                                       ),
                                       const SizedBox(width: 8),
                                       Expanded(
