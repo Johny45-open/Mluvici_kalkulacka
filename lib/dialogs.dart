@@ -3325,6 +3325,30 @@ class _AccessibilityDialogState extends State<_AccessibilityDialog> {
                 ),
               ],
             ),
+            const SizedBox(height: 8),
+            Semantics(
+              button: true,
+              label: widget.parent._s(
+                'Spustit průvodce prvním spuštěním',
+                'Run the first-start guide',
+              ),
+              hint: widget.parent._s(
+                'Otevře návod k ovládání kalkulačky bez změny nastavení',
+                'Opens the calculator guide without changing settings',
+              ),
+              child: ElevatedButton.icon(
+                icon: const Icon(Icons.play_circle_outline),
+                onPressed: () {
+                  Navigator.pop(context);
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (widget.parent.mounted) {
+                      widget.parent._showTutorialDialog();
+                    }
+                  });
+                },
+                label: Text(widget.parent._s('Spustit průvodce', 'Run guide')),
+              ),
+            ),
             Semantics(
               header: true,
               label: widget.parent._l10n.dataManagementSection,

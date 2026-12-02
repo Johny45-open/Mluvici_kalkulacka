@@ -66,6 +66,55 @@ void main() {
 
   group('Settings dialog regression', () {
     testWidgets(
+      'Run guide button opens help without changing display or profile',
+      (tester) async {
+        SharedPreferences.setMockInitialValues(<String, Object>{
+          'modeQuestionAsked': true,
+          'quickSetupCompleted': true,
+        });
+        mockChannels();
+        final state = await pumpAppEarly(tester);
+        await tester.pumpAndSettle();
+
+        state.setDisplayForTest('2+3', 3);
+        await tester.pumpAndSettle();
+        final activeProfileBefore = state.activeProfileIdForTest as String;
+        final displayBefore = state.displayForTest as String;
+
+        state.showAccessibilityDialogForTest();
+        await tester.pumpAndSettle();
+
+        final guideButton = find.text('Run guide');
+        if (tester.any(guideButton)) {
+          await tester.ensureVisible(guideButton);
+          await tester.pumpAndSettle();
+          await tester.tap(guideButton);
+        } else {
+          await tester.ensureVisible(find.text('Spustit průvodce'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Spustit průvodce'));
+        }
+        await tester.pumpAndSettle();
+
+        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(
+          find.byWidgetPredicate(
+            (widget) =>
+                widget is Text &&
+                (widget.data == 'Help' || widget.data == 'Nápověda'),
+          ),
+          findsWidgets,
+        );
+        expect(state.displayForTest as String, displayBefore);
+        expect(state.activeProfileIdForTest as String, activeProfileBefore);
+
+        final prefs = await SharedPreferences.getInstance();
+        expect(prefs.getBool('quickSetupCompleted'), isTrue);
+        await tester.pump(const Duration(seconds: 3));
+      },
+    );
+
+    testWidgets(
       'Settings opens while profiles are unavailable (load failed/pending)',
       (tester) async {
         // Poškozený JSON deterministicky simuluje stav závodu: na neopraveném
