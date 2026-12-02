@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mluvici_kalkulacka/main.dart';
@@ -111,6 +112,63 @@ void main() {
   }
 
   group('Spolehlivé oznámení stisknutých tlačítek (scénáře A-H)', () {
+    testWidgets(
+      'M+ a … zveřejňují sémantickou akci dlouhého stisku bez duplicitního onTap',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        final state = await pumpApp(tester);
+        state.switchModeForTest(CalculatorMode.basic);
+        await tester.pumpAndSettle();
+
+        final semWidgets = tester
+            .widgetList<Semantics>(
+              find.byWidgetPredicate(
+                (w) =>
+                    w is Semantics &&
+                    (w.properties.label?.contains('Tři tečky') == true ||
+                        w.properties.label?.contains('Period') == true ||
+                        w.properties.label?.contains('period') == true),
+              ),
+            )
+            .toList();
+        expect(semWidgets.length, 1);
+        expect(semWidgets.single.properties.onLongPress, isNotNull);
+        expect(semWidgets.single.properties.onTap, isNotNull);
+
+        state.switchModeForTest(CalculatorMode.statistics);
+        await tester.pumpAndSettle();
+        final mPlusWidgets = tester
+            .widgetList<Semantics>(
+              find.byWidgetPredicate(
+                (w) =>
+                    w is Semantics &&
+                    (w.properties.label?.contains('Přidat') == true ||
+                        w.properties.label?.contains('Add') == true),
+              ),
+            )
+            .toList();
+        expect(mPlusWidgets, isNotEmpty);
+        expect(mPlusWidgets.single.properties.onLongPress, isNotNull);
+        expect(mPlusWidgets.single.properties.onTap, isNotNull);
+
+        final nodes = <SemanticsNode>[];
+        void visit(SemanticsNode node) {
+          final d = node.getSemanticsData();
+          if (d.hasAction(SemanticsAction.longPress)) nodes.add(node);
+          node.visitChildren((child) {
+            visit(child);
+            return true;
+          });
+        }
+
+        visit(tester.binding.pipelineOwner.semanticsOwner!.rootSemanticsNode!);
+        expect(nodes, isNotEmpty);
+
+        handle.dispose();
+        expect(state, isNotNull);
+      },
+    );
+
     testWidgets(
       '1. TalkBack ON – stisk číslice 7: Semantics oznámení a nulový ttsLog',
       (tester) async {

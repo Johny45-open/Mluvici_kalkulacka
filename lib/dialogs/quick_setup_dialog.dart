@@ -32,11 +32,22 @@ class QuickSetupDialog extends StatefulWidget {
 
 class _QuickSetupDialogState extends State<QuickSetupDialog> {
   late QuickSetupDraft _draft;
+  final FocusNode _presetFocusNode = FocusNode(debugLabel: 'quickSetupPreset');
 
   @override
   void initState() {
     super.initState();
     _draft = widget.initialDraft;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _presetFocusNode.requestFocus();
+    });
+  }
+
+  @override
+  void dispose() {
+    _presetFocusNode.dispose();
+    super.dispose();
   }
 
   String _t(String cs, String en) => widget.tr(cs, en);
@@ -106,57 +117,45 @@ class _QuickSetupDialogState extends State<QuickSetupDialog> {
     final g = _draft.globalSettings;
     final advancedChildren = [
       _sectionTitle(_t('Hlasový výstup (TTS)', 'Voice output (TTS)')),
-      Semantics(
-        label: _t(
-          'Hlasový výstup zapnut nebo vypnut',
-          'Voice output on or off',
-        ),
-        child: SwitchListTile(
-          title: Text(_t('Hlas zapnut', 'Voice enabled')),
-          value: g.ttsEnabled,
-          onChanged: (v) => _updateGlobal(
-            (x) => x.copyWith(ttsEnabled: v),
-            _t(v ? 'Hlas zapnut' : 'Hlas vypnut', v ? 'Voice on' : 'Voice off'),
-          ),
+      SwitchListTile(
+        title: Text(_t('Hlas zapnut', 'Voice enabled')),
+        value: g.ttsEnabled,
+        onChanged: (v) => _updateGlobal(
+          (x) => x.copyWith(ttsEnabled: v),
+          _t(v ? 'Hlas zapnut' : 'Hlas vypnut', v ? 'Voice on' : 'Voice off'),
         ),
       ),
-      Semantics(
-        label: _t(
-          'Upozorňovat na dostupný zlomek zapnuto nebo vypnuto',
-          'Announce fraction availability on or off',
+      SwitchListTile(
+        title: Text(
+          _t(
+            'Upozorňovat na dostupný zlomek',
+            'Announce fraction availability',
+          ),
         ),
-        child: SwitchListTile(
-          title: Text(
-            _t(
-              'Upozorňovat na dostupný zlomek',
-              'Announce fraction availability',
-            ),
+        subtitle: Text(
+          _t(
+            'Určuje, zda hlasové oznámení výsledku obsahuje také informaci o dostupném zlomku.',
+            'Controls whether spoken result announcements include an additional notice about an available fraction.',
           ),
-          subtitle: Text(
-            _t(
-              'Určuje, zda hlasové oznámení výsledku obsahuje také informaci o dostupném zlomku.',
-              'Controls whether spoken result announcements include an additional notice about an available fraction.',
-            ),
-          ),
-          value: g.announceFractionAvailability,
-          onChanged: (v) {
-            setState(() {
-              _draft = _draft.copyWith(
-                globalSettings: g.copyWith(announceFractionAvailability: v),
-              );
-            });
-            widget.announce(
-              _t(
-                v
-                    ? 'Upozorňování na zlomek zapnuto'
-                    : 'Upozorňování na zlomek vypnuto',
-                v
-                    ? 'Announce fraction availability on'
-                    : 'Announce fraction availability off',
-              ),
+        ),
+        value: g.announceFractionAvailability,
+        onChanged: (v) {
+          setState(() {
+            _draft = _draft.copyWith(
+              globalSettings: g.copyWith(announceFractionAvailability: v),
             );
-          },
-        ),
+          });
+          widget.announce(
+            _t(
+              v
+                  ? 'Upozorňování na zlomek zapnuto'
+                  : 'Upozorňování na zlomek vypnuto',
+              v
+                  ? 'Announce fraction availability on'
+                  : 'Announce fraction availability off',
+            ),
+          );
+        },
       ),
       FutureBuilder<List<Map<String, String>>>(
         future: widget.availableVoices,
@@ -455,30 +454,24 @@ class _QuickSetupDialogState extends State<QuickSetupDialog> {
         ),
       ),
       _sectionTitle(_t('Displeje', 'Displays')),
-      Semantics(
-        label: _t('Šestnáctisegmentový displej', 'Sixteen-segment display'),
-        child: SwitchListTile(
-          title: Text(_t('16segmentový displej', '16-segment display')),
-          value: s.useSixteenSegment,
-          onChanged: (v) => _updateSettings(
-            (x) => x.copyWith(useSixteenSegment: v),
-            v
-                ? _t('16segment zapnut', '16-segment on')
-                : _t('16segment vypnut', '16-segment off'),
-          ),
+      SwitchListTile(
+        title: Text(_t('16segmentový displej', '16-segment display')),
+        value: s.useSixteenSegment,
+        onChanged: (v) => _updateSettings(
+          (x) => x.copyWith(useSixteenSegment: v),
+          v
+              ? _t('16segment zapnut', '16-segment on')
+              : _t('16segment vypnut', '16-segment off'),
         ),
       ),
-      Semantics(
-        label: _t('Periodický zápis', 'Repeating decimal notation'),
-        child: SwitchListTile(
-          title: Text(_t('Periodický zápis', 'Repeating notation')),
-          value: s.usePeriodicNotation,
-          onChanged: (v) => _updateSettings(
-            (x) => x.copyWith(usePeriodicNotation: v),
-            v
-                ? _t('Periodický zápis zapnut', 'Repeating notation on')
-                : _t('Periodický zápis vypnut', 'Repeating notation off'),
-          ),
+      SwitchListTile(
+        title: Text(_t('Periodický zápis', 'Repeating notation')),
+        value: s.usePeriodicNotation,
+        onChanged: (v) => _updateSettings(
+          (x) => x.copyWith(usePeriodicNotation: v),
+          v
+              ? _t('Periodický zápis zapnut', 'Repeating notation on')
+              : _t('Periodický zápis vypnut', 'Repeating notation off'),
         ),
       ),
       Semantics(
@@ -637,8 +630,8 @@ class _QuickSetupDialogState extends State<QuickSetupDialog> {
                     padding: const EdgeInsets.only(bottom: 12),
                     child: Text(
                       _t(
-                        'Vítejte v Mluvící kalkulačce. Zde si můžete vybrat vhodnou předvolbu přístupnosti. Ostatní pokročilá nastavení můžete upravit v rozbalitelné sekci nebo kdykoliv později v menu.',
-                        'Welcome to Talking Calculator. Choose an accessibility preset. You can adjust advanced settings in the expandable section or anytime later in the menu.',
+                        'Vítejte v Mluvící kalkulačce. Přejíždějte jedním prstem doprava nebo doleva po ovládacích prvcích a dvojitým klepnutím je aktivujte.\n\nNajděte tlačítko 2 a aktivujte ho, potom Plus, potom 3, a nakonec tlačítko Rovná se. Výsledek by měl být 5. Výsledek najdete vždy jako samostatný prvek. Kurzor upravujete tlačítky Na začátek, O jeden znak doleva, O jeden znak doprava a Na konec. Režimy měníte výběrem jejich názvu v přepínači režimů.\n\nZde vyberte předvolbu přístupnosti. Pokročilá nastavení najdete později v rozbalitelné sekci nebo v nabídce Další možnosti. Návod můžete znovu otevřít v nabídce Další možnosti přes Nápověda.',
+                        'Welcome to Talking Calculator. Swipe right or left with one finger to move between controls, and double-tap to activate them.\n\nFind button 2 and activate it, then Plus, then 3, and finally the Equals button. The result should be 5. The result is always a separate element. Use To start, One character left, One character right, and To end to adjust the cursor. Change modes by choosing a mode name in the mode selector.\n\nChoose an accessibility preset here. You can adjust advanced settings later in the expandable section or in More options. Reopen the guide from More options through Help.',
                       ),
                       style: Theme.of(context).textTheme.bodyMedium,
                     ),
@@ -649,44 +642,48 @@ class _QuickSetupDialogState extends State<QuickSetupDialog> {
                   label: _t('Předvolba nastavení', 'Settings preset'),
                   container: true,
                   explicitChildNodes: true,
-                  child: SegmentedButton<QuickSetupPreset>(
-                    segments: [
-                      ButtonSegment(
-                        value: QuickSetupPreset.standard,
-                        label: Text(_t('Standardní', 'Standard')),
-                      ),
-                      ButtonSegment(
-                        value: QuickSetupPreset.blind,
-                        label: Text(_t('Nevidomý', 'Blind')),
-                      ),
-                      ButtonSegment(
-                        value: QuickSetupPreset.lowVision,
-                        label: Text(_t('Slabozraký', 'Low vision')),
-                      ),
-                      ButtonSegment(
-                        value: QuickSetupPreset.custom,
-                        label: Text(_t('Vlastní', 'Custom')),
-                        enabled:
-                            _draft.detectedPreset == QuickSetupPreset.custom,
-                      ),
-                    ],
-                    selected: {
-                      _draft.detectedPreset == QuickSetupPreset.custom
-                          ? QuickSetupPreset.custom
-                          : _draft.detectedPreset,
-                    },
-                    showSelectedIcon: false,
-                    onSelectionChanged: (sel) {
-                      final p = sel.first;
-                      if (p == QuickSetupPreset.custom) return;
-                      _update(
-                        _draft.applyPreset(p),
-                        _t(
-                          'Předvolba: ${_presetName(p)}',
-                          'Preset: ${_presetName(p)}',
+                  child: Focus(
+                    focusNode: _presetFocusNode,
+                    includeSemantics: false,
+                    child: SegmentedButton<QuickSetupPreset>(
+                      segments: [
+                        ButtonSegment(
+                          value: QuickSetupPreset.standard,
+                          label: Text(_t('Standardní', 'Standard')),
                         ),
-                      );
-                    },
+                        ButtonSegment(
+                          value: QuickSetupPreset.blind,
+                          label: Text(_t('Nevidomý', 'Blind')),
+                        ),
+                        ButtonSegment(
+                          value: QuickSetupPreset.lowVision,
+                          label: Text(_t('Slabozraký', 'Low vision')),
+                        ),
+                        ButtonSegment(
+                          value: QuickSetupPreset.custom,
+                          label: Text(_t('Vlastní', 'Custom')),
+                          enabled:
+                              _draft.detectedPreset == QuickSetupPreset.custom,
+                        ),
+                      ],
+                      selected: {
+                        _draft.detectedPreset == QuickSetupPreset.custom
+                            ? QuickSetupPreset.custom
+                            : _draft.detectedPreset,
+                      },
+                      showSelectedIcon: false,
+                      onSelectionChanged: (sel) {
+                        final p = sel.first;
+                        if (p == QuickSetupPreset.custom) return;
+                        _update(
+                          _draft.applyPreset(p),
+                          _t(
+                            'Předvolba: ${_presetName(p)}',
+                            'Preset: ${_presetName(p)}',
+                          ),
+                        );
+                      },
+                    ),
                   ),
                 ),
                 if (widget.isFirstRun) ...[

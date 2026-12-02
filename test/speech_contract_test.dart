@@ -390,6 +390,9 @@ void main() {
       final state = await pumpApp(tester);
       await setScreenReader(tester, state, true);
       ttsLog.clear();
+      await state.handleButtonPressedForTest('2');
+      await state.handleButtonPressedForTest('+');
+      await tester.pumpAndSettle();
       state.switchModeForTest(CalculatorMode.scientific);
       // Při aktivní čtečce se oznámení režimu publikuje až po krátkém
       // ustálení (150 ms), aby je čtečka nezahodila kvůli události „Vybráno“.
@@ -397,6 +400,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
       await tester.pumpAndSettle();
       expect(ttsLog, isEmpty, reason: 'TTS log: $ttsLog');
+      expect(
+        state.lastAnnouncementForTest as String,
+        contains('Rozepsaný výraz byl vymazán'),
+      );
       expect(state.lastAnnouncementForTest as String, contains('Přepnuto na'));
       expect(tester.takeException(), isNull);
     });

@@ -972,7 +972,7 @@ void main() {
         expect(find.text('Skip setup'), findsOneWidget);
         expect(
           find.text(
-            'Welcome to Talking Calculator. Choose an accessibility preset. You can adjust advanced settings in the expandable section or anytime later in the menu.',
+            'Welcome to Talking Calculator. Swipe right or left with one finger to move between controls, and double-tap to activate them.\n\nFind button 2 and activate it, then Plus, then 3, and finally the Equals button. The result should be 5. The result is always a separate element. Use To start, One character left, One character right, and To end to adjust the cursor. Change modes by choosing a mode name in the mode selector.\n\nChoose an accessibility preset here. You can adjust advanced settings later in the expandable section or in More options. Reopen the guide from More options through Help.',
           ),
           findsOneWidget,
         );
@@ -1034,7 +1034,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Quick calculator setup'), findsOneWidget);
       // Predvolba Nevidomy (prvni vyskyt 'Blind' patri predvolbam).
-      await tester.tap(find.text('Blind').first);
+      final blindSegment = find.text('Blind').first;
+      await tester.ensureVisible(blindSegment);
+      await tester.pumpAndSettle();
+      await tester.tap(blindSegment);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Apply settings'));
       await tester.pumpAndSettle();

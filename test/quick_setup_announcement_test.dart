@@ -17,7 +17,11 @@ class Harness {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  Future<Harness> pumpDialog(WidgetTester tester, {required bool czech}) async {
+  Future<Harness> pumpDialog(
+    WidgetTester tester, {
+    required bool czech,
+    bool isFirstRun = false,
+  }) async {
     tester.view.physicalSize = const Size(800, 2400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -31,6 +35,7 @@ void main() {
               builder: (_) => QuickSetupDialog(
                 initialDraft: QuickSetupDraft.defaults(),
                 availableVoices: Future.value(const <Map<String, String>>[]),
+                isFirstRun: isFirstRun,
                 onApply: (d) => h.appliedDraft = d,
                 onCancel: () {},
                 announce: h.announceLog.add,
@@ -72,6 +77,27 @@ void main() {
   Finder byResultDisplay() => find.byType(SegmentedButton<ResultDisplayMode>);
 
   group('Oznámení – čeština', () {
+    testWidgets('První prvky mají předvídatelný fokus a první návod', (
+      tester,
+    ) async {
+      final h = await pumpDialog(tester, czech: true, isFirstRun: true);
+      expect(h.announceLog, isEmpty);
+
+      final dialog = find.byType(AlertDialog);
+      expect(dialog, findsOneWidget);
+      expect(find.textContaining('Přejíždějte jedním prstem'), findsOneWidget);
+      expect(find.textContaining('Najděte tlačítko 2'), findsOneWidget);
+      expect(find.textContaining('Rovná se'), findsOneWidget);
+
+      final primary = FocusManager.instance.primaryFocus;
+      expect(primary, isNotNull);
+      expect(
+        primary!.context!.findAncestorWidgetOfExactType<AlertDialog>(),
+        isNotNull,
+        reason: 'Po otevření musí být fokus uvnitř dialogu',
+      );
+    });
+
     testWidgets('Typ přístupnosti oznamuje konkrétní hodnotu', (tester) async {
       final h = await pumpDialog(tester, czech: true);
       // Výchozí: Standardní (nelze znovu vybrat -> začínáme jinou volbou).

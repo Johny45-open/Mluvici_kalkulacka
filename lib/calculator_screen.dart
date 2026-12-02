@@ -2199,16 +2199,17 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     // Znaky √/∛ se v běžných větách nevyskytují, takže je to bezpečné.
     String result = _speakSurdsInSentence(text);
     if (_usePeriodicNotation) {
-      result = result.replaceAllMapped(RegExp(r'(\d+)(?:[.,](\d*))?\((\d+)\)'), (
-        m,
-      ) {
-        final intPart = m.group(1)!;
-        final nonRepeating = m.group(2) ?? '';
-        final period = m.group(3)!;
-        final suffix = _s('periodických', 'repeating');
-        if (nonRepeating.isEmpty) return '$intPart,$period $suffix';
-        return '$intPart,$nonRepeating, $period $suffix';
-      });
+      result = result.replaceAllMapped(
+        RegExp(r'(\d+)(?:[.,](\d*))?\((\d+)\)'),
+        (m) {
+          final intPart = m.group(1)!;
+          final nonRepeating = m.group(2) ?? '';
+          final period = m.group(3)!;
+          final suffix = _s('periodických', 'repeating');
+          if (nonRepeating.isEmpty) return '$intPart,$period $suffix';
+          return '$intPart,$nonRepeating, $period $suffix';
+        },
+      );
     }
     // Centrální exponenciální převod (mantisa E±exponent) – používá ordinál
     // pro češtinu. Mantisa s tečkou i čárkou ("1.5E+03" i "1,5E+03").
@@ -8485,6 +8486,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   }
 
   void _changeMode(CalculatorMode mode) {
+    final bool expressionWasCleared = display.isNotEmpty;
     setState(() {
       _currentMode = mode;
       display = '';
@@ -8504,7 +8506,13 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     _totalModeSwitches++;
     _saveModeUsage();
     _maybeSuggestFavoriteMode();
-    String speech = _l10n.switchedToMode(_getModeSpeechName(mode));
+    String speech = expressionWasCleared
+        ? _s(
+            'Rozepsaný výraz byl vymazán. ',
+            'The unfinished expression was cleared. ',
+          )
+        : '';
+    speech += _l10n.switchedToMode(_getModeSpeechName(mode));
     speech += _statsModeAnnouncement();
     _modeAnnouncementTimer?.cancel();
     // Při aktivní čtečce (TalkBack) publikujeme oznámení až po krátkém
@@ -9892,6 +9900,12 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       // primární fokus skutečně vrátí do kalkulačky. Samotné zavření režim
       // nezapíná. Prostý čítač bez setState — žádný rebuild, žádný cyklus.
       if (_dialogDepth > 0) _dialogDepth--;
+      if (_dialogDepth == 0 && mounted) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          _mainFocusNode.requestFocus();
+        });
+      }
     });
   }
 
@@ -11555,6 +11569,11 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       label: descriptiveName,
       button: true,
       enabled: true,
+      onLongPress: onLongPressed == null
+          ? null
+          : () async {
+              await onLongPressed();
+            },
       onTap: () async {
         if (onPressed != null) {
           await onPressed();
@@ -13332,10 +13351,12 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                             '$label, aktuálně vybraný režim',
                             '$label, currently selected mode',
                           );
-                          unawaited(announceEvent(
-                            speech,
-                            category: SpeechCategory.navigation,
-                          ));
+                          unawaited(
+                            announceEvent(
+                              speech,
+                              category: SpeechCategory.navigation,
+                            ),
+                          );
                         }
                       : () => _changeMode(mode),
                   child: ChoiceChip(
@@ -17415,7 +17436,10 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     );
     if (_history.isEmpty) {
       unawaited(
-        announceEvent(_l10n.emptyHistory, category: SpeechCategory.actionConfirm),
+        announceEvent(
+          _l10n.emptyHistory,
+          category: SpeechCategory.actionConfirm,
+        ),
       );
     }
   }
