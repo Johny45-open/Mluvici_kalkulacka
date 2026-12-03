@@ -162,6 +162,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   static const int _kKeypadColumns = 4;
   static const int _kKeypadReferenceRows = 7;
   static const int _kKeypadCellCount = _kKeypadColumns * _kKeypadReferenceRows;
+  static const double _kLandscapeTabletBreakpoint = 760;
+  static const double _kLandscapeTabletShortestSide = 480;
+  bool? _androidPlatformOverrideForTest;
 
   /// Maximální počet opakování v dialogu počtu vložení (M+ dlouhý stisk).
   /// Chrání před neúměrnou dávkou záznamů (překlep typu 1000000 by jinak
@@ -16466,6 +16469,11 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   @visibleForTesting
   FocusNode get mainFocusNodeForTest => _mainFocusNode;
 
+  @visibleForTesting
+  void setAndroidPlatformForLayoutForTest(bool enabled) {
+    setState(() => _androidPlatformOverrideForTest = enabled);
+  }
+
   /// Z5: fokusový uzel výsledkového řádku (Tab/Shift+Tab).
   @visibleForTesting
   FocusNode get resultFocusNodeForTest => _resultFocusNode;
@@ -18576,6 +18584,13 @@ class _CalculatorScreenState extends State<CalculatorScreen>
               builder: (context, constraints) {
                 // Výpočet dostupného prostoru
                 final double totalHeight = constraints.maxHeight;
+                final Size viewportSize = MediaQuery.sizeOf(context);
+                final bool useLandscapeTabletLayout =
+                    (_androidPlatformOverrideForTest ?? Platform.isAndroid) &&
+                    constraints.maxWidth > constraints.maxHeight &&
+                    constraints.maxWidth >= _kLandscapeTabletBreakpoint &&
+                    viewportSize.shortestSide >=
+                        _kLandscapeTabletShortestSide;
 
                 // Rozdělení zbývajícího prostoru mezi displej a klávesnici
                 // Na malých displejích dáme klávesnici víc prostoru.
@@ -18597,11 +18612,10 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                 final double s = _responsiveScale(context);
                 if (_alignInputLeft) _scheduleInputAutoscroll();
 
-                return Column(
-                  children: [
-                    // Displej
-                    Expanded(
-                      flex: (displayFlex * 100).toInt(),
+                final Widget display = Expanded(
+                      flex: useLandscapeTabletLayout
+                          ? 2
+                          : (displayFlex * 100).toInt(),
                       child: GestureDetector(
                         onScaleUpdate: (ScaleUpdateDetails details) {
                           if (details.scale != 1.0) {
@@ -18899,48 +18913,104 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                           ),
                         ),
                       ),
-                    ),
-                    // Ovládání kurzoru.
-                    _buildCursorNavigationRow(),
-                    // Ovládání zobrazení výsledku DEC <-> a/b: samostatný
-                    // prvek hlavního layoutu mimo displej i mimo keypad.
-                    _buildFractionViewToggleRow(),
-                    // Globální textový vstup „Paměť" sdílí řádek s přepínačem
-                    // režimů: fixní tlačítko před scrollovatelnými chipy.
-                    // Mimo 4×7 rastr klávesnice (focus order klávesnice se
-                    // nemění), bez nového vertikálního řádku.
-                    _buildMemoryAndModeRow(),
-                    // Panely převodů přímo na hlavní obrazovce (mimo 7×4
-                    // rastr klávesnice, v běžné fokusové cestě před ní).
-                    if (_currentMode == CalculatorMode.unitConversion)
-                      _buildUnitConversionPanel(),
-                    if (_currentMode == CalculatorMode.currency)
-                      _buildCurrencyPanel(),
-                    if (_currentMode == CalculatorMode.scientific) ...[
-                      _buildScientificPageToggle(),
-                      _buildQuickAccessBar(),
-                      _buildTransientAnnouncementRegion(
-                        _scientificAnnouncementController,
-                        semanticsKey: const ValueKey<String>(
-                          'scientific_announcement_live_region',
-                        ),
-                      ),
-                    ],
-                    // R-architektura: dedikovaný oznamovací liveRegion.
-                    // Primární kanál při aktivní čtečce na Androidu
-                    // (doporučení Flutteru místo announcement eventů),
-                    // fallback na Windows. Změna labelu = jedno oznámení.
-                    // Mimo keypad rastr i focus order, bez vizuálního dopadu.
+                    );
+                final List<Widget> controls = [
+                  // Ovládání kurzoru.
+                  _buildCursorNavigationRow(),
+                  // Ovládání zobrazení výsledku DEC <-> a/b: samostatný
+                  // prvek hlavního layoutu mimo displej i mimo keypad.
+                  _buildFractionViewToggleRow(),
+                  // Globální textový vstup „Paměť" sdílí řádek s přepínačem
+                  // režimů: fixní tlačítko před scrollovatelnými chipy.
+                  // Mimo 4×7 rastr klávesnice (focus order klávesnice se
+                  // nemění), bez nového vertikálního řádku.
+                  _buildMemoryAndModeRow(),
+                  // Panely převodů přímo na hlavní obrazovce (mimo 7×4
+                  // rastr klávesnice, v běžné fokusové cestě před ní).
+                  if (_currentMode == CalculatorMode.unitConversion)
+                    _buildUnitConversionPanel(),
+                  if (_currentMode == CalculatorMode.currency)
+                    _buildCurrencyPanel(),
+                  if (_currentMode == CalculatorMode.scientific) ...[
+                    _buildScientificPageToggle(),
+                    _buildQuickAccessBar(),
+                  ],
+                ];
+                final List<Widget> announcementRegions = [
+                  if (_currentMode == CalculatorMode.scientific)
                     _buildTransientAnnouncementRegion(
-                      _globalAnnouncementController,
+                      _scientificAnnouncementController,
                       semanticsKey: const ValueKey<String>(
-                        'global_announcement_live_region',
+                        'scientific_announcement_live_region',
                       ),
                     ),
-                    // Klávesnice
+                  // R-architektura: dedikovaný oznamovací liveRegion.
+                  // Primární kanál při aktivní čtečce na Androidu
+                  // (doporučení Flutteru místo announcement eventů),
+                  // fallback na Windows. Změna labelu = jedno oznámení.
+                  _buildTransientAnnouncementRegion(
+                    _globalAnnouncementController,
+                    semanticsKey: const ValueKey<String>(
+                      'global_announcement_live_region',
+                    ),
+                  ),
+                ];
+                final Widget keyboard = _buildMainKeyboard();
+
+                if (useLandscapeTabletLayout) {
+                  return FocusTraversalGroup(
+                    policy: OrderedTraversalPolicy(),
+                    child: Row(
+                      key: const ValueKey('tablet_landscape_layout'),
+                      children: [
+                        FocusTraversalOrder(
+                          order: const NumericFocusOrder(0),
+                          child: Expanded(
+                            child: Column(
+                              key: const ValueKey(
+                                'tablet_landscape_left_panel',
+                              ),
+                              children: [
+                                display,
+                                Expanded(
+                                  flex: 3,
+                                  child: SingleChildScrollView(
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: controls,
+                                    ),
+                                  ),
+                                ),
+                                ...announcementRegions,
+                              ],
+                            ),
+                          ),
+                        ),
+                        SizedBox(width: 16 * s),
+                        FocusTraversalOrder(
+                          order: const NumericFocusOrder(1),
+                          child: Expanded(
+                            child: SizedBox(
+                              key: const ValueKey(
+                                'tablet_landscape_keypad_panel',
+                              ),
+                              child: keyboard,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+
+                return Column(
+                  children: [
+                    display,
+                    ...controls,
+                    ...announcementRegions,
                     Expanded(
                       flex: (keyboardFlex * 100).toInt(),
-                      child: _buildMainKeyboard(),
+                      child: keyboard,
                     ),
                   ],
                 );
