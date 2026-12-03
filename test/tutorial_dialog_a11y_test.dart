@@ -142,6 +142,37 @@ void main() {
   }
 
   group('Tutorial dialog accessibility', () {
+    testWidgets(
+      '17. Otevreni napovedy respektuje Rezim ctacky a precte obsah',
+      (tester) async {
+        final state = await pumpApp(tester);
+        await state.updateGlobalSettingsForTest(
+          (GlobalSettings settings) =>
+              settings.copyWith(screenReaderMode: ScreenReaderMode.on),
+        );
+        await tester.pumpAndSettle();
+
+        await openTutorial(tester, state);
+        await tester.pump(const Duration(milliseconds: 200));
+
+        expect(
+          state.isScreenReaderActiveForTest,
+          isTrue,
+          reason: 'Režim čtečky ON musí být respektován',
+        );
+        expect(
+          state.lastAnnouncementForTest,
+          contains('Guide opened'),
+          reason: 'Po otevření má být přečten úvodní obsah návodu',
+        );
+        expect(
+          state.lastAnnouncementForTest,
+          contains('Movement and activation'),
+        );
+        await tester.pump(const Duration(seconds: 2));
+      },
+    );
+
     testWidgets('1. Po otevreni dialogu je fokus v dialogu', (tester) async {
       final state = await pumpApp(tester);
       await openTutorial(tester, state);

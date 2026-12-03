@@ -19166,6 +19166,21 @@ class _TutorialDialogState extends State<_TutorialDialog>
     super.initState();
     _tabController = TabController(length: widget.tabs.length, vsync: this);
     _tabController.addListener(_onTabChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final label = widget.tabs.first.label;
+      final text = widget.tabs.first.text;
+      unawaited(
+        widget.parent.announceEvent(
+          widget.parent._s(
+            'Návod otevřen. Karta 1 z ${widget.tabs.length}: $label. $text',
+            'Guide opened. Tab 1 of ${widget.tabs.length}: $label. $text',
+          ),
+          category: SpeechCategory.navigation,
+          interruptCurrentSpeech: true,
+        ),
+      );
+    });
     // Po otevření dialogu zajisti, že fokus bude na první záložce (jediný Tab stop na záložku → InkWell).
     // Bez vlastních FocusNode s autofocus TabBar nezíská fokus automaticky.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -19424,6 +19439,12 @@ class _TutorialDialogState extends State<_TutorialDialog>
           ),
         ),
         actions: [
+          _DialogAnnouncementRegion(
+            parent: widget.parent,
+            semanticsKey: const ValueKey<String>(
+              'tutorial_announcement_live_region',
+            ),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: Text(widget.l10n.understand),
