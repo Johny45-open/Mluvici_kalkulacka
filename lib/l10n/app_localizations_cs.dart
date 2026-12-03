@@ -62,6 +62,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get tutorialTabIntro => 'Úvod';
 
   @override
+  String get tutorialTabScreenReader => 'Čtečka obrazovky';
+
+  @override
   String get tutorialTabBasic => 'Základní';
 
   @override
@@ -88,6 +91,10 @@ class AppLocalizationsCs extends AppLocalizations {
   @override
   String get tutorialIntro =>
       'Vítejte v Mluvící kalkulačce.\n\nPohyb a aktivace:\n- Přejetím jedním prstem doprava najdete následující prvek.\n- Přejetím doleva najdete předchozí prvek.\n- Vybraný prvek aktivujete dvojitým klepnutím. Nemusíte hledat tlačítko podle polohy na displeji.\n\nJednoduchý příklad 2 plus 3:\n- Najděte tlačítko 2 a aktivujte ho.\n- Najděte tlačítko Plus a aktivujte ho.\n- Najděte tlačítko 3 a aktivujte ho.\n- Najděte tlačítko Rovná se a aktivujte ho.\n- Výsledek 5 najdete jako samostatný přístupný prvek Výsledek.\n\nDalší ovládání:\n- Úvodní výraz se ozývá jako prvek Displej. Jeho pozici upravíte tlačítky Na začátek, O jeden znak doleva, O jeden znak doprava a Na konec.\n- Režimy najdete po ovládání kurzoru a paměti v přepínači režimů. Vybraný režim oznamuje svůj název a stav Vybráno.\n- Návod najdete kdykoliv v nabídce Další možnosti pod položkou Nápověda.\n\nKlávesové zkratky (všechny režimy):\n- Enter: =  • Backspace: DEL  • Esc/Delete: C  • Ctrl+1 až Ctrl+7: přepnutí režimu  • Ctrl+, : přístupnost  • Ctrl+Tab / Shift+Ctrl+Tab: další/předchozí režim\n\nNápověda ke statistice: Podrobný popis statistického režimu najdete v záložkách Statistika a Sady & čtení. Rychlou nápovědu otevřete i z Pokročilých funkcí tlačítkem Nápověda ke statistice. Pořadí čtení statistického souhrnu se nastavuje přímo v dialogu STATS tlačítkem Pořadí čtení.';
+
+  @override
+  String get tutorialScreenReader =>
+      'Režim čtečky obrazovky\n\nNajdete jej v Nastavení přístupnosti. Toto nastavení určuje, kam aplikace posílá svá hlasová oznámení; čtečku obrazovky samo nezapíná ani nevypíná.\n\nVolby:\n- Automaticky podle čtečky (výchozí): aplikace se řídí rozpoznaným stavem čtečky systému. Při aktivní čtečce posílá oznámení jí, jinak použije hlas kalkulačky, pokud je zapnutý.\n- Zapnuto: oznámení kalkulačky posílá čtečce obrazovky. Vlastní hlas kalkulačky pro tato oznámení nepoužívá.\n- Vypnuto: oznámení kalkulačky čte vlastním hlasem, pokud je zapnutý. Systémová čtečka může dál samostatně číst ovládací prvky.\n\nCo funguje: názvy a funkce tlačítek lze procházet čtečkou; aplikace oznamuje zadávané hodnoty, výsledky a důležité změny či chyby. Na počítači lze používat také klávesnici a Tab.\n\nOmezení a tipy: Automatické rozpoznání se může lišit podle systému a zařízení. Pokud oznámení neslyšíte nebo jdou do nesprávného hlasového výstupu, vyberte Zapnuto či Vypnuto ručně a ověřte, že je systémová čtečka nebo hlas kalkulačky zapnutý. Gesta, rychlost a podrobnost čtení řídí samotná čtečka. Pohyb kurzoru uvnitř výrazu se může lišit podle čtečky a zařízení.';
 
   @override
   String get tutorialBasic =>
@@ -701,10 +708,10 @@ class AppLocalizationsCs extends AppLocalizations {
   String get dialogSizeFullscreen => 'Celá obrazovka';
 
   @override
-  String get voiceOn => 'Hlas zapnut';
+  String get voiceOn => 'Hlas je zapnutý.';
 
   @override
-  String get voiceOff => 'Hlas vypnut';
+  String get voiceOff => 'Hlas je vypnutý.';
 
   @override
   String get cleared => 'Vymazáno';

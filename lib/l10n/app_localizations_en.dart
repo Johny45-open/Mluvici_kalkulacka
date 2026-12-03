@@ -62,6 +62,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tutorialTabIntro => 'Intro';
 
   @override
+  String get tutorialTabScreenReader => 'Screen reader';
+
+  @override
   String get tutorialTabBasic => 'Basic';
 
   @override
@@ -88,6 +91,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get tutorialIntro =>
       'Welcome to Talking Calculator.\n\nMovement and activation:\n- Swipe right with one finger to find the next element.\n- Swipe left to find the previous element.\n- Double-tap the selected element to activate it. You do not need to find controls by their position on the screen.\n\nSimple example: 2 plus 3:\n- Find button 2 and activate it.\n- Find button Plus and activate it.\n- Find button 3 and activate it.\n- Find the Equals button and activate it.\n- Find the result 5 as the separate accessible element named Result.\n\nMore controls:\n- The expression is announced as the Display element. Adjust its cursor with To start, One character left, One character right, and To end.\n- Find modes after cursor controls and Memory in the Mode selector. The selected mode announces its name and selected state.\n- Reopen this guide at any time from More options under Help.\n\nGlobal shortcuts:\n- Enter: =  • Backspace: DEL  • Esc/Delete: C  • Ctrl+1 to Ctrl+7: switch mode  • Ctrl+, : accessibility  • Ctrl+Tab / Shift+Ctrl+Tab: next/previous mode\n\nStatistics help: See tabs Statistics and Sets & Reading for details. Quick help is also in Advanced functions via Statistics Help. Reading order of the summary is set directly in the STATS dialog with the Reading order button.';
+
+  @override
+  String get tutorialScreenReader =>
+      'Screen reader mode\n\nFind it in Accessibility settings. This setting controls where the app sends its spoken announcements; it does not turn the system screen reader on or off.\n\nOptions:\n- Automatic (default): follows the detected system screen-reader state. When a screen reader is active, announcements go to it; otherwise the calculator voice is used if enabled.\n- On: sends calculator announcements to the screen reader instead of using the calculator\'s own voice for those announcements.\n- Off: speaks calculator announcements with its own voice, if enabled. The system screen reader may still read controls independently.\n\nWhat works: button names and functions can be browsed with a screen reader; the app announces entered values, results, and important changes or errors. A physical keyboard and Tab can also be used on computers.\n\nLimitations and tips: Automatic detection can vary by operating system and device. If announcements are silent or use the wrong output, select On or Off manually and check that the system screen reader or calculator voice is enabled. Gestures, speech rate, and reading detail are controlled by the screen reader itself. Moving the cursor within an expression may vary by screen reader and device.';
 
   @override
   String get tutorialBasic =>

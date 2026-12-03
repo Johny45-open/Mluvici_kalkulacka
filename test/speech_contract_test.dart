@@ -32,7 +32,7 @@ void main() {
       if (call.method == 'speak') {
         final message = call.arguments as String? ?? '';
         ttsLog.add(message);
-        if (message.contains('Hlas vypnut')) {
+        if (message.contains('Hlas je vypnutý')) {
           ttsEnabledWhenVoiceOffAnnounced = currentState?.ttsEnabled as bool?;
         }
       }
@@ -438,7 +438,16 @@ void main() {
       expect(ttsEnabledWhenVoiceOffAnnounced, isTrue);
       expect(state.ttsEnabled, isFalse);
       expect(
-        ttsLog.where((message) => message.contains('Hlas vypnut')),
+        ttsLog.where((message) => message.contains('Hlas je vypnutý')),
+        hasLength(1),
+      );
+
+      await tester.tap(find.byTooltip('Zapnout hlas'));
+      await tester.pumpAndSettle();
+
+      expect(state.ttsEnabled, isTrue);
+      expect(
+        ttsLog.where((message) => message.contains('Hlas je zapnutý')),
         hasLength(1),
       );
     });

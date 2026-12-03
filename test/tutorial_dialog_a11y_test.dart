@@ -169,6 +169,10 @@ void main() {
           state.lastAnnouncementForTest,
           contains('Movement and activation'),
         );
+        await tester.tap(find.text('Screen reader'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Limitations and tips:'), findsOneWidget);
+        expect(state.lastAnnouncementForTest, contains('Screen reader mode'));
         await tester.pump(const Duration(seconds: 2));
       },
     );
@@ -193,7 +197,7 @@ void main() {
       (tester) async {
         final state = await pumpApp(tester);
         await openTutorial(tester, state);
-        expect(tabCount(tester), 9, reason: 'Dialog má 9 záložek');
+        expect(tabCount(tester), 10, reason: 'Dialog má 10 záložek');
         expect(
           legacyTutorialTabFocuses(),
           findsNothing,
@@ -202,7 +206,7 @@ void main() {
         final barFocuses = tester.widgetList<Focus>(tabBarFocuses()).toList();
         expect(
           barFocuses.length,
-          9,
+          10,
           reason: 'Každá záložka má právě jeden InkWell Focus',
         );
         expect(
@@ -221,7 +225,7 @@ void main() {
       final state = await pumpApp(tester);
       await openTutorial(tester, state);
       final barFocuses = tester.widgetList<Focus>(tabBarFocuses()).toList();
-      expect(barFocuses.length, 9);
+      expect(barFocuses.length, 10);
       barFocuses.first.focusNode?.requestFocus();
       if (barFocuses.first.focusNode == null) {
         Focus.of(
@@ -233,7 +237,7 @@ void main() {
       final tabBar = tester.widget<TabBar>(find.byType(TabBar));
       final controller = tabBar.controller!;
       expect(controller.index, 0);
-      expect(barFocuses.length, 9);
+      expect(barFocuses.length, 10);
       barFocuses[0].focusNode?.requestFocus();
       await tester.pump();
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
@@ -260,7 +264,7 @@ void main() {
           reason: 'Žádný tutorialBlock Focus nesmí existovat',
         );
         final barFocuses = tester.widgetList<Focus>(tabBarFocuses()).toList();
-        expect(barFocuses.length, 9);
+        expect(barFocuses.length, 10);
         // Nastav prostřední záložku aby Předchozí i Další byly enabled
         final controller = tester
             .widget<TabBar>(find.byType(TabBar))
@@ -561,7 +565,11 @@ void main() {
       final state = await pumpApp(tester);
       await openTutorial(tester, state);
       final barFocuses = tester.widgetList<Focus>(tabBarFocuses()).toList();
-      expect(barFocuses.length, 9, reason: '9 záložek = 9 focus stop, ne 18');
+      expect(
+        barFocuses.length,
+        10,
+        reason: '10 záložek = 10 focus stop, ne 20',
+      );
       expect(
         legacyTutorialTabFocuses(),
         findsNothing,
@@ -649,20 +657,20 @@ void main() {
         final state = await pumpApp(tester);
         await openTutorial(tester, state);
         final tabs = find.byType(Tab).evaluate().toList();
-        expect(tabs.length, 9);
+        expect(tabs.length, 10);
         final semantics = tester
             .widgetList<Semantics>(find.byType(Semantics))
             .toList();
         int countKartaLabels = 0;
         for (final s in semantics) {
           final label = s.properties.label ?? '';
-          if (label.contains('karta ') && label.contains(' z 9'))
+          if (label.contains('karta ') && label.contains(' z 10'))
             countKartaLabels++;
         }
         expect(
           countKartaLabels,
           lessThan(18),
-          reason: 'Nesmí být duplicitní "karta X z 9" 2× na záložku',
+          reason: 'Nesmí být duplicitní "karta X z 10" 2× na záložku',
         );
         await tester.pump(const Duration(seconds: 2));
       },
@@ -741,7 +749,7 @@ void main() {
       expect(tester.widget<TabBar>(find.byType(TabBar)).controller!.index, 0);
       await tester.sendKeyEvent(LogicalKeyboardKey.end);
       await tester.pumpAndSettle();
-      expect(tester.widget<TabBar>(find.byType(TabBar)).controller!.index, 8);
+      expect(tester.widget<TabBar>(find.byType(TabBar)).controller!.index, 9);
       await tester.sendKeyEvent(LogicalKeyboardKey.home);
       await tester.pumpAndSettle();
       expect(tester.widget<TabBar>(find.byType(TabBar)).controller!.index, 0);
@@ -770,13 +778,13 @@ void main() {
         final handle = tester.ensureSemantics();
         try {
           final tabs = find.byType(Tab);
-          expect(tabCount(tester), 9);
+          expect(tabCount(tester), 10);
           final controller = tester
               .widget<TabBar>(find.byType(TabBar))
               .controller!;
           // Každá záložka musí nést SemanticsAction.tap (UIA Invoke pattern) —
           // jinak odečítač kartu najde, ale neaktivuje ji Enterem.
-          for (int i = 0; i < 9; i++) {
+          for (int i = 0; i < 10; i++) {
             final data = tester.getSemantics(tabs.at(i)).getSemanticsData();
             expect(
               data.hasAction(SemanticsAction.tap),

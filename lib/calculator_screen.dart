@@ -11280,6 +11280,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     final l10n = AppLocalizations.of(context)!;
     final tabs = [
       (label: l10n.tutorialTabIntro, text: l10n.tutorialIntro),
+      (label: l10n.tutorialTabScreenReader, text: l10n.tutorialScreenReader),
       (label: l10n.tutorialTabBasic, text: l10n.tutorialBasic),
       (label: l10n.tutorialTabScientific, text: l10n.tutorialScientific),
       (label: l10n.tutorialTabStatistics, text: l10n.tutorialStatistics),
@@ -19433,7 +19434,7 @@ class _TutorialDialogState extends State<_TutorialDialog>
                       const Spacer(),
                       ExcludeSemantics(
                         child: Text(
-                          '${_tabController.index + 1} / ${widget.tabs.length}',
+                          '${_tabController.index + 1}/${widget.tabs.length}',
                           style: const TextStyle(fontSize: 12),
                         ),
                       ),
