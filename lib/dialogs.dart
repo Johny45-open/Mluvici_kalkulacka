@@ -1124,16 +1124,16 @@ class _AdvancedFunctionsDialogState extends State<_AdvancedFunctionsDialog> {
               child: Semantics(
                 container: true,
                 label: parent._s(
-                  'Vyberte funkce, které se zobrazí v rychlém přístupu na stránce Funkce.',
-                  'Choose functions shown in the quick access bar on the Functions page.',
+                  'Vyberte funkce, které se zobrazí v rychlém přístupu.',
+                  'Choose functions shown in quick access.',
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
                       parent._s(
-                        'Jak na to: 1. klepněte na Začít od nuly, 2. vyberte oblíbené funkce, 3. výběr se automaticky uloží. Potom je najdete nahoře na stránce Funkce.',
-                        'How to: 1. tap Start from scratch, 2. choose your favourite functions, 3. the selection is saved automatically. You will find them at the top of the Functions page.',
+                        'Jak na to: 1. klepněte na Začít od nuly, 2. vyberte oblíbené funkce, 3. výběr se automaticky uloží. Potom je najdete pod tlačítkem Rychlé na obou stránkách vědeckého režimu.',
+                        'How to: 1. tap Start from scratch, 2. choose your favourite functions, 3. the selection is saved automatically. Then open them with the Quick button on either scientific page.',
                       ),
                       style: const TextStyle(fontSize: 12),
                     ),

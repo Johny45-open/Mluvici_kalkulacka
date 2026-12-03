@@ -554,6 +554,43 @@ void main() {
     });
 
     testWidgets(
+      'rychly pristup je z obou stranek a nezmensuje klavesnici funkci',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({'modeQuestionAsked': true});
+        mockChannels();
+        final state = await pumpApp(tester);
+        await switchMode(tester, state, CalculatorMode.scientific);
+
+        final quickAccessButton = find.bySemanticsLabel(
+          RegExp(
+            r'^(Otevřít rychlý přístup k oblíbeným funkcím|Open quick access to favourite functions)$',
+          ),
+        );
+        expect(quickAccessButton, findsOneWidget);
+        final numericRowHeight = tester.getSize(keypadRow(0)).height;
+
+        state.toggleScientificPageForTest();
+        await tester.pumpAndSettle();
+        expect(quickAccessButton, findsOneWidget);
+        final functionsRowHeight = tester.getSize(keypadRow(0)).height;
+        expect(functionsRowHeight, closeTo(numericRowHeight, 1));
+
+        await tester.tap(quickAccessButton);
+        await tester.pumpAndSettle();
+        final quickFunctions = find.bySemanticsLabel(
+          RegExp('^(Rychlý přístup:|Quick access:)'),
+        );
+        expect(quickFunctions, findsNWidgets(5));
+
+        await tester.tap(quickFunctions.first);
+        await tester.pumpAndSettle();
+        expect(state.scientificFunctionsPageForTest, isTrue);
+        expect(keypadGrid(), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
       'T4 - zadny reflow, vzdy 4 sloupce, zadny Wrap v hlavnim keypadu',
       (tester) async {
         SharedPreferences.setMockInitialValues({'modeQuestionAsked': true});

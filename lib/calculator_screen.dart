@@ -13266,54 +13266,94 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         : _s('Přepnout na klávesnici funkcí', 'Switch to functions keyboard');
     final scale = _responsiveScale(context);
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 2 * scale, vertical: 2 * scale),
+      padding: EdgeInsets.symmetric(horizontal: 2 * scale),
       child: SizedBox(
-        height: 48 * scale,
-        width: double.infinity,
-        child: buildButton(
-          label,
-          semanticLabel: semanticLabel,
-          color: Colors.deepPurple,
-          onPressed: _toggleScientificFunctionsPage,
-          expanded: false,
+        height: 54 * scale,
+        child: Row(
+          children: [
+            Expanded(
+              child: buildButton(
+                label,
+                semanticLabel: semanticLabel,
+                color: Colors.deepPurple,
+                onPressed: _toggleScientificFunctionsPage,
+                expanded: false,
+              ),
+            ),
+            SizedBox(width: 4 * scale),
+            SizedBox(
+              width: 112 * scale,
+              child: buildButton(
+                _s('RYCHLÉ', 'QUICK'),
+                icon: Icons.star_outline,
+                semanticLabel: _s(
+                  'Otevřít rychlý přístup k oblíbeným funkcím',
+                  'Open quick access to favourite functions',
+                ),
+                color: Colors.deepPurple,
+                onPressed: _showQuickAccessDialog,
+                expanded: false,
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildQuickAccessBar() {
-    if (!_scientificFunctionsPage || _quickAccessFunctions.isEmpty) {
-      return const SizedBox.shrink();
-    }
-    return Semantics(
-      container: true,
-      label: _s(
-        'Rychlý přístup k oblíbeným funkcím',
-        'Quick access to favourite functions',
-      ),
-      child: SizedBox(
-        height: 54,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          itemCount: _quickAccessFunctions.length,
-          separatorBuilder: (_, __) => const SizedBox(width: 4),
-          itemBuilder: (ctx, index) {
-            final label = _quickAccessFunctions[index];
-            return SizedBox(
-              width: 72,
-              child: buildButton(
-                label,
-                semanticLabel: _s(
-                  'Rychlý přístup: ${_getButtonName(label)}',
-                  'Quick access: ${_getButtonName(label)}',
-                ),
-                expanded: false,
-                onPressed: () => _handleButtonPressed(label),
-              ),
-            );
-          },
+  void _showQuickAccessDialog() {
+    showAppDialog<void>(
+      context: context,
+      routeSettings: RouteSettings(name: _s('Rychlý přístup', 'Quick access')),
+      builder: (dialogContext) => AlertDialog(
+        insetPadding: _dialogInsetPadding(),
+        title: Semantics(
+          header: true,
+          child: Text(_s('Rychlý přístup', 'Quick access')),
         ),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: _quickAccessFunctions.isEmpty
+              ? Text(
+                  _s(
+                    'Rychlý přístup je prázdný. Přidejte oblíbené funkce v nastavení.',
+                    'Quick access is empty. Add favourite functions in settings.',
+                  ),
+                )
+              : SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final label in _quickAccessFunctions)
+                        SizedBox(
+                          width: double.infinity,
+                          height: 60,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            child: buildButton(
+                              label,
+                              semanticLabel: _s(
+                                'Rychlý přístup: ${_getButtonName(label)}',
+                                'Quick access: ${_getButtonName(label)}',
+                              ),
+                              expanded: false,
+                              onPressed: () async {
+                                Navigator.of(dialogContext).pop();
+                                await _handleButtonPressed(label);
+                              },
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(_l10n.close),
+          ),
+        ],
       ),
     );
   }
@@ -18931,10 +18971,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                     _buildUnitConversionPanel(),
                   if (_currentMode == CalculatorMode.currency)
                     _buildCurrencyPanel(),
-                  if (_currentMode == CalculatorMode.scientific) ...[
+                  if (_currentMode == CalculatorMode.scientific)
                     _buildScientificPageToggle(),
-                    _buildQuickAccessBar(),
-                  ],
                 ];
                 final List<Widget> announcementRegions = [
                   if (_currentMode == CalculatorMode.scientific)
