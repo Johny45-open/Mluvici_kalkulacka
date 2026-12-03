@@ -5548,15 +5548,23 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         ? _lastResult
         : display.substring(0, _cursorPosition);
     if (text.isEmpty) {
-      speak(_s('Nejprve zadejte číslo.', 'Enter a number first.'));
+      unawaited(
+        announceEvent(
+          _s('Nejprve zadejte číslo.', 'Enter a number first.'),
+          category: SpeechCategory.error,
+        ),
+      );
       return;
     }
     final match = RegExp(r'(\d+)(?:\.(\d*))?(?:\((\d+)\))?$').firstMatch(text);
     if (match == null) {
-      speak(
-        _s(
-          'Nelze najít číslo pro úpravu periody.',
-          'Cannot find a number to edit period.',
+      unawaited(
+        announceEvent(
+          _s(
+            'Nelze najít číslo pro úpravu periody.',
+            'Cannot find a number to edit period.',
+          ),
+          category: SpeechCategory.error,
         ),
       );
       return;
@@ -5672,6 +5680,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           ),
         ),
         actions: [
+          _DialogAnnouncementRegion(parent: this),
           TextButton(
             onPressed: () => Navigator.pop(ctx),
             child: Text(_l10n.cancel),
@@ -5684,16 +5693,25 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                 '',
               );
               if (p.isEmpty) {
-                speak(
-                  _s('Perioda nesmí být prázdná.', 'Period must not be empty.'),
+                unawaited(
+                  announceEvent(
+                    _s(
+                      'Perioda nesmí být prázdná.',
+                      'Period must not be empty.',
+                    ),
+                    category: SpeechCategory.error,
+                  ),
                 );
                 return;
               }
               if (p.length > 9) {
-                speak(
-                  _s(
-                    'Perioda může mít maximálně 9 číslic.',
-                    'Period can have at most 9 digits.',
+                unawaited(
+                  announceEvent(
+                    _s(
+                      'Perioda může mít maximálně 9 číslic.',
+                      'Period can have at most 9 digits.',
+                    ),
+                    category: SpeechCategory.error,
                   ),
                 );
                 return;
@@ -5703,8 +5721,13 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                   : '$intPart.$n($p)';
               // Validace že neperiodická+perioda nejsou prázdné obě
               _applyPeriodText(text, match.start, newText, useResult);
+              unawaited(
+                announceEvent(
+                  _spokenForDisplay(newText),
+                  category: SpeechCategory.actionConfirm,
+                ),
+              );
               Navigator.pop(ctx);
-              speak(_spokenForDisplay(newText));
             },
             child: Text(_l10n.confirmAction),
           ),

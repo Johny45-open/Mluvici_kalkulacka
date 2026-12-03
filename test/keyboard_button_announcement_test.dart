@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart'
+    show debugDefaultTargetPlatformOverride;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -110,6 +112,42 @@ void main() {
     expect(finder, findsOneWidget);
     return tester.widget<Semantics>(finder.first).properties.value ?? '';
   }
+
+  SemanticsNode periodButtonNode(WidgetTester tester, SemanticsAction action) {
+    final finder = find.byWidgetPredicate((widget) {
+      if (widget is! Semantics) return false;
+      final label = (widget.properties.label ?? '').toLowerCase();
+      final hasAction = action == SemanticsAction.tap
+          ? widget.properties.onTap != null
+          : widget.properties.onLongPress != null;
+      return (label.contains('tři tečky') ||
+              label.contains('three dots') ||
+              label.contains('period')) &&
+          hasAction;
+    });
+    expect(
+      finder,
+      findsOneWidget,
+      reason: 'Tlačítko periody nemá akci $action',
+    );
+    return tester.getSemantics(finder);
+  }
+
+  void performPeriodButtonAction(WidgetTester tester, SemanticsAction action) {
+    final node = periodButtonNode(tester, action);
+    node.owner!.performAction(node.id, action);
+  }
+
+  Finder periodFieldFinder() => find.byWidgetPredicate((widget) {
+    if (widget is! TextField) return false;
+    return widget.decoration?.labelText?.toLowerCase().startsWith('period') ??
+        false;
+  });
+
+  Finder periodConfirmButtonFinder() => find.descendant(
+    of: find.byType(AlertDialog),
+    matching: find.byType(FilledButton),
+  );
 
   group('Spolehlivé oznámení stisknutých tlačítek (scénáře A-H)', () {
     testWidgets(
@@ -396,6 +434,355 @@ void main() {
       expect(state.a11yProxyValueForTest.text, '7');
       expect(ttsLog, isEmpty);
       expect(tester.takeException(), isNull);
+    });
+
+    group('Oznámení periodického tlačítka', () {
+      testWidgets(
+        'krátký stisk přes Semantics callback změní periodu a publikuje právě jednou',
+        (tester) async {
+          final handle = tester.ensureSemantics();
+          final state = await pumpApp(tester);
+          state.switchModeForTest(CalculatorMode.basic);
+          await setReaderMode(tester, state, ScreenReaderMode.on);
+          state.setDisplayForTest('1.23', 4);
+          await tester.pumpAndSettle();
+
+          final countBefore = state.publishedAnnouncementCountForTest as int;
+          ttsLog.clear();
+          performPeriodButtonAction(tester, SemanticsAction.tap);
+          await tester.pumpAndSettle();
+
+          expect(displayValue(tester), '1.2(3)');
+          expect(
+            state.publishedAnnouncementCountForTest as int,
+            countBefore + 1,
+          );
+          expect(
+            state.lastAnnouncementForTest as String,
+            state.sentenceToSpeechForTest(
+              state.spokenForDisplayForTest('1.2(3)'),
+            ),
+          );
+          expect(ttsLog, isEmpty);
+          expect(tester.takeException(), isNull);
+          handle.dispose();
+        },
+      );
+
+      testWidgets(
+        'krátký stisk na prázdném displeji oznámí chybu přes Semantics',
+        (tester) async {
+          final handle = tester.ensureSemantics();
+          final state = await pumpApp(tester);
+          state.switchModeForTest(CalculatorMode.basic);
+          await setReaderMode(tester, state, ScreenReaderMode.on);
+          expect(displayValue(tester), isEmpty);
+
+          final countBefore = state.publishedAnnouncementCountForTest as int;
+          ttsLog.clear();
+          performPeriodButtonAction(tester, SemanticsAction.tap);
+          await tester.pumpAndSettle();
+
+          expect(displayValue(tester), isEmpty);
+          expect(find.byType(AlertDialog), findsNothing);
+          expect(
+            state.publishedAnnouncementCountForTest as int,
+            countBefore + 1,
+          );
+          expect(
+            state.lastAnnouncementForTest as String,
+            state.sentenceToSpeechForTest('Nejprve zadejte číslo.'),
+          );
+          expect(ttsLog, isEmpty);
+          expect(tester.takeException(), isNull);
+          handle.dispose();
+        },
+      );
+
+      testWidgets(
+        'dlouhý stisk přes Semantics otevře pojmenovaný dialog s fokusem na periodě',
+        (tester) async {
+          final handle = tester.ensureSemantics();
+          debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+          addTearDown(() => debugDefaultTargetPlatformOverride = null);
+
+          final state = await pumpApp(tester);
+          state.switchModeForTest(CalculatorMode.basic);
+          await setReaderMode(tester, state, ScreenReaderMode.on);
+          state.setDisplayForTest('1.23', 4);
+          await tester.pumpAndSettle();
+
+          final countBefore = state.publishedAnnouncementCountForTest as int;
+          ttsLog.clear();
+          performPeriodButtonAction(tester, SemanticsAction.longPress);
+          await tester.pumpAndSettle();
+
+          expect(find.byType(AlertDialog), findsOneWidget);
+          expect(find.text('Upravit periodu'), findsOneWidget);
+          final routeSemantics = tester.widgetList<Semantics>(
+            find.byWidgetPredicate(
+              (widget) =>
+                  widget is Semantics &&
+                  widget.properties.scopesRoute == true &&
+                  widget.properties.namesRoute == true &&
+                  widget.properties.label == 'Upravit periodu',
+            ),
+          );
+          expect(routeSemantics, hasLength(1));
+          expect(periodFieldFinder(), findsOneWidget);
+          final periodEditable = tester.widget<EditableText>(
+            find.descendant(
+              of: periodFieldFinder(),
+              matching: find.byType(EditableText),
+            ),
+          );
+          expect(periodEditable.focusNode.hasFocus, isTrue);
+          expect(
+            state.publishedAnnouncementCountForTest as int,
+            countBefore + 1,
+            reason: 'Windows route fallback musí oznámit dialog právě jednou',
+          );
+          expect(
+            state.lastAnnouncementForTest as String,
+            contains('Upravit periodu'),
+          );
+          expect(ttsLog, isEmpty);
+          expect(tester.takeException(), isNull);
+          handle.dispose();
+        },
+      );
+
+      testWidgets(
+        'potvrzení uloží periodu a při aktivní čtečce publikuje právě jednou',
+        (tester) async {
+          final handle = tester.ensureSemantics();
+          final state = await pumpApp(tester);
+          state.switchModeForTest(CalculatorMode.basic);
+          await setReaderMode(tester, state, ScreenReaderMode.on);
+          state.setDisplayForTest('1.23', 4);
+          await tester.pumpAndSettle();
+
+          performPeriodButtonAction(tester, SemanticsAction.longPress);
+          await tester.pumpAndSettle();
+          await tester.enterText(periodFieldFinder(), '4');
+          await tester.pumpAndSettle();
+
+          final countBefore = state.publishedAnnouncementCountForTest as int;
+          ttsLog.clear();
+          await tester.tap(periodConfirmButtonFinder());
+          await tester.pumpAndSettle();
+
+          expect(find.byType(AlertDialog), findsNothing);
+          expect(displayValue(tester), '1.23(4)');
+          expect(
+            state.publishedAnnouncementCountForTest as int,
+            countBefore + 1,
+          );
+          expect(
+            state.lastAnnouncementForTest as String,
+            state.sentenceToSpeechForTest(
+              state.spokenForDisplayForTest('1.23(4)'),
+            ),
+          );
+          expect(ttsLog, isEmpty);
+          expect(tester.takeException(), isNull);
+          handle.dispose();
+        },
+      );
+
+      testWidgets('dlouhý stisk bez čísla publikuje chybu při aktivní čtečce', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        final state = await pumpApp(tester);
+        state.switchModeForTest(CalculatorMode.basic);
+        await setReaderMode(tester, state, ScreenReaderMode.on);
+        await tester.pumpAndSettle();
+
+        final countBefore = state.publishedAnnouncementCountForTest as int;
+        ttsLog.clear();
+        performPeriodButtonAction(tester, SemanticsAction.longPress);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(state.publishedAnnouncementCountForTest as int, countBefore + 1);
+        expect(
+          state.lastAnnouncementForTest as String,
+          state.sentenceToSpeechForTest('Nejprve zadejte číslo.'),
+        );
+        expect(ttsLog, isEmpty);
+
+        state.setDisplayForTest('1+', 2);
+        await tester.pumpAndSettle();
+        performPeriodButtonAction(tester, SemanticsAction.longPress);
+        await tester.pumpAndSettle();
+
+        expect(state.publishedAnnouncementCountForTest as int, countBefore + 2);
+        expect(
+          state.lastAnnouncementForTest as String,
+          state.sentenceToSpeechForTest(
+            'Nelze najít číslo pro úpravu periody.',
+          ),
+        );
+        expect(ttsLog, isEmpty);
+        expect(tester.takeException(), isNull);
+        handle.dispose();
+      });
+
+      testWidgets(
+        'validace prázdné a příliš dlouhé periody publikuje přes live region dialogu',
+        (tester) async {
+          final handle = tester.ensureSemantics();
+          final state = await pumpApp(tester);
+          state.switchModeForTest(CalculatorMode.basic);
+          await setReaderMode(tester, state, ScreenReaderMode.on);
+          state.setDisplayForTest('1.23', 4);
+          await tester.pumpAndSettle();
+
+          performPeriodButtonAction(tester, SemanticsAction.longPress);
+          await tester.pumpAndSettle();
+
+          final confirmButton = periodConfirmButtonFinder();
+          var countBefore = state.publishedAnnouncementCountForTest as int;
+          ttsLog.clear();
+          await tester.tap(confirmButton);
+          await tester.pumpAndSettle();
+
+          expect(
+            state.publishedAnnouncementCountForTest as int,
+            countBefore + 1,
+          );
+          expect(
+            state.lastAnnouncementForTest as String,
+            state.sentenceToSpeechForTest('Perioda nesmí být prázdná.'),
+          );
+          expect(
+            find.descendant(
+              of: find.byType(AlertDialog),
+              matching: find.byWidgetPredicate(
+                (widget) =>
+                    widget is Semantics &&
+                    widget.properties.liveRegion == true &&
+                    widget.properties.label ==
+                        state.lastAnnouncementForTest as String,
+              ),
+            ),
+            findsOneWidget,
+          );
+
+          tester.widget<TextField>(periodFieldFinder()).controller!.text =
+              '1234567890';
+          await tester.pumpAndSettle();
+          countBefore = state.publishedAnnouncementCountForTest as int;
+          await tester.tap(confirmButton);
+          await tester.pumpAndSettle();
+
+          expect(
+            state.publishedAnnouncementCountForTest as int,
+            countBefore + 1,
+          );
+          expect(
+            state.lastAnnouncementForTest as String,
+            state.sentenceToSpeechForTest(
+              'Perioda může mít maximálně 9 číslic.',
+            ),
+          );
+          expect(ttsLog, isEmpty);
+          expect(tester.takeException(), isNull);
+          handle.dispose();
+        },
+      );
+
+      testWidgets('ScreenReaderMode.off potvrdí periodu pouze vlastním TTS', (
+        tester,
+      ) async {
+        final state = await pumpApp(tester);
+        state.switchModeForTest(CalculatorMode.basic);
+        await setReaderMode(tester, state, ScreenReaderMode.off);
+        state.setDisplayForTest('1.23', 4);
+        await tester.pumpAndSettle();
+
+        performPeriodButtonAction(tester, SemanticsAction.longPress);
+        await tester.pumpAndSettle();
+        await tester.enterText(periodFieldFinder(), '4');
+        await tester.pumpAndSettle();
+
+        final countBefore = state.publishedAnnouncementCountForTest as int;
+        ttsLog.clear();
+        await tester.tap(periodConfirmButtonFinder());
+        await tester.pumpAndSettle();
+
+        expect(displayValue(tester), '1.23(4)');
+        expect(ttsLog, hasLength(1));
+        expect(
+          ttsLog.single,
+          state.sentenceToSpeechForTest(
+            state.spokenForDisplayForTest('1.23(4)'),
+          ),
+        );
+        expect(state.publishedAnnouncementCountForTest as int, countBefore);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets(
+        'ScreenReaderMode.auto používá Semantics jen při detekci true',
+        (tester) async {
+          accessibilityMockResult = true;
+          final handle = tester.ensureSemantics();
+          final state = await pumpApp(tester);
+          state.switchModeForTest(CalculatorMode.basic);
+          await setReaderMode(tester, state, ScreenReaderMode.auto);
+          expect(state.isScreenReaderActiveForTest, isTrue);
+          state.setDisplayForTest('1.23', 4);
+          await tester.pumpAndSettle();
+
+          performPeriodButtonAction(tester, SemanticsAction.longPress);
+          await tester.pumpAndSettle();
+          await tester.enterText(periodFieldFinder(), '4');
+          await tester.pumpAndSettle();
+
+          final countBefore = state.publishedAnnouncementCountForTest as int;
+          ttsLog.clear();
+          await tester.tap(periodConfirmButtonFinder());
+          await tester.pumpAndSettle();
+          expect(
+            state.publishedAnnouncementCountForTest as int,
+            countBefore + 1,
+          );
+          expect(ttsLog, isEmpty);
+          expect(tester.takeException(), isNull);
+          handle.dispose();
+        },
+      );
+
+      testWidgets('ScreenReaderMode.auto/UNKNOWN zůstává bez TTS i Semantics', (
+        tester,
+      ) async {
+        hangDetection = true;
+        final handle = tester.ensureSemantics();
+        final state = await pumpApp(tester);
+        state.switchModeForTest(CalculatorMode.basic);
+        await setReaderMode(tester, state, ScreenReaderMode.auto);
+        expect(state.isScreenReaderActiveForTest, isNull);
+        state.setDisplayForTest('1.23', 4);
+        await tester.pumpAndSettle();
+
+        performPeriodButtonAction(tester, SemanticsAction.longPress);
+        await tester.pumpAndSettle();
+        await tester.enterText(periodFieldFinder(), '4');
+        await tester.pumpAndSettle();
+
+        final countBefore = state.publishedAnnouncementCountForTest as int;
+        ttsLog.clear();
+        await tester.tap(periodConfirmButtonFinder());
+        await tester.pumpAndSettle();
+
+        expect(state.publishedAnnouncementCountForTest as int, countBefore);
+        expect(ttsLog, isEmpty);
+        expect(displayValue(tester), '1.23(4)');
+        expect(tester.takeException(), isNull);
+        handle.dispose();
+      });
     });
   });
 }
