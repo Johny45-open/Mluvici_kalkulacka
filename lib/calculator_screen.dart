@@ -1829,6 +1829,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     '1/x': ['Převrácená hodnota', 'Reciprocal'],
     'LOG': ['Logaritmus', 'Logarithm'],
     'LN': ['Přirozený logaritmus', 'Natural logarithm'],
+    'π': ['Pí', 'Pi'],
     'e': ['Eulerovo číslo', 'Euler number'],
     'X': ['Proměnná X', 'Variable X'],
     'Y': ['Proměnná Y', 'Variable Y'],
@@ -2414,6 +2415,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
               default:
                 final name = _getButtonName(token);
                 spoken = name == token ? _getButtonName(upper) : name;
+                if (const {'+', '-', '*', '/', '^', '%'}.contains(token)) {
+                  spoken = spoken.toLowerCase();
+                }
             }
           }
         }
@@ -5071,12 +5075,36 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     return Semantics(
       label: _l10n.displayLabel,
       value: isEmpty ? _l10n.displayEmpty : null,
+      // Keep EditableText's value and selection in source-expression offsets.
+      customSemanticsActions: {
+        CustomSemanticsAction(
+          label: _s('Přečíst výraz', 'Read expression'),
+        ): () {
+          unawaited(
+            announceEvent(
+              isEmpty ? _l10n.displayEmpty : _expressionToSpeech(display),
+              category: SpeechCategory.actionConfirm,
+              interruptCurrentSpeech: true,
+            ),
+          );
+        },
+      },
       onTap: () {
         // Z1: explicitní aktivace režimu ovládání výrazu (před fokusem).
         _expressionControlActive = true;
         _expressionControlOffReason = _ExpressionControlOffReason.none;
         _mainFocusNode.requestFocus();
         speak(isEmpty ? _l10n.displayEmpty : _expressionToSpeech(display));
+      },
+      onDidGainAccessibilityFocus: () {
+        if (isEmpty) return;
+        unawaited(
+          announceEvent(
+            _expressionToSpeech(display),
+            category: SpeechCategory.actionConfirm,
+            interruptCurrentSpeech: true,
+          ),
+        );
       },
       // Z1: doplňkový signál — odchod přístupného fokusu z proxy vypíná
       // režim. Není jediným mechanismem (TalkBack ano, NVDA/Windows

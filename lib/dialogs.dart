@@ -1169,8 +1169,9 @@ class _AdvancedFunctionsDialogState extends State<_AdvancedFunctionsDialog> {
                           .map((label) {
                             final selected = parent._quickAccessFunctions
                                 .contains(label);
+                            final functionName = parent._getButtonName(label);
                             return FilterChip(
-                              label: Text(label),
+                              label: Text(label, semanticsLabel: functionName),
                               selected: selected,
                               onSelected: (value) async {
                                 parent.setState(() {
@@ -1185,11 +1186,11 @@ class _AdvancedFunctionsDialogState extends State<_AdvancedFunctionsDialog> {
                                 await parent.announceEvent(
                                   parent._s(
                                     value
-                                        ? '$label přidáno do rychlého přístupu'
-                                        : '$label odebráno z rychlého přístupu',
+                                        ? 'Přidáno do rychlého přístupu: $functionName.'
+                                        : 'Odebráno z rychlého přístupu: $functionName.',
                                     value
-                                        ? '$label added to quick access'
-                                        : '$label removed from quick access',
+                                        ? 'Added to quick access: $functionName.'
+                                        : 'Removed from quick access: $functionName.',
                                   ),
                                   category: SpeechCategory.actionConfirm,
                                   interruptCurrentSpeech: true,

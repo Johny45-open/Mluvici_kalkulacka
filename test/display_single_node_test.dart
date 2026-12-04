@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mluvici_kalkulacka/main.dart';
@@ -107,13 +108,27 @@ void main() {
     return out;
   }
 
-  List<SemanticsNode> displejNodes(WidgetTester tester) => allNodes(
-    tester,
-  ).where((n) => n.getSemanticsData().label == 'Displej').toList();
+  List<SemanticsNode> displejNodes(WidgetTester tester) =>
+      allNodes(tester).where((n) {
+        final label = n.getSemanticsData().label;
+        return label == 'Displej' || label == 'Display';
+      }).toList();
 
   int countTextFields(WidgetTester tester) => allNodes(
     tester,
   ).where((n) => n.getSemanticsData().flagsCollection.isTextField).length;
+
+  void invokeDisplayReadAction(
+    WidgetTester tester,
+    SemanticsNode node,
+    String label,
+  ) {
+    final data = node.getSemanticsData();
+    final actionId = data.customSemanticsActionIds!.firstWhere(
+      (id) => CustomSemanticsAction.getAction(id)!.label == label,
+    );
+    node.owner!.performAction(node.id, SemanticsAction.customAction, actionId);
+  }
 
   group('Jediný přístupný prvek displeje', () {
     testWidgets('1.+2. neprázdný: jeden uzel Displej = textové pole se vším', (
@@ -239,6 +254,9 @@ void main() {
         );
         expect(data.hasAction(SemanticsAction.tap), isTrue);
         expect(data.hint, isEmpty);
+        invokeDisplayReadAction(tester, nodes.single, 'Přečíst výraz');
+        await tester.pumpAndSettle();
+        expect(ttsLog, contains('Prázdno'));
       } finally {
         handle.dispose();
       }
@@ -339,6 +357,206 @@ void main() {
         }
       },
     );
+  });
+
+  group('Přirozené čtení matematického výrazu', () {
+    for (final testCase
+        in <
+          ({
+            Locale locale,
+            ScreenReaderMode mode,
+            String actionLabel,
+            String expectedSpeech,
+          })
+        >[
+          (
+            locale: const Locale('cs'),
+            mode: ScreenReaderMode.off,
+            actionLabel: 'Přečíst výraz',
+            expectedSpeech: '5 krát 3',
+          ),
+          (
+            locale: const Locale('en'),
+            mode: ScreenReaderMode.on,
+            actionLabel: 'Read expression',
+            expectedSpeech: '5 times 3',
+          ),
+        ]) {
+      testWidgets(
+        '${testCase.locale.languageCode}: ${testCase.mode.name} uses one speech channel',
+        (tester) async {
+          final state = await pumpApp(tester, locale: testCase.locale);
+          await state.updateGlobalSettingsForTest(
+            (GlobalSettings settings) =>
+                settings.copyWith(screenReaderMode: testCase.mode),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            state.isScreenReaderActiveForTest,
+            testCase.mode == ScreenReaderMode.on,
+          );
+
+          final semanticsHandle = tester.ensureSemantics();
+          try {
+            state.setDisplayForTest('5*3', 2);
+            await tester.pumpAndSettle();
+            final node = displejNodes(tester).single;
+            final before = node.getSemanticsData();
+            expect(before.value, '5*3');
+            expect(
+              before.textSelection,
+              const TextSelection.collapsed(offset: 2),
+            );
+            expect(before.flagsCollection.isTextField, isTrue);
+            expect(before.flagsCollection.isReadOnly, isTrue);
+            expect(
+              before.customSemanticsActionIds,
+              isNotEmpty,
+              reason: 'Read action should be on the existing display node',
+            );
+            expect(
+              CustomSemanticsAction.getAction(
+                before.customSemanticsActionIds!.single,
+              )!.label,
+              testCase.actionLabel,
+            );
+
+            final ttsCountBefore = ttsLog.length;
+            final announcementCountBefore =
+                state.publishedAnnouncementCountForTest as int;
+            invokeDisplayReadAction(tester, node, testCase.actionLabel);
+            await tester.pumpAndSettle();
+
+            expect(state.displayForTest, '5*3');
+            expect(state.cursorForTest, 2);
+            expect(displejNodes(tester), hasLength(1));
+            final after = displejNodes(tester).single.getSemanticsData();
+            expect(after.value, '5*3');
+            expect(after.flagsCollection.isTextField, isTrue);
+            expect(after.flagsCollection.isReadOnly, isTrue);
+            expect(
+              after.textSelection,
+              const TextSelection.collapsed(offset: 2),
+            );
+            expect(
+              after.hasAction(SemanticsAction.moveCursorForwardByCharacter),
+              isTrue,
+            );
+            expect(
+              after.hasAction(SemanticsAction.moveCursorBackwardByCharacter),
+              isTrue,
+            );
+            expect(after.hasAction(SemanticsAction.tap), isTrue);
+            if (testCase.mode == ScreenReaderMode.on) {
+              expect(
+                state.publishedAnnouncementCountForTest as int,
+                announcementCountBefore + 1,
+              );
+              expect(
+                state.lastAnnouncementForTest as String,
+                testCase.expectedSpeech,
+              );
+              expect(ttsLog, hasLength(ttsCountBefore));
+            } else {
+              expect(
+                state.publishedAnnouncementCountForTest as int,
+                announcementCountBefore,
+              );
+              expect(ttsLog, hasLength(ttsCountBefore + 1));
+              expect(ttsLog.last, testCase.expectedSpeech);
+            }
+          } finally {
+            semanticsHandle.dispose();
+          }
+        },
+      );
+    }
+  });
+
+  group('Automatické čtení při přístupném fokusu', () {
+    for (final testCase in <({Locale locale, String expectedSpeech})>[
+      (locale: const Locale('cs'), expectedSpeech: '5 krát 3'),
+      (locale: const Locale('en'), expectedSpeech: '5 times 3'),
+    ]) {
+      testWidgets(
+        '${testCase.locale.languageCode}: announces the expression without changing the proxy',
+        (tester) async {
+          final state = await pumpApp(tester, locale: testCase.locale);
+          await state.updateGlobalSettingsForTest(
+            (GlobalSettings settings) =>
+                settings.copyWith(screenReaderMode: ScreenReaderMode.on),
+          );
+          await tester.pumpAndSettle();
+          expect(state.isScreenReaderActiveForTest, isTrue);
+
+          final semanticsHandle = tester.ensureSemantics();
+          try {
+            state.setDisplayForTest('5*3', 2);
+            await tester.pumpAndSettle();
+            final node = displejNodes(tester).single;
+            final announcementCountBefore =
+                state.publishedAnnouncementCountForTest as int;
+            final ttsCountBefore = ttsLog.length;
+
+            node.owner!.performAction(
+              node.id,
+              SemanticsAction.didGainAccessibilityFocus,
+            );
+            await tester.pumpAndSettle();
+
+            expect(
+              state.publishedAnnouncementCountForTest as int,
+              announcementCountBefore + 1,
+            );
+            expect(
+              state.lastAnnouncementForTest as String,
+              testCase.expectedSpeech,
+            );
+            expect(ttsLog, hasLength(ttsCountBefore));
+            expect(state.displayForTest, '5*3');
+            expect(state.cursorForTest, 2);
+            expect(displejNodes(tester), hasLength(1));
+            final data = displejNodes(tester).single.getSemanticsData();
+            expect(data.value, '5*3');
+            expect(
+              data.textSelection,
+              const TextSelection.collapsed(offset: 2),
+            );
+            expect(data.flagsCollection.isTextField, isTrue);
+            expect(data.flagsCollection.isReadOnly, isTrue);
+          } finally {
+            semanticsHandle.dispose();
+          }
+        },
+      );
+    }
+
+    testWidgets('empty display does not add a duplicate focus announcement', (
+      tester,
+    ) async {
+      final state = await pumpAppSrOn(tester);
+      final semanticsHandle = tester.ensureSemantics();
+      try {
+        final node = displejNodes(tester).single;
+        final announcementCountBefore =
+            state.publishedAnnouncementCountForTest as int;
+
+        node.owner!.performAction(
+          node.id,
+          SemanticsAction.didGainAccessibilityFocus,
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          state.publishedAnnouncementCountForTest as int,
+          announcementCountBefore,
+        );
+        expect(displejNodes(tester), hasLength(1));
+        expect(displejNodes(tester).single.getSemanticsData().value, 'Prázdno');
+      } finally {
+        semanticsHandle.dispose();
+      }
+    });
   });
 
   group('Hlasový kontrakt kurzoru (diagnostika, ne odstranění)', () {
