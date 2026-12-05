@@ -861,6 +861,7 @@ class _PrefsDumpDialogState extends State<_PrefsDumpDialog> {
   Widget build(BuildContext context) {
     if (_data == null) {
       return AlertDialog(
+        semanticLabel: parent._s('Uložená data', 'Stored data'),
         content: const Padding(
           padding: EdgeInsets.all(24),
           child: Center(child: CircularProgressIndicator()),

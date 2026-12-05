@@ -88,6 +88,11 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(
+          tester.widget<AlertDialog>(find.byType(AlertDialog)).semanticLabel,
+          'Historie výpočtů',
+        );
+        expect(announcements.any((m) => m == 'Historie výpočtů'), isFalse);
+        expect(
           announcements.any(
             (m) =>
                 m.toLowerCase().contains('prázdná') ||

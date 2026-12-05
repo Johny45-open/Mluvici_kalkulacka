@@ -9934,6 +9934,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     required BuildContext context,
     bool barrierDismissible = true,
     RouteSettings? routeSettings,
+    bool announceRouteNameOnWindows = true,
     required WidgetBuilder builder,
   }) {
     // Z1: otevření dialogu vypíná režim ovládání výrazu (jediný škrticí
@@ -9947,11 +9948,11 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     _dialogDepth++;
     final routeName = routeSettings?.name;
     // Windows/NVDA někdy při vstupu do AlertDialog přečte pouze jeho roli
-    // („Upozornění“) a ignoruje namesRoute/semanticLabel. Po otevření proto
-    // pošleme název trasy ještě explicitním kanálem. Je to pouze fallback
-    // pro aktivní čtečku na Windows, aby na Androidu/iOS nevzniklo dvojí
-    // oznámení vedle běžné sémantiky dialogu.
-    if (routeName != null &&
+    // („Upozornění“) a ignoruje namesRoute/semanticLabel. Ve výchozím stavu
+    // proto název trasy posíláme ještě explicitním kanálem jako fallback;
+    // dialogy se spolehlivým semanticLabel jej mohou vypnout.
+    if (announceRouteNameOnWindows &&
+        routeName != null &&
         routeName.isNotEmpty &&
         defaultTargetPlatform == TargetPlatform.windows) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -17408,11 +17409,13 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     showAppDialog(
       context: context,
       routeSettings: const RouteSettings(name: 'Historie výpočtů'),
+      announceRouteNameOnWindows: false,
       builder: (context) => StatefulBuilder(
         builder: (context, setStateDialog) {
           final bool historyEmpty = _history.isEmpty;
           return AlertDialog(
             insetPadding: _dialogInsetPadding(),
+            semanticLabel: _l10n.historyTitle,
             title: Semantics(header: true, child: Text(_l10n.historyTitle)),
             content: _applyDialogSize(
               historyEmpty
