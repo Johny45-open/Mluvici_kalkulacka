@@ -15,13 +15,20 @@ void main() {
     'dev.fluttercommunity.plus/package_info',
   );
 
-  void mockChannels({Future<Map<String, Object>> Function()? packageInfo}) {
+  void mockChannels({
+    Future<Map<String, Object>> Function()? packageInfo,
+    List<String>? ttsMessages,
+  }) {
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-    messenger.setMockMethodCallHandler(
-      const MethodChannel('flutter_tts'),
-      (MethodCall call) async => null,
-    );
+    messenger.setMockMethodCallHandler(const MethodChannel('flutter_tts'), (
+      MethodCall call,
+    ) async {
+      if (call.method == 'speak') {
+        ttsMessages?.add(call.arguments as String? ?? '');
+      }
+      return null;
+    });
     messenger.setMockMethodCallHandler(
       const MethodChannel('com.example.mluvici_kalkulacka/accessibility'),
       (MethodCall call) async {
@@ -216,18 +223,24 @@ void main() {
       SharedPreferences.setMockInitialValues(<String, Object>{
         'modeQuestionAsked': true,
       });
-      mockChannels();
+      final ttsMessages = <String>[];
+      mockChannels(ttsMessages: ttsMessages);
       final state = await pumpApp(tester);
+      await state.updateGlobalSettingsForTest(
+        (GlobalSettings settings) =>
+            settings.copyWith(screenReaderMode: ScreenReaderMode.off),
+      );
+      await tester.pumpAndSettle();
       await openAccessibility(tester, state);
 
       await tapVersionSevenTimes(tester);
+      ttsMessages.clear();
       await enterPinAndConfirm(tester, ['1234', '1234']);
 
-      // Stávající chování create-flow: PIN uložen, režim aktivován,
-      // jediné oznámení snackbarem – dialog vývojáře se sám neotevírá
-      // (ten patří až verify-flow / již aktivnímu režimu).
+      // PIN je uložen, režim aktivován a stav obou potvrzuje jedna hláška.
       expect(find.text('Developer mode'), findsNothing);
-      expect(find.text('PIN set'), findsOneWidget);
+      expect(find.text('PIN set. Developer mode on.'), findsOneWidget);
+      expect(ttsMessages, ['PIN set. Developer mode on.']);
       var prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('devPinCode'), '1234');
       expect(prefs.getBool('devModeEnabled'), isTrue);
@@ -235,6 +248,39 @@ void main() {
       // Následná aktivace jde rovnou do dialogu vývojáře bez PINu.
       await tapVersionSevenTimes(tester);
       expect(find.text('Developer mode'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
+    });
+
+    testWidgets('PIN confirmation uses screen reader announcement once', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'modeQuestionAsked': true,
+      });
+      final ttsMessages = <String>[];
+      mockChannels(ttsMessages: ttsMessages);
+      final state = await pumpApp(tester);
+      await state.updateGlobalSettingsForTest(
+        (GlobalSettings settings) =>
+            settings.copyWith(screenReaderMode: ScreenReaderMode.on),
+      );
+      await tester.pumpAndSettle();
+      await openAccessibility(tester, state);
+
+      await tapVersionSevenTimes(tester);
+      final announcementCount = state.publishedAnnouncementCountForTest as int;
+      ttsMessages.clear();
+      await enterPinAndConfirm(tester, ['1234', '1234']);
+
+      expect(
+        state.lastAnnouncementForTest as String,
+        'PIN set. Developer mode on.',
+      );
+      expect(
+        state.publishedAnnouncementCountForTest as int,
+        announcementCount + 1,
+      );
+      expect(ttsMessages, isEmpty);
       await tester.pump(const Duration(seconds: 3));
     });
 

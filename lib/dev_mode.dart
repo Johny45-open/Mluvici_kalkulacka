@@ -1191,15 +1191,13 @@ class _DevPinDialogState extends State<_DevPinDialog> {
               parent.setState(() => parent._devModeEnabled = true);
               parent._saveSettings();
               Navigator.pop(context);
-              parent.speak(
-                parent._s(
-                  'PIN nastaven. Vývojářský režim aktivován',
-                  'PIN set. Developer mode activated',
-                ),
-              );
               if (parent.mounted) {
+                final message = parent._s(
+                  'PIN nastaven. Vývojářský režim zapnut.',
+                  'PIN set. Developer mode on.',
+                );
                 parent._showAccessibleSnackBar(
-                  parent._s('PIN nastaven', 'PIN set'),
+                  message,
                   scaffoldContext: parent.context,
                 );
               }

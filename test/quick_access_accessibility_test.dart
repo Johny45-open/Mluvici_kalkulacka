@@ -200,4 +200,33 @@ void main() {
       semantics.dispose();
     }
   });
+
+  testWidgets('Arkus funkce a faktoriál jsou dostupné v Rychlém přístupu', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    try {
+      final state = await openQuickAccess(tester, locale: const Locale('cs'));
+
+      expect(
+        tester.getSemantics(chip('ASIN')).getSemanticsData().label,
+        'Arkus sinus',
+      );
+      expect(
+        tester.getSemantics(chip('!')).getSemanticsData().label,
+        'Faktoriál',
+      );
+      expect(
+        tester.getSemantics(chip('°→RAD')).getSemanticsData().label,
+        'Převod stupňů na radiány',
+      );
+      await tapChip(tester, 'ASIN');
+      expect(await savedFunctions(), contains('ASIN'));
+      await state.handleButtonPressedForTest('ASIN');
+
+      expect(state.displayForTest, 'ASIN(');
+    } finally {
+      semantics.dispose();
+    }
+  });
 }

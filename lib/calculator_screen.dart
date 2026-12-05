@@ -267,6 +267,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
 
   /// Zda je naplánován post-frame sync proxy (ochrana před frontou duplicit).
   bool _a11ySyncScheduled = false;
+  int _a11yProxySelectionOffset = 0;
 
   void _returnFocusToKeyboard() {
     Future.delayed(const Duration(milliseconds: 150), () {
@@ -971,9 +972,13 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     'SIN',
     'COS',
     'TAN',
+    'ASIN',
+    'ACOS',
+    'ATAN',
     '√',
     '∛',
     'ⁿ√',
+    '!',
     'x²',
     'x³',
     '^',
@@ -981,6 +986,11 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     'LN',
     'π',
     'e',
+    'DMS',
+    '°→\'',
+    '\'→°',
+    '°→RAD',
+    'RAD→°',
     'ABS',
     'ANS',
   ];
@@ -2386,8 +2396,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     return _expressionSpeechMapping(expr).speech;
   }
 
-  ({String speech, List<int> sourceToSpeechOffsets})
-  _expressionSpeechMapping(String expr) {
+  ({String speech, List<int> sourceToSpeechOffsets}) _expressionSpeechMapping(
+    String expr,
+  ) {
     final tokenPattern = RegExp(
       r'''x²|x³|ⁿ√|\(-\)|°→'|'→°|√|∛|π|ANS|ASIN|ACOS|ATAN|SIN|COS|TAN|ABS|LOG|LN|\d+(?:[.,]\d*)?\(\d+\)|\d+[.,]\d+|\d+|[+\-*/^%!()°'";]|[A-Za-z]''',
       caseSensitive: false,
@@ -2424,7 +2435,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     mapUnspokenSource(sourceOffset, expr.length);
 
     final untrimmedSpeech = output.toString();
-    final trimStart = untrimmedSpeech.length - untrimmedSpeech.trimLeft().length;
+    final trimStart =
+        untrimmedSpeech.length - untrimmedSpeech.trimLeft().length;
     final speech = untrimmedSpeech.trim();
     for (var offset = 0; offset < sourceOffsets.length; offset++) {
       sourceOffsets[offset] = (sourceOffsets[offset] - trimStart).clamp(
@@ -4981,12 +4993,12 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   void _syncA11yProxy() {
     final mapping = _expressionSpeechMapping(display);
     final pos = _cursorPosition.clamp(0, display.length);
+    final targetOffset = mapping.sourceToSpeechOffsets[pos];
     final value = TextEditingValue(
       text: mapping.speech,
-      selection: TextSelection.collapsed(
-        offset: mapping.sourceToSpeechOffsets[pos],
-      ),
+      selection: TextSelection.collapsed(offset: targetOffset),
     );
+    _a11yProxySelectionOffset = targetOffset;
     if (_displayA11yController.value != value) {
       _displayA11yController.value = value;
     }
@@ -5013,6 +5025,21 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     SelectionChangedCause? cause,
   ) {
     final mapping = _expressionSpeechMapping(display);
+    if (selection.isCollapsed) {
+      final speechDelta = selection.extentOffset - _a11yProxySelectionOffset;
+      if (speechDelta.abs() == 1) {
+        final target = (_cursorPosition + (speechDelta > 0 ? 1 : -1)).clamp(
+          0,
+          display.length,
+        );
+        if (target != _cursorPosition) {
+          _moveCursorTo(target);
+        } else {
+          _syncA11yProxy();
+        }
+        return;
+      }
+    }
     final target = _sourceOffsetForSpeechOffset(
       selection.extentOffset,
       mapping.sourceToSpeechOffsets,
@@ -5026,9 +5053,11 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     final target = speechOffset.clamp(0, sourceOffsets.last);
     var closestSourceOffset = 0;
     var closestDistance = (sourceOffsets.first - target).abs();
-    for (var sourceOffset = 1;
-        sourceOffset < sourceOffsets.length;
-        sourceOffset++) {
+    for (
+      var sourceOffset = 1;
+      sourceOffset < sourceOffsets.length;
+      sourceOffset++
+    ) {
       final distance = (sourceOffsets[sourceOffset] - target).abs();
       if (distance < closestDistance) {
         closestSourceOffset = sourceOffset;
@@ -5127,24 +5156,6 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       label: _l10n.displayLabel,
       value: isEmpty ? _l10n.displayEmpty : null,
       // The spoken proxy maps its selection back to source-expression offsets.
-      customSemanticsActions: {
-        CustomSemanticsAction(
-          label: _s('Přečíst výraz', 'Read expression'),
-        ): () {
-          unawaited(
-            announceEvent(
-              isEmpty ? _l10n.displayEmpty : _expressionToSpeech(display),
-              category: SpeechCategory.actionConfirm,
-              interruptCurrentSpeech: true,
-            ),
-          );
-        },
-        CustomSemanticsAction(
-          label: _s('Přesunout kurzor', 'Move cursor'),
-        ): () {
-          _displayA11yFocusNode.requestFocus();
-        },
-      },
       onTap: () {
         // Z1: explicitní aktivace režimu ovládání výrazu (před fokusem).
         _expressionControlActive = true;
@@ -18707,8 +18718,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                     (_androidPlatformOverrideForTest ?? Platform.isAndroid) &&
                     constraints.maxWidth > constraints.maxHeight &&
                     constraints.maxWidth >= _kLandscapeTabletBreakpoint &&
-                    viewportSize.shortestSide >=
-                        _kLandscapeTabletShortestSide;
+                    viewportSize.shortestSide >= _kLandscapeTabletShortestSide;
 
                 // Rozdělení zbývajícího prostoru mezi displej a klávesnici
                 // Na malých displejích dáme klávesnici víc prostoru.
@@ -18731,307 +18741,293 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                 if (_alignInputLeft) _scheduleInputAutoscroll();
 
                 final Widget display = Expanded(
-                      flex: useLandscapeTabletLayout
-                          ? 2
-                          : (displayFlex * 100).toInt(),
-                      child: GestureDetector(
-                        onScaleUpdate: (ScaleUpdateDetails details) {
-                          if (details.scale != 1.0) {
-                            final newDot = (_dotMatrixZoom * details.scale)
-                                .clamp(0.5, 5.0);
-                            final newRes = (_resultZoom * details.scale).clamp(
-                              0.5,
-                              5.0,
-                            );
-                            updateActiveAccessibilitySettings(
-                              (s) => s.copyWith(
-                                dotMatrixZoom: newDot,
-                                resultZoom: newRes,
-                              ),
-                            );
-                          }
-                        },
-                        onDoubleTap: () {
-                          updateActiveAccessibilitySettings(
-                            (s) =>
-                                s.copyWith(dotMatrixZoom: 1.0, resultZoom: 1.0),
-                          );
-                        },
-                        onTap: () {
-                          // Z1: dotyk na displej je explicitní aktivace
-                          // režimu ovládání výrazu (viz proxy onTap).
-                          _expressionControlActive = true;
-                          _expressionControlOffReason =
-                              _ExpressionControlOffReason.none;
-                          _mainFocusNode.requestFocus();
-                        },
-                        child: Container(
-                          // E3: svisly margin i svisly padding 4*s (dříve
-                          // 8*s). Na nízkém okně (800x600, totalHeight 544)
-                          // kůžový prostor rámu sežel 83 % slotu displeje
-                          // (68,2 z 81,9 log) -> availableH 13,7 i při
-                          // podlaze fitScale 0,35 nestacilo na obsah 29,3
-                          // a vědecký displej byl svisle oříznutý (nouzový
-                          // scroll). Úspora 2*4*s + 2*4*s = 18,4 log jde
-                          // 1:1 do availableH; slot displeje ani prostor
-                          // klávesnice se NEMĚNÍ (kůžový prostor je uvnitř
-                          // Expanded slotu). Vodorovně beze změny.
-                          margin: EdgeInsets.only(
-                            left: 8 * s,
-                            right: 8 * s,
-                            top: 4 * s,
-                            bottom: 4 * s,
+                  flex: useLandscapeTabletLayout
+                      ? 2
+                      : (displayFlex * 100).toInt(),
+                  child: GestureDetector(
+                    onScaleUpdate: (ScaleUpdateDetails details) {
+                      if (details.scale != 1.0) {
+                        final newDot = (_dotMatrixZoom * details.scale).clamp(
+                          0.5,
+                          5.0,
+                        );
+                        final newRes = (_resultZoom * details.scale).clamp(
+                          0.5,
+                          5.0,
+                        );
+                        updateActiveAccessibilitySettings(
+                          (s) => s.copyWith(
+                            dotMatrixZoom: newDot,
+                            resultZoom: newRes,
                           ),
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 8 * s,
-                            vertical: 4 * s,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF121212),
-                            border: Border.all(
-                              color: Colors.black,
-                              width: 3 * s.clamp(1.0, 1.3),
-                            ),
-                          ),
-                          // Stabilní kořen displeje: vizuální sloupec se DVĚMA
-                          // samostatnými přístupnými oblastmi — horní proxy
-                          // výrazu + dolní uzel výsledku (viz níže). Vnější
-                          // `Stack` zde layout nemění (displej má velikost
-                          // z Expanded); vnitřní `Stack` kolem horního
-                          // řádku se dimenzuje POUZE vizuálním vstupem
-                          // (`Positioned.fill` do velikosti nepřispívá),
-                          // takže rect proxy = rect horního řádku.
-                          child: Semantics(
-                            liveRegion: true,
-                            // Vnější obálka je trvale pass-through: NENÍ
-                            // popisek ani akce — jinak by TalkBack hlásil
-                            // displej dvakrát (nejdřív obálku, pak pole).
-                            // Zoom-hint (displayHint) zde záměrně NENÍ ani
-                            // v jednom stavu: zoom zůstává gestem, dvojitým
-                            // klepem a posuvníky v nastavení přístupnosti.
-                            label: null,
-                            // Hodnotu ani aktivaci vnější obálka nenese:
-                            // horní výraz patří proxy [_buildDisplayA11yProxy]
-                            // (RenderEditable: value + textSelection +
-                            // pohybové akce), výsledek patří dolnímu uzlu
-                            // [_buildResultA11yNode]. Vnější value zde NESMÍ
-                            // konkurovat (jinak duplicitní čtení).
-                            value: null,
-                            onTap: null,
-                            // Když je čtečka aktivní, vnitřní CustomPaint je pro ni neviditelný
-                            // a vše se přečte z tohoto Semantics widgetu. Textový matematický
-                            // renderer je navíc v ExcludeSemantics, takže displej zůstává
-                            // jeden logický prvek bez duplicitního čtení.
-                            // Displej je samostatny prvek hlavniho layoutu.
-                            // Ovladani zlomku (DEC <-> a/b) je presunuto do
-                            // _buildFractionViewToggleRow() pod displejem:
-                            // bez Stack/Positioned overlaye, s normalnim
-                            // focus order pro TalkBack/NVDA/klavesnici.
-                            // Popisek zustava jednoradkovy jako driv.
-                            child: Column(
-                              children: [
-                                Align(
-                                  alignment: Alignment.topLeft,
-                                  // Dekorativní duplikát pro čtečky: režim je
-                                  // v sémantickém stromě zastoupen přepínačem
-                                  // režimů ( unfolded chips s `selected`).
-                                  // Bez vyloučení by se text slil do labelu
-                                  // displeje ("Displej\nVĚDECKÁ") a tvořil
-                                  // zastávku navíc před kurzorovým polem.
-                                  child: ExcludeSemantics(
-                                    child: Text(
-                                      _getModeName(_currentMode).toUpperCase(),
-                                      maxLines: 1,
-                                      softWrap: false,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        color: Colors.redAccent,
-                                        fontSize: 12 * s,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
+                        );
+                      }
+                    },
+                    onDoubleTap: () {
+                      updateActiveAccessibilitySettings(
+                        (s) => s.copyWith(dotMatrixZoom: 1.0, resultZoom: 1.0),
+                      );
+                    },
+                    onTap: () {
+                      // Z1: dotyk na displej je explicitní aktivace
+                      // režimu ovládání výrazu (viz proxy onTap).
+                      _expressionControlActive = true;
+                      _expressionControlOffReason =
+                          _ExpressionControlOffReason.none;
+                      _mainFocusNode.requestFocus();
+                    },
+                    child: Container(
+                      // E3: svisly margin i svisly padding 4*s (dříve
+                      // 8*s). Na nízkém okně (800x600, totalHeight 544)
+                      // kůžový prostor rámu sežel 83 % slotu displeje
+                      // (68,2 z 81,9 log) -> availableH 13,7 i při
+                      // podlaze fitScale 0,35 nestacilo na obsah 29,3
+                      // a vědecký displej byl svisle oříznutý (nouzový
+                      // scroll). Úspora 2*4*s + 2*4*s = 18,4 log jde
+                      // 1:1 do availableH; slot displeje ani prostor
+                      // klávesnice se NEMĚNÍ (kůžový prostor je uvnitř
+                      // Expanded slotu). Vodorovně beze změny.
+                      margin: EdgeInsets.only(
+                        left: 8 * s,
+                        right: 8 * s,
+                        top: 4 * s,
+                        bottom: 4 * s,
+                      ),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 8 * s,
+                        vertical: 4 * s,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF121212),
+                        border: Border.all(
+                          color: Colors.black,
+                          width: 3 * s.clamp(1.0, 1.3),
+                        ),
+                      ),
+                      // Stabilní kořen displeje: vizuální sloupec se DVĚMA
+                      // samostatnými přístupnými oblastmi — horní proxy
+                      // výrazu + dolní uzel výsledku (viz níže). Vnější
+                      // `Stack` zde layout nemění (displej má velikost
+                      // z Expanded); vnitřní `Stack` kolem horního
+                      // řádku se dimenzuje POUZE vizuálním vstupem
+                      // (`Positioned.fill` do velikosti nepřispívá),
+                      // takže rect proxy = rect horního řádku.
+                      child: Semantics(
+                        liveRegion: true,
+                        // Vnější obálka je trvale pass-through: NENÍ
+                        // popisek ani akce — jinak by TalkBack hlásil
+                        // displej dvakrát (nejdřív obálku, pak pole).
+                        // Zoom-hint (displayHint) zde záměrně NENÍ ani
+                        // v jednom stavu: zoom zůstává gestem, dvojitým
+                        // klepem a posuvníky v nastavení přístupnosti.
+                        label: null,
+                        // Hodnotu ani aktivaci vnější obálka nenese:
+                        // horní výraz patří proxy [_buildDisplayA11yProxy]
+                        // (RenderEditable: value + textSelection +
+                        // pohybové akce), výsledek patří dolnímu uzlu
+                        // [_buildResultA11yNode]. Vnější value zde NESMÍ
+                        // konkurovat (jinak duplicitní čtení).
+                        value: null,
+                        onTap: null,
+                        // Když je čtečka aktivní, vnitřní CustomPaint je pro ni neviditelný
+                        // a vše se přečte z tohoto Semantics widgetu. Textový matematický
+                        // renderer je navíc v ExcludeSemantics, takže displej zůstává
+                        // jeden logický prvek bez duplicitního čtení.
+                        // Displej je samostatny prvek hlavniho layoutu.
+                        // Ovladani zlomku (DEC <-> a/b) je presunuto do
+                        // _buildFractionViewToggleRow() pod displejem:
+                        // bez Stack/Positioned overlaye, s normalnim
+                        // focus order pro TalkBack/NVDA/klavesnici.
+                        // Popisek zustava jednoradkovy jako driv.
+                        child: Column(
+                          children: [
+                            Align(
+                              alignment: Alignment.topLeft,
+                              // Dekorativní duplikát pro čtečky: režim je
+                              // v sémantickém stromě zastoupen přepínačem
+                              // režimů ( unfolded chips s `selected`).
+                              // Bez vyloučení by se text slil do labelu
+                              // displeje ("Displej\nVĚDECKÁ") a tvořil
+                              // zastávku navíc před kurzorovým polem.
+                              child: ExcludeSemantics(
+                                child: Text(
+                                  _getModeName(_currentMode).toUpperCase(),
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: Colors.redAccent,
+                                    fontSize: 12 * s,
+                                    fontWeight: FontWeight.bold,
                                   ),
                                 ),
-                                SizedBox(height: 4 * s),
-                                Expanded(
-                                  child: LayoutBuilder(
-                                    builder: (context, displayConstraints) {
-                                      // Auto-fit: oba řádky (vstup + výsledek) viditelné bez svislého švihnutí
-                                      // Konstanty musí odpovídat _buildDotMatrixDisplay
-                                      // (rozestup 1.15 × systémový faktor) a rezervě
-                                      // pro periodickou čáru v CustomSegmentDisplay.
-                                      final fitSysFactor =
-                                          MediaQuery.textScalerOf(
-                                            context,
-                                          ).scale(1.0).clamp(1.0, 1.5);
-                                      final dotLedSize =
-                                          3.0 * _dotMatrixZoom * s;
-                                      final dotSpacing =
-                                          1.15 *
-                                          _dotMatrixZoom *
-                                          s *
-                                          fitSysFactor;
-                                      final dotH =
-                                          dotLedSize * 8 + dotSpacing * 7;
-                                      final segSize = 16 * _resultZoom * s;
-                                      var segH = segSize * 1.8;
-                                      if (_toBarNotation(
-                                        _lastResult.isEmpty
-                                            ? '0.'
-                                            : _lastResult,
-                                      ).contains('\u0305')) {
-                                        segH += computeSegmentOverlineReserve(
-                                          segSize,
-                                          _overlineThickness,
-                                          _overlineHeight,
-                                        );
-                                      }
-                                      final gapH = 12 * s;
-                                      final neededH = dotH + segH + gapH;
-                                      final availableH =
-                                          displayConstraints.maxHeight;
-                                      double fitScale = 1.0;
-                                      if (availableH > 0 &&
-                                          neededH > availableH) {
-                                        fitScale = (availableH / neededH).clamp(
-                                          0.35,
-                                          1.0,
-                                        );
-                                      }
-                                      final needsFallbackScroll =
-                                          fitScale <= 0.36;
+                              ),
+                            ),
+                            SizedBox(height: 4 * s),
+                            Expanded(
+                              child: LayoutBuilder(
+                                builder: (context, displayConstraints) {
+                                  // Auto-fit: oba řádky (vstup + výsledek) viditelné bez svislého švihnutí
+                                  // Konstanty musí odpovídat _buildDotMatrixDisplay
+                                  // (rozestup 1.15 × systémový faktor) a rezervě
+                                  // pro periodickou čáru v CustomSegmentDisplay.
+                                  final fitSysFactor = MediaQuery.textScalerOf(
+                                    context,
+                                  ).scale(1.0).clamp(1.0, 1.5);
+                                  final dotLedSize = 3.0 * _dotMatrixZoom * s;
+                                  final dotSpacing =
+                                      1.15 * _dotMatrixZoom * s * fitSysFactor;
+                                  final dotH = dotLedSize * 8 + dotSpacing * 7;
+                                  final segSize = 16 * _resultZoom * s;
+                                  var segH = segSize * 1.8;
+                                  if (_toBarNotation(
+                                    _lastResult.isEmpty ? '0.' : _lastResult,
+                                  ).contains('\u0305')) {
+                                    segH += computeSegmentOverlineReserve(
+                                      segSize,
+                                      _overlineThickness,
+                                      _overlineHeight,
+                                    );
+                                  }
+                                  final gapH = 12 * s;
+                                  final neededH = dotH + segH + gapH;
+                                  final availableH =
+                                      displayConstraints.maxHeight;
+                                  double fitScale = 1.0;
+                                  if (availableH > 0 && neededH > availableH) {
+                                    fitScale = (availableH / neededH).clamp(
+                                      0.35,
+                                      1.0,
+                                    );
+                                  }
+                                  final needsFallbackScroll = fitScale <= 0.36;
 
-                                      Widget content = Column(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        crossAxisAlignment: _alignInputLeft
-                                            ? CrossAxisAlignment.start
-                                            : CrossAxisAlignment.center,
+                                  Widget content = Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    crossAxisAlignment: _alignInputLeft
+                                        ? CrossAxisAlignment.start
+                                        : CrossAxisAlignment.center,
+                                    children: [
+                                      // Horní výpočetní řádek: vizuál
+                                      // + překryvná a11y proxy PŘESNĚ
+                                      // přes jeho plochu. `Stack` se
+                                      // dimenzuje vizuálním vstupem
+                                      // (`Positioned.fill` velikost
+                                      // neurčuje), takže rect proxy =
+                                      // rect horního řádku. Proxy je
+                                      // záměrně MIMO horizontální
+                                      // scroll view: nulový viewport
+                                      // (prázdný výraz po výpočtu)
+                                      // ani odscrollování ji nemohou
+                                      // ořezat ze Semantics stromu.
+                                      // [_A11yHitTestTransparent]
+                                      // propouští dotyky na vnější
+                                      // `GestureDetector` (pinch-zoom,
+                                      // double-tap, tap) — proxy nikdy
+                                      // nekonzumuje gesta vidících
+                                      // uživatelů, TalkBack akce (tap,
+                                      // pohyb kurzoru) jdou přes
+                                      // Semantics a zůstávají funkční.
+                                      Stack(
                                         children: [
-                                          // Horní výpočetní řádek: vizuál
-                                          // + překryvná a11y proxy PŘESNĚ
-                                          // přes jeho plochu. `Stack` se
-                                          // dimenzuje vizuálním vstupem
-                                          // (`Positioned.fill` velikost
-                                          // neurčuje), takže rect proxy =
-                                          // rect horního řádku. Proxy je
-                                          // záměrně MIMO horizontální
-                                          // scroll view: nulový viewport
-                                          // (prázdný výraz po výpočtu)
-                                          // ani odscrollování ji nemohou
-                                          // ořezat ze Semantics stromu.
-                                          // [_A11yHitTestTransparent]
-                                          // propouští dotyky na vnější
-                                          // `GestureDetector` (pinch-zoom,
-                                          // double-tap, tap) — proxy nikdy
-                                          // nekonzumuje gesta vidících
-                                          // uživatelů, TalkBack akce (tap,
-                                          // pohyb kurzoru) jdou přes
-                                          // Semantics a zůstávají funkční.
-                                          Stack(
-                                            children: [
-                                              SizedBox(
-                                                width: double.infinity,
-                                                height: dotH * fitScale,
-                                                child: Align(
-                                                  alignment: _alignInputLeft
-                                                      ? Alignment.centerLeft
-                                                      : Alignment.center,
-                                                  child: SingleChildScrollView(
-                                                    controller:
-                                                        _scrollControllerH,
-                                                    scrollDirection:
-                                                        Axis.horizontal,
-                                                    // Čistě vizuální
-                                                    // renderer vstupu
-                                                    // (pro čtečku
-                                                    // vyloučen);
-                                                    // přístupnou
-                                                    // reprezentací je
-                                                    // překryvná proxy
-                                                    // (viz níže).
-                                                    child: ExcludeSemantics(
-                                                      child:
-                                                          _buildDotMatrixDisplay(
-                                                            fitScale: fitScale,
-                                                          ),
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
-                                              Positioned.fill(
-                                                child: _A11yHitTestTransparent(
-                                                  child:
-                                                      _buildDisplayA11yProxy(),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                          SizedBox(height: 12 * s * fitScale),
-                                          // Dolní výsledkový řádek: vlastní
-                                          // samostatná přístupná oblast
-                                          // přes skutečnou plochu výsledku
-                                          // (viz [_buildResultA11yNode]).
-                                          // Renderery uvnitř jsou
-                                          // ExcludeSemantics/CustomPaint,
-                                          // takže nevzniká duplicitní
-                                          // čtení výsledku. Vnitřní
-                                          // horizontální scroller je čistě
-                                          // vizuální: ExcludeSemantics z něj
-                                          // odstraní i scroll-uzel s akcemi,
-                                          // který by jinak tvořil němou
-                                          // zastávku mezi výsledkem a dalším
-                                          // prvkem (Z4). Vizuální posouvání,
-                                          // controller ani onTap tím nejsou
-                                          // dotčeny; plnou hodnotu nese
-                                          // value vnějšího uzlu.
-                                          _buildResultA11yNode(
-                                            child: SizedBox(
-                                              width: double.infinity,
-                                              height: segH * fitScale,
-                                              child: Align(
-                                                alignment: Alignment.center,
+                                          SizedBox(
+                                            width: double.infinity,
+                                            height: dotH * fitScale,
+                                            child: Align(
+                                              alignment: _alignInputLeft
+                                                  ? Alignment.centerLeft
+                                                  : Alignment.center,
+                                              child: SingleChildScrollView(
+                                                controller: _scrollControllerH,
+                                                scrollDirection:
+                                                    Axis.horizontal,
+                                                // Čistě vizuální
+                                                // renderer vstupu
+                                                // (pro čtečku
+                                                // vyloučen);
+                                                // přístupnou
+                                                // reprezentací je
+                                                // překryvná proxy
+                                                // (viz níže).
                                                 child: ExcludeSemantics(
-                                                  child: SingleChildScrollView(
-                                                    controller:
-                                                        _scrollControllerResultH,
-                                                    scrollDirection:
-                                                        Axis.horizontal,
-                                                    child:
-                                                        _buildMainResultDisplay(
-                                                          fitScale: fitScale,
-                                                        ),
+                                                  child: _buildDotMatrixDisplay(
+                                                    fitScale: fitScale,
                                                   ),
                                                 ),
                                               ),
                                             ),
                                           ),
-                                        ],
-                                      );
-
-                                      if (needsFallbackScroll) {
-                                        // Extrémní zoom - ponechat nouzový vertikální scroll se scrollbar
-                                        return Scrollbar(
-                                          controller: _scrollControllerV,
-                                          thumbVisibility: true,
-                                          child: SingleChildScrollView(
-                                            controller: _scrollControllerV,
-                                            scrollDirection: Axis.vertical,
-                                            child: content,
+                                          Positioned.fill(
+                                            child: _A11yHitTestTransparent(
+                                              child: _buildDisplayA11yProxy(),
+                                            ),
                                           ),
-                                        );
-                                      }
-                                      // Běžný stav: zcela bez svislého posunu - obsah je zmenšen aby se vešel
-                                      return Center(child: content);
-                                    },
-                                  ),
-                                ),
-                              ],
+                                        ],
+                                      ),
+                                      SizedBox(height: 12 * s * fitScale),
+                                      // Dolní výsledkový řádek: vlastní
+                                      // samostatná přístupná oblast
+                                      // přes skutečnou plochu výsledku
+                                      // (viz [_buildResultA11yNode]).
+                                      // Renderery uvnitř jsou
+                                      // ExcludeSemantics/CustomPaint,
+                                      // takže nevzniká duplicitní
+                                      // čtení výsledku. Vnitřní
+                                      // horizontální scroller je čistě
+                                      // vizuální: ExcludeSemantics z něj
+                                      // odstraní i scroll-uzel s akcemi,
+                                      // který by jinak tvořil němou
+                                      // zastávku mezi výsledkem a dalším
+                                      // prvkem (Z4). Vizuální posouvání,
+                                      // controller ani onTap tím nejsou
+                                      // dotčeny; plnou hodnotu nese
+                                      // value vnějšího uzlu.
+                                      _buildResultA11yNode(
+                                        child: SizedBox(
+                                          width: double.infinity,
+                                          height: segH * fitScale,
+                                          child: Align(
+                                            alignment: Alignment.center,
+                                            child: ExcludeSemantics(
+                                              child: SingleChildScrollView(
+                                                controller:
+                                                    _scrollControllerResultH,
+                                                scrollDirection:
+                                                    Axis.horizontal,
+                                                child: _buildMainResultDisplay(
+                                                  fitScale: fitScale,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  );
+
+                                  if (needsFallbackScroll) {
+                                    // Extrémní zoom - ponechat nouzový vertikální scroll se scrollbar
+                                    return Scrollbar(
+                                      controller: _scrollControllerV,
+                                      thumbVisibility: true,
+                                      child: SingleChildScrollView(
+                                        controller: _scrollControllerV,
+                                        scrollDirection: Axis.vertical,
+                                        child: content,
+                                      ),
+                                    );
+                                  }
+                                  // Běžný stav: zcela bez svislého posunu - obsah je zmenšen aby se vešel
+                                  return Center(child: content);
+                                },
+                              ),
                             ),
-                          ),
+                          ],
                         ),
                       ),
-                    );
+                    ),
+                  ),
+                );
                 final List<Widget> controls = [
                   // Ovládání kurzoru.
                   _buildCursorNavigationRow(),
