@@ -118,7 +118,7 @@ void main() {
     tester,
   ).where((n) => n.getSemanticsData().flagsCollection.isTextField).length;
 
-  void invokeDisplayReadAction(
+  void invokeDisplayAction(
     WidgetTester tester,
     SemanticsNode node,
     String label,
@@ -254,7 +254,7 @@ void main() {
         );
         expect(data.hasAction(SemanticsAction.tap), isTrue);
         expect(data.hint, isEmpty);
-        invokeDisplayReadAction(tester, nodes.single, 'Přečíst výraz');
+        invokeDisplayAction(tester, nodes.single, 'Přečíst výraz');
         await tester.pumpAndSettle();
         expect(ttsLog, contains('Prázdno'));
       } finally {
@@ -414,20 +414,25 @@ void main() {
             expect(before.flagsCollection.isReadOnly, isTrue);
             expect(
               before.customSemanticsActionIds,
-              isNotEmpty,
-              reason: 'Read action should be on the existing display node',
+              hasLength(2),
+              reason: 'Read and cursor actions share the display node',
             );
             expect(
-              CustomSemanticsAction.getAction(
-                before.customSemanticsActionIds!.single,
-              )!.label,
-              testCase.actionLabel,
+              before.customSemanticsActionIds!
+                  .map((id) => CustomSemanticsAction.getAction(id)!.label)
+                  .toSet(),
+              containsAll(<String>{
+                testCase.actionLabel,
+                testCase.locale.languageCode == 'cs'
+                    ? 'Přesunout kurzor'
+                    : 'Move cursor',
+              }),
             );
 
             final ttsCountBefore = ttsLog.length;
             final announcementCountBefore =
                 state.publishedAnnouncementCountForTest as int;
-            invokeDisplayReadAction(tester, node, testCase.actionLabel);
+            invokeDisplayAction(tester, node, testCase.actionLabel);
             await tester.pumpAndSettle();
 
             expect(state.displayForTest, '5*3');
@@ -468,6 +473,42 @@ void main() {
               expect(ttsLog, hasLength(ttsCountBefore + 1));
               expect(ttsLog.last, testCase.expectedSpeech);
             }
+          } finally {
+            semanticsHandle.dispose();
+          }
+        },
+      );
+    }
+
+    for (final (locale, actionLabel) in <(Locale, String)>[
+      (const Locale('cs'), 'Přesunout kurzor'),
+      (const Locale('en'), 'Move cursor'),
+    ]) {
+      testWidgets(
+        '${locale.languageCode}: cursor action focuses the display without reading it',
+        (tester) async {
+          final state = await pumpApp(tester, locale: locale);
+          final semanticsHandle = tester.ensureSemantics();
+          try {
+            state.setDisplayForTest('5*3', 2);
+            await tester.pumpAndSettle();
+            final node = displejNodes(tester).single;
+            final ttsCountBefore = ttsLog.length;
+
+            invokeDisplayAction(tester, node, actionLabel);
+            await tester.pumpAndSettle();
+
+            final proxyFocus = state.a11yProxyFocusNodeForTest as FocusNode;
+            expect(proxyFocus.hasPrimaryFocus, isTrue);
+            expect(state.displayForTest, '5*3');
+            expect(state.cursorForTest, 2);
+            expect(
+              displejNodes(tester).single.getSemanticsData().hasAction(
+                SemanticsAction.setSelection,
+              ),
+              isTrue,
+            );
+            expect(ttsLog, hasLength(ttsCountBefore));
           } finally {
             semanticsHandle.dispose();
           }

@@ -5139,6 +5139,11 @@ class _CalculatorScreenState extends State<CalculatorScreen>
             ),
           );
         },
+        CustomSemanticsAction(
+          label: _s('Přesunout kurzor', 'Move cursor'),
+        ): () {
+          _displayA11yFocusNode.requestFocus();
+        },
       },
       onTap: () {
         // Z1: explicitní aktivace režimu ovládání výrazu (před fokusem).
