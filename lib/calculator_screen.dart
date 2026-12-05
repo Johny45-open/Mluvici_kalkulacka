@@ -10816,6 +10816,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     showAppDialog(
       context: context,
       routeSettings: const RouteSettings(name: 'Nastavení přístupnosti'),
+      announceRouteNameOnWindows: false,
       builder: (context) => _AccessibilityDialog(parent: this),
     );
   }

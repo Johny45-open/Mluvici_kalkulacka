@@ -105,6 +105,31 @@ void main() {
     );
 
     testWidgets(
+      'Windows + ON: nastavení přístupnosti nevysloví název trasy duplicitně',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final announcements = captureWindowsAnnouncements();
+        final state = await pumpApp(tester, mode: ScreenReaderMode.on);
+
+        state.showAccessibilityDialogForTest();
+        await tester.pumpAndSettle();
+
+        expect(
+          tester.widget<AlertDialog>(find.byType(AlertDialog)).semanticLabel,
+          'Nastavení přístupnosti',
+        );
+        expect(
+          announcements
+              .where((m) => m == 'Nastavení přístupnosti')
+              .length,
+          0,
+        );
+        expect(ttsLog, isEmpty);
+      },
+    );
+
+    testWidgets(
       'Windows + ON: smazání posledního záznamu historie oznamuje přes SystemChannels.accessibility a vypne Vymazat historii',
       (tester) async {
         debugDefaultTargetPlatformOverride = TargetPlatform.windows;
