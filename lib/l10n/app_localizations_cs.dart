@@ -65,6 +65,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get tutorialTabScreenReader => 'Čtečka obrazovky';
 
   @override
+  String get tutorialTabAccessibilityProfiles => 'Profily přístupnosti';
+
+  @override
   String get tutorialTabBasic => 'Základní';
 
   @override
@@ -95,6 +98,10 @@ class AppLocalizationsCs extends AppLocalizations {
   @override
   String get tutorialScreenReader =>
       'Režim čtečky obrazovky\n\nNajdete jej v Nastavení přístupnosti. Toto nastavení určuje, kam aplikace posílá svá hlasová oznámení; čtečku obrazovky samo nezapíná ani nevypíná.\n\nVolby:\n- Automaticky podle čtečky (výchozí): aplikace se řídí rozpoznaným stavem čtečky systému. Při aktivní čtečce posílá oznámení jí, jinak použije hlas kalkulačky, pokud je zapnutý.\n- Zapnuto: oznámení kalkulačky posílá čtečce obrazovky. Vlastní hlas kalkulačky pro tato oznámení nepoužívá.\n- Vypnuto: oznámení kalkulačky čte vlastním hlasem, pokud je zapnutý. Systémová čtečka může dál samostatně číst ovládací prvky.\n\nCo funguje: názvy a funkce tlačítek lze procházet čtečkou; aplikace oznamuje zadávané hodnoty, výsledky a důležité změny či chyby. Na počítači lze používat také klávesnici a Tab.\n\nOmezení a tipy: Automatické rozpoznání se může lišit podle systému a zařízení. Pokud oznámení neslyšíte nebo jdou do nesprávného hlasového výstupu, vyberte Zapnuto či Vypnuto ručně a ověřte, že je systémová čtečka nebo hlas kalkulačky zapnutý. Gesta, rychlost a podrobnost čtení řídí samotná čtečka. Pohyb kurzoru uvnitř výrazu se může lišit podle čtečky a zařízení.';
+
+  @override
+  String get tutorialAccessibilityProfiles =>
+      'Co je profil přístupnosti?\n\nProfil je uložená sada úprav vzhledu a chování kalkulačky. Můžete mít například jeden profil pro větší písmo a lépe čitelné výsledky a jiný pro hlasové oznamování výrazů. Profily jsou součástí aplikace – nemění nastavení telefonu ani nezapínají čtečku obrazovky.\n\nVestavěné profily:\n- Standardní: běžné výchozí nastavení.\n- Nevidomý: zapíná oznamování zadávaného výrazu.\n- Slabozraký: zvětšuje text, výsledky a prvky displeje a používá širší dialogy.\n\nPoužití:\n1. Otevřete Nastavení přístupnosti z horní lišty.\n2. V části Profil přístupnosti vyberte profil ze seznamu.\n3. Tlačítkem Aktivovat použijete vybraný profil. Aktivní profil je označený zvlášť.\n\nVýběr profilu v seznamu slouží jen k jeho správě; sám o sobě profil nepřepne. Tlačítkem Upravit změníte jeho nastavení a změny uložíte. Při úpravě aktivního profilu se změny průběžně zobrazují jako náhled; Zrušit je vrátí.\n\nVlastní profil vytvoříte tlačítkem Nový profil: zadejte název a vyberte profil, z jehož nastavení má vycházet. Nový profil se po vytvoření aktivuje. Vlastní profily lze přejmenovat a smazat; vestavěné profily ne. Tlačítko Obnovit výchozí vrátí vybraný profil k původním hodnotám.\n\nKaždý profil si pamatuje vlastní nastavení přístupnosti. Globální nastavení, například hlas kalkulačky, režim čtečky obrazovky a motiv aplikace, jsou společná a změna profilu je nepřepíná.';
 
   @override
   String get tutorialBasic =>

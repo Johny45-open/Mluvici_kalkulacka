@@ -11371,6 +11371,10 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     final tabs = [
       (label: l10n.tutorialTabIntro, text: l10n.tutorialIntro),
       (label: l10n.tutorialTabScreenReader, text: l10n.tutorialScreenReader),
+      (
+        label: l10n.tutorialTabAccessibilityProfiles,
+        text: l10n.tutorialAccessibilityProfiles,
+      ),
       (label: l10n.tutorialTabBasic, text: l10n.tutorialBasic),
       (label: l10n.tutorialTabScientific, text: l10n.tutorialScientific),
       (label: l10n.tutorialTabStatistics, text: l10n.tutorialStatistics),

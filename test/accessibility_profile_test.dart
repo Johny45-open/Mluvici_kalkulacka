@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:ui' show Tristate;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mluvici_kalkulacka/main.dart';
@@ -439,6 +441,77 @@ void main() {
         findsNothing,
       );
       await tester.pump(const Duration(milliseconds: 200));
+    });
+
+    testWidgets('profile action buttons announce one descriptive name', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'modeQuestionAsked': true,
+      });
+      mockChannels();
+      tester.view.physicalSize = const Size(800, 1280);
+      final state = await pumpApp(tester);
+      state.showAccessibilityDialogForTest();
+      await tester.pumpAndSettle();
+      final semanticsHandle = tester.ensureSemantics();
+      try {
+        final editButton = find.widgetWithText(FilledButton, 'Edit');
+        final activateButton = find.widgetWithText(FilledButton, 'Activate');
+        final standardProfileButton = find.widgetWithText(
+          ElevatedButton,
+          'Standard',
+        );
+        final createProfileButton = find.widgetWithText(
+          OutlinedButton,
+          'New profile',
+        );
+        final resetButton = find.widgetWithText(OutlinedButton, 'Reset');
+        final renameButton = find.widgetWithText(OutlinedButton, 'Rename');
+        final deleteButton = find.widgetWithText(OutlinedButton, 'Delete');
+        expect(editButton, findsOneWidget);
+        expect(activateButton, findsOneWidget);
+        expect(standardProfileButton, findsOneWidget);
+        expect(createProfileButton, findsOneWidget);
+
+        final editData = tester.getSemantics(editButton).getSemanticsData();
+        final activateData = tester
+            .getSemantics(activateButton)
+            .getSemanticsData();
+        final profileData = tester
+            .getSemantics(standardProfileButton)
+            .getSemanticsData();
+        final createData = tester
+            .getSemantics(createProfileButton)
+            .getSemanticsData();
+        expect(editData.label, 'Edit profile Standard');
+        expect(activateData.label, 'Activate profile Standard');
+        expect(
+          profileData.label,
+          'Standard, active, selected for editing, built-in',
+        );
+        expect(createData.label, 'Create new profile');
+        expect(editData.flagsCollection.isButton, isTrue);
+        expect(activateData.flagsCollection.isButton, isTrue);
+        expect(profileData.flagsCollection.isButton, isTrue);
+        expect(profileData.flagsCollection.isSelected, Tristate.isTrue);
+        expect(createData.flagsCollection.isButton, isTrue);
+        expect(editData.hasAction(SemanticsAction.tap), isTrue);
+        expect(activateData.hasAction(SemanticsAction.tap), isTrue);
+        expect(profileData.hasAction(SemanticsAction.tap), isTrue);
+        expect(createData.hasAction(SemanticsAction.tap), isTrue);
+
+        for (final (button, label) in [
+          (resetButton, 'Reset profile Standard'),
+          (renameButton, 'Rename profile Standard – cannot, built-in profile'),
+          (deleteButton, 'Delete profile Standard – cannot, built-in profile'),
+        ]) {
+          expect(button, findsOneWidget);
+          expect(tester.getSemantics(button).getSemanticsData().label, label);
+        }
+      } finally {
+        semanticsHandle.dispose();
+      }
     });
 
     testWidgets('Blind keeps font/zoom, Low vision sets them via apply', (

@@ -65,6 +65,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tutorialTabScreenReader => 'Screen reader';
 
   @override
+  String get tutorialTabAccessibilityProfiles => 'Accessibility profiles';
+
+  @override
   String get tutorialTabBasic => 'Basic';
 
   @override
@@ -95,6 +98,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get tutorialScreenReader =>
       'Screen reader mode\n\nFind it in Accessibility settings. This setting controls where the app sends its spoken announcements; it does not turn the system screen reader on or off.\n\nOptions:\n- Automatic (default): follows the detected system screen-reader state. When a screen reader is active, announcements go to it; otherwise the calculator voice is used if enabled.\n- On: sends calculator announcements to the screen reader instead of using the calculator\'s own voice for those announcements.\n- Off: speaks calculator announcements with its own voice, if enabled. The system screen reader may still read controls independently.\n\nWhat works: button names and functions can be browsed with a screen reader; the app announces entered values, results, and important changes or errors. A physical keyboard and Tab can also be used on computers.\n\nLimitations and tips: Automatic detection can vary by operating system and device. If announcements are silent or use the wrong output, select On or Off manually and check that the system screen reader or calculator voice is enabled. Gestures, speech rate, and reading detail are controlled by the screen reader itself. Moving the cursor within an expression may vary by screen reader and device.';
+
+  @override
+  String get tutorialAccessibilityProfiles =>
+      'What is an accessibility profile?\n\nA profile is a saved set of calculator appearance and behavior adjustments. For example, you could use one profile for larger text and easier-to-read results, and another for spoken announcements of expressions. Profiles belong to the app: they do not change your device settings or turn on its screen reader.\n\nBuilt-in profiles:\n- Standard: the usual default settings.\n- Blind: enables spoken announcements of the entered expression.\n- Low vision: enlarges text, results, and display elements, and uses wider dialogs.\n\nTo use a profile:\n1. Open Accessibility Settings from the top bar.\n2. Under Accessibility profile, choose one from the list.\n3. Press Activate to use it. The active profile is marked separately.\n\nSelecting a profile in the list is for managing it; it does not switch profiles by itself. Press Edit to change its settings and save your changes. When editing the active profile, changes appear as a live preview; Cancel restores the previous settings.\n\nCreate a profile with New profile: enter a name and choose which profile to copy settings from. The new profile becomes active when created. Custom profiles can be renamed and deleted; built-in profiles cannot. Restore default returns the selected profile to its original settings.\n\nEach profile remembers its own accessibility settings. Global settings, such as calculator voice, screen reader mode, and app theme, are shared and are not changed when you switch profiles.';
 
   @override
   String get tutorialBasic =>

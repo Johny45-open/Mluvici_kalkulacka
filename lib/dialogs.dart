@@ -3078,48 +3078,55 @@ class _AccessibilityDialogState extends State<_AccessibilityDialog> {
                         );
                         final label =
                             displayName +
-                            (isActive ? ', aktivní' : '') +
-                            (isSelected ? ', vybrán k úpravě' : '') +
-                            (profile.isBuiltIn ? ', vestavěný' : '');
-                        return Semantics(
-                          button: true,
-                          selected: isSelected,
-                          label: label,
-                          child: ElevatedButton(
-                            style: isSelected
-                                ? ElevatedButton.styleFrom(
-                                    backgroundColor: Theme.of(
-                                      context,
-                                    ).colorScheme.secondary,
-                                    foregroundColor: Theme.of(
-                                      context,
-                                    ).colorScheme.onSecondary,
-                                    side: BorderSide(
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.primary,
-                                      width: 2,
-                                    ),
+                            (isActive
+                                ? widget.parent._s(', aktivní', ', active')
+                                : '') +
+                            (isSelected
+                                ? widget.parent._s(
+                                    ', vybrán k úpravě',
+                                    ', selected for editing',
                                   )
-                                : isActive
-                                ? ElevatedButton.styleFrom(
-                                    backgroundColor: Theme.of(
+                                : '') +
+                            (profile.isBuiltIn
+                                ? widget.parent._s(', vestavěný', ', built-in')
+                                : '');
+                        return ElevatedButton(
+                          style: isSelected
+                              ? ElevatedButton.styleFrom(
+                                  backgroundColor: Theme.of(
+                                    context,
+                                  ).colorScheme.secondary,
+                                  foregroundColor: Theme.of(
+                                    context,
+                                  ).colorScheme.onSecondary,
+                                  side: BorderSide(
+                                    color: Theme.of(
                                       context,
                                     ).colorScheme.primary,
-                                    foregroundColor: Theme.of(
-                                      context,
-                                    ).colorScheme.onPrimary,
-                                  )
-                                : null,
-                            onPressed: !widget.parent._profilesLoaded
-                                ? null
-                                : () {
-                                    setState(
-                                      () => _selectedProfileId = profile.id,
-                                    );
-                                    widget.parent.speak(label);
-                                  },
-                            child: Text(displayName),
+                                    width: 2,
+                                  ),
+                                )
+                              : isActive
+                              ? ElevatedButton.styleFrom(
+                                  backgroundColor: Theme.of(
+                                    context,
+                                  ).colorScheme.primary,
+                                  foregroundColor: Theme.of(
+                                    context,
+                                  ).colorScheme.onPrimary,
+                                )
+                              : null,
+                          onPressed: !widget.parent._profilesLoaded
+                              ? null
+                              : () {
+                                  setState(
+                                    () => _selectedProfileId = profile.id,
+                                  );
+                                  widget.parent.speak(label);
+                                },
+                          child: Semantics(
+                            selected: isSelected,
+                            child: Text(displayName, semanticsLabel: label),
                           ),
                         );
                       }).toList(),
@@ -3146,181 +3153,154 @@ class _AccessibilityDialogState extends State<_AccessibilityDialog> {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        Semantics(
-                          button: true,
-                          enabled: selId != null && profilesReady,
-                          label: selId == null
-                              ? widget.parent._s(
-                                  'Upravit profil – nejprve vyberte profil',
-                                  'Edit profile – select a profile first',
-                                )
-                              : widget.parent._s(
-                                  'Upravit profil $selName',
-                                  'Edit profile $selName',
-                                ),
-                          child: FilledButton.icon(
-                            icon: const Icon(Icons.edit, size: 18),
-                            label: Text(widget.parent._s('Upravit', 'Edit')),
-                            onPressed: (selId == null || !profilesReady)
-                                ? null
-                                : _openEditor,
+                        FilledButton.icon(
+                          icon: const Icon(Icons.edit, size: 18),
+                          label: Text(
+                            widget.parent._s('Upravit', 'Edit'),
+                            semanticsLabel: selId == null
+                                ? widget.parent._s(
+                                    'Upravit profil – nejprve vyberte profil',
+                                    'Edit profile – select a profile first',
+                                  )
+                                : widget.parent._s(
+                                    'Upravit profil $selName',
+                                    'Edit profile $selName',
+                                  ),
                           ),
+                          onPressed: (selId == null || !profilesReady)
+                              ? null
+                              : _openEditor,
                         ),
-                        Semantics(
-                          button: true,
-                          enabled: selId != null && profilesReady,
-                          label: selId == null
-                              ? widget.parent._s(
-                                  'Aktivovat profil – nejprve vyberte profil',
-                                  'Activate profile – select a profile first',
-                                )
-                              : widget.parent._s(
-                                  'Aktivovat profil $selName',
-                                  'Activate profile $selName',
-                                ),
-                          child: FilledButton.icon(
-                            icon: const Icon(Icons.check_circle, size: 18),
-                            label: Text(
-                              widget.parent._s('Aktivovat', 'Activate'),
-                            ),
-                            onPressed: (selId == null || !profilesReady)
-                                ? null
-                                : () {
-                                    final p = widget.parent._profiles
-                                        .firstWhere(
-                                          (e) => e.id == selId,
-                                          orElse: () => widget.parent
-                                              ._getActiveAccessibilityProfile(),
-                                        );
-                                    // Guard: ensure p.id == selId (exists in _profiles)
-                                    if (p.id != selId) {
-                                      widget.parent.speak(
-                                        widget.parent._s(
-                                          'Profil neexistuje',
-                                          'Profile does not exist',
-                                        ),
-                                      );
-                                      return;
-                                    }
-                                    widget.parent.applyAccessibilityProfile(
-                                      p,
-                                      announcement: widget.parent._l10n
-                                          .profileChangedTo(selName),
+                        FilledButton.icon(
+                          icon: const Icon(Icons.check_circle, size: 18),
+                          label: Text(
+                            widget.parent._s('Aktivovat', 'Activate'),
+                            semanticsLabel: selId == null
+                                ? widget.parent._s(
+                                    'Aktivovat profil – nejprve vyberte profil',
+                                    'Activate profile – select a profile first',
+                                  )
+                                : widget.parent._s(
+                                    'Aktivovat profil $selName',
+                                    'Activate profile $selName',
+                                  ),
+                          ),
+                          onPressed: (selId == null || !profilesReady)
+                              ? null
+                              : () {
+                                  final p = widget.parent._profiles.firstWhere(
+                                    (e) => e.id == selId,
+                                    orElse: () => widget.parent
+                                        ._getActiveAccessibilityProfile(),
+                                  );
+                                  // Guard: ensure p.id == selId (exists in _profiles)
+                                  if (p.id != selId) {
+                                    widget.parent.speak(
+                                      widget.parent._s(
+                                        'Profil neexistuje',
+                                        'Profile does not exist',
+                                      ),
                                     );
-                                    setState(() {});
-                                  },
-                          ),
+                                    return;
+                                  }
+                                  widget.parent.applyAccessibilityProfile(
+                                    p,
+                                    announcement: widget.parent._l10n
+                                        .profileChangedTo(selName),
+                                  );
+                                  setState(() {});
+                                },
                         ),
-                        Semantics(
-                          button: true,
-                          enabled: profilesReady,
-                          label: widget.parent._s(
-                            'Vytvořit nový profil',
-                            'Create new profile',
-                          ),
-                          child: OutlinedButton.icon(
-                            icon: const Icon(Icons.add, size: 18),
-                            label: Text(
-                              widget.parent._s('Nový profil', 'New profile'),
+                        OutlinedButton.icon(
+                          icon: const Icon(Icons.add, size: 18),
+                          label: Text(
+                            widget.parent._s('Nový profil', 'New profile'),
+                            semanticsLabel: widget.parent._s(
+                              'Vytvořit nový profil',
+                              'Create new profile',
                             ),
-                            onPressed: !profilesReady
-                                ? null
-                                : () {
-                                    Navigator.pop(context);
-                                    widget.parent._showCreateProfileDialog();
-                                  },
                           ),
+                          onPressed: !profilesReady
+                              ? null
+                              : () {
+                                  Navigator.pop(context);
+                                  widget.parent._showCreateProfileDialog();
+                                },
                         ),
-                        Semantics(
-                          button: true,
-                          enabled: selId != null && profilesReady,
-                          label: selId == null
-                              ? widget.parent._s(
-                                  'Obnovit výchozí nastavení profilu',
-                                  'Reset profile to defaults',
-                                )
-                              : widget.parent._s(
-                                  'Obnovit profil $selName',
-                                  'Reset profile $selName',
-                                ),
-                          child: OutlinedButton.icon(
-                            icon: const Icon(Icons.restart_alt, size: 18),
-                            label: Text(
-                              widget.parent._s('Obnovit výchozí', 'Reset'),
-                            ),
-                            onPressed: (selId == null || !profilesReady)
-                                ? null
-                                : () {
-                                    widget.parent._confirmResetProfileForId(
-                                      context,
-                                      selId,
-                                    );
-                                  },
+                        OutlinedButton.icon(
+                          icon: const Icon(Icons.restart_alt, size: 18),
+                          label: Text(
+                            widget.parent._s('Obnovit výchozí', 'Reset'),
+                            semanticsLabel: selId == null
+                                ? widget.parent._s(
+                                    'Obnovit výchozí nastavení profilu',
+                                    'Reset profile to defaults',
+                                  )
+                                : widget.parent._s(
+                                    'Obnovit profil $selName',
+                                    'Reset profile $selName',
+                                  ),
                           ),
+                          onPressed: (selId == null || !profilesReady)
+                              ? null
+                              : () {
+                                  widget.parent._confirmResetProfileForId(
+                                    context,
+                                    selId,
+                                  );
+                                },
                         ),
-                        Semantics(
-                          button: true,
-                          enabled:
-                              selId != null && !selIsBuiltIn && profilesReady,
-                          label: selIsBuiltIn
-                              ? widget.parent._s(
-                                  'Přejmenovat profil $selName – nelze, vestavěný profil',
-                                  'Rename profile $selName – cannot, built-in profile',
-                                )
-                              : widget.parent._s(
-                                  'Přejmenovat profil $selName',
-                                  'Rename profile $selName',
-                                ),
-                          child: OutlinedButton.icon(
-                            icon: const Icon(Icons.edit, size: 18),
-                            label: Text(
-                              widget.parent._s('Přejmenovat', 'Rename'),
-                            ),
-                            onPressed:
-                                (selId == null ||
-                                    selIsBuiltIn ||
-                                    !profilesReady)
-                                ? null
-                                : () {
-                                    Navigator.pop(context);
-                                    widget.parent._showRenameProfileDialogForId(
-                                      selId,
-                                    );
-                                  },
+                        OutlinedButton.icon(
+                          icon: const Icon(Icons.edit, size: 18),
+                          label: Text(
+                            widget.parent._s('Přejmenovat', 'Rename'),
+                            semanticsLabel: selIsBuiltIn
+                                ? widget.parent._s(
+                                    'Přejmenovat profil $selName – nelze, vestavěný profil',
+                                    'Rename profile $selName – cannot, built-in profile',
+                                  )
+                                : widget.parent._s(
+                                    'Přejmenovat profil $selName',
+                                    'Rename profile $selName',
+                                  ),
                           ),
+                          onPressed:
+                              (selId == null || selIsBuiltIn || !profilesReady)
+                              ? null
+                              : () {
+                                  Navigator.pop(context);
+                                  widget.parent._showRenameProfileDialogForId(
+                                    selId,
+                                  );
+                                },
                         ),
-                        Semantics(
-                          button: true,
-                          enabled:
-                              selId != null && !selIsBuiltIn && profilesReady,
-                          label: selIsBuiltIn
-                              ? widget.parent._s(
-                                  'Smazat profil $selName – nelze, vestavěný profil',
-                                  'Delete profile $selName – cannot, built-in profile',
-                                )
-                              : widget.parent._s(
-                                  'Smazat profil $selName',
-                                  'Delete profile $selName',
-                                ),
-                          child: OutlinedButton.icon(
-                            icon: const Icon(Icons.delete, size: 18),
-                            label: Text(widget.parent._s('Smazat', 'Delete')),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: Colors.red,
-                            ),
-                            onPressed:
-                                (selId == null ||
-                                    selIsBuiltIn ||
-                                    !profilesReady)
-                                ? null
-                                : () {
-                                    widget.parent._confirmDeleteProfileForId(
-                                      context,
-                                      selId,
-                                      parentDialogContext: context,
-                                    );
-                                  },
+                        OutlinedButton.icon(
+                          icon: const Icon(Icons.delete, size: 18),
+                          label: Text(
+                            widget.parent._s('Smazat', 'Delete'),
+                            semanticsLabel: selIsBuiltIn
+                                ? widget.parent._s(
+                                    'Smazat profil $selName – nelze, vestavěný profil',
+                                    'Delete profile $selName – cannot, built-in profile',
+                                  )
+                                : widget.parent._s(
+                                    'Smazat profil $selName',
+                                    'Delete profile $selName',
+                                  ),
                           ),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.red,
+                          ),
+                          onPressed:
+                              (selId == null || selIsBuiltIn || !profilesReady)
+                              ? null
+                              : () {
+                                  widget.parent._confirmDeleteProfileForId(
+                                    context,
+                                    selId,
+                                    parentDialogContext: context,
+                                  );
+                                },
                         ),
                       ],
                     );
