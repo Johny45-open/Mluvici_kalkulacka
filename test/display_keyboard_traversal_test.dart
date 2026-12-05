@@ -168,8 +168,8 @@ void main() {
         expect(display, hasLength(1));
         final data = display.single.getSemanticsData();
         expect(data.flagsCollection.isTextField, isTrue);
-        expect(data.value, contains('12+3'));
-        expect(data.textSelection, const TextSelection.collapsed(offset: 3));
+        expect(data.value, contains('12 plus 3'));
+        expect(data.textSelection, const TextSelection.collapsed(offset: 7));
 
         // Výsledek zůstává samostatný uzel mimo vstup.
         expect(resultNodes(tester), hasLength(1));
@@ -213,7 +213,7 @@ void main() {
           data = displejNodes(tester).single.getSemanticsData();
           expect(data.flagsCollection.isFocused, Tristate.isTrue);
           expect(data.hasAction(SemanticsAction.setSelection), isTrue);
-          expect(data.value, contains('12+3'));
+          expect(data.value, contains('12 plus 3'));
         } finally {
           handle.dispose();
         }
@@ -236,10 +236,10 @@ void main() {
 
       expect((state.displayForTest as String).contains('5'), isTrue);
       final int len = (state.displayForTest as String).length;
-      expect(state.a11yProxyValueForTest.text, state.displayForTest);
+      expect(state.a11yProxyValueForTest.text, '5');
       expect(
         state.a11yProxyValueForTest.selection,
-        TextSelection.collapsed(offset: len),
+        const TextSelection.collapsed(offset: 1),
       );
       expect(state.cursorForTest as int, len);
     });
@@ -262,7 +262,7 @@ void main() {
       expect(state.cursorForTest as int, 3);
       expect(
         state.a11yProxyValueForTest.selection,
-        const TextSelection.collapsed(offset: 3),
+        const TextSelection.collapsed(offset: 7),
       );
       expect(ttsLog, hasLength(1));
 
@@ -284,7 +284,7 @@ void main() {
       expect(state.cursorForTest as int, 4);
       expect(
         state.a11yProxyValueForTest.selection,
-        const TextSelection.collapsed(offset: 4),
+        const TextSelection.collapsed(offset: 9),
       );
       expect(ttsLog, hasLength(1));
     });
@@ -303,10 +303,10 @@ void main() {
 
       expect(state.displayForTest as String, '12+');
       expect(state.cursorForTest as int, 3);
-      expect(state.a11yProxyValueForTest.text, '12+');
+      expect(state.a11yProxyValueForTest.text, '12 plus');
       expect(
         state.a11yProxyValueForTest.selection,
-        const TextSelection.collapsed(offset: 3),
+        const TextSelection.collapsed(offset: 7),
       );
     });
 

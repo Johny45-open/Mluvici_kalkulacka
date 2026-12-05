@@ -260,7 +260,7 @@ void main() {
         expect(state.lastAnnouncementForTest as String, '3');
         expect(state.publishedAnnouncementCountForTest as int, countBefore + 3);
 
-        expect(displayValue(tester), '7+3');
+        expect(displayValue(tester), '7 plus 3');
         expect(tester.takeException(), isNull);
       },
     );
@@ -452,7 +452,7 @@ void main() {
           performPeriodButtonAction(tester, SemanticsAction.tap);
           await tester.pumpAndSettle();
 
-          expect(displayValue(tester), '1.2(3)');
+          expect(displayValue(tester), '1,2, 3 periodických');
           expect(
             state.publishedAnnouncementCountForTest as int,
             countBefore + 1,
@@ -573,7 +573,7 @@ void main() {
           await tester.pumpAndSettle();
 
           expect(find.byType(AlertDialog), findsNothing);
-          expect(displayValue(tester), '1.23(4)');
+          expect(displayValue(tester), '1,23, 4 periodických');
           expect(
             state.publishedAnnouncementCountForTest as int,
             countBefore + 1,
@@ -712,7 +712,7 @@ void main() {
         await tester.tap(periodConfirmButtonFinder());
         await tester.pumpAndSettle();
 
-        expect(displayValue(tester), '1.23(4)');
+        expect(displayValue(tester), '1,23, 4 periodických');
         expect(ttsLog, hasLength(1));
         expect(
           ttsLog.single,
@@ -779,7 +779,7 @@ void main() {
 
         expect(state.publishedAnnouncementCountForTest as int, countBefore);
         expect(ttsLog, isEmpty);
-        expect(displayValue(tester), '1.23(4)');
+        expect(displayValue(tester), '1,23, 4 periodických');
         expect(tester.takeException(), isNull);
         handle.dispose();
       });

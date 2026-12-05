@@ -145,7 +145,7 @@ void main() {
         final data = nodes.single.getSemanticsData();
         expect(data.flagsCollection.isTextField, isTrue);
         expect(data.flagsCollection.isReadOnly, isTrue);
-        expect(data.value, '12+3');
+        expect(data.value, '12 plus 3');
         expect(
           data.textSelection,
           const TextSelection(baseOffset: 2, extentOffset: 2),
@@ -367,6 +367,7 @@ void main() {
             ScreenReaderMode mode,
             String actionLabel,
             String expectedSpeech,
+            int expectedCursorOffset,
           })
         >[
           (
@@ -374,12 +375,14 @@ void main() {
             mode: ScreenReaderMode.off,
             actionLabel: 'Přečíst výraz',
             expectedSpeech: '5 krát 3',
+            expectedCursorOffset: 6,
           ),
           (
             locale: const Locale('en'),
             mode: ScreenReaderMode.on,
             actionLabel: 'Read expression',
             expectedSpeech: '5 times 3',
+            expectedCursorOffset: 7,
           ),
         ]) {
       testWidgets(
@@ -402,10 +405,10 @@ void main() {
             await tester.pumpAndSettle();
             final node = displejNodes(tester).single;
             final before = node.getSemanticsData();
-            expect(before.value, '5*3');
+            expect(before.value, testCase.expectedSpeech);
             expect(
               before.textSelection,
-              const TextSelection.collapsed(offset: 2),
+              TextSelection.collapsed(offset: testCase.expectedCursorOffset),
             );
             expect(before.flagsCollection.isTextField, isTrue);
             expect(before.flagsCollection.isReadOnly, isTrue);
@@ -431,12 +434,12 @@ void main() {
             expect(state.cursorForTest, 2);
             expect(displejNodes(tester), hasLength(1));
             final after = displejNodes(tester).single.getSemanticsData();
-            expect(after.value, '5*3');
+            expect(after.value, testCase.expectedSpeech);
             expect(after.flagsCollection.isTextField, isTrue);
             expect(after.flagsCollection.isReadOnly, isTrue);
             expect(
               after.textSelection,
-              const TextSelection.collapsed(offset: 2),
+              TextSelection.collapsed(offset: testCase.expectedCursorOffset),
             );
             expect(
               after.hasAction(SemanticsAction.moveCursorForwardByCharacter),
@@ -474,12 +477,21 @@ void main() {
   });
 
   group('Automatické čtení při přístupném fokusu', () {
-    for (final testCase in <({Locale locale, String expectedSpeech})>[
-      (locale: const Locale('cs'), expectedSpeech: '5 krát 3'),
-      (locale: const Locale('en'), expectedSpeech: '5 times 3'),
-    ]) {
+    for (final testCase
+        in <({Locale locale, String expectedSpeech, int expectedCursorOffset})>[
+          (
+            locale: const Locale('cs'),
+            expectedSpeech: '5 krát 3',
+            expectedCursorOffset: 6,
+          ),
+          (
+            locale: const Locale('en'),
+            expectedSpeech: '5 times 3',
+            expectedCursorOffset: 7,
+          ),
+        ]) {
       testWidgets(
-        '${testCase.locale.languageCode}: announces the expression without changing the proxy',
+        '${testCase.locale.languageCode}: exposes the expression in natural language',
         (tester) async {
           final state = await pumpApp(tester, locale: testCase.locale);
           await state.updateGlobalSettingsForTest(
@@ -506,21 +518,17 @@ void main() {
 
             expect(
               state.publishedAnnouncementCountForTest as int,
-              announcementCountBefore + 1,
-            );
-            expect(
-              state.lastAnnouncementForTest as String,
-              testCase.expectedSpeech,
+              announcementCountBefore,
             );
             expect(ttsLog, hasLength(ttsCountBefore));
             expect(state.displayForTest, '5*3');
             expect(state.cursorForTest, 2);
             expect(displejNodes(tester), hasLength(1));
             final data = displejNodes(tester).single.getSemanticsData();
-            expect(data.value, '5*3');
+            expect(data.value, testCase.expectedSpeech);
             expect(
               data.textSelection,
-              const TextSelection.collapsed(offset: 2),
+              TextSelection.collapsed(offset: testCase.expectedCursorOffset),
             );
             expect(data.flagsCollection.isTextField, isTrue);
             expect(data.flagsCollection.isReadOnly, isTrue);
@@ -531,9 +539,7 @@ void main() {
       );
     }
 
-    testWidgets('empty display does not add a duplicate focus announcement', (
-      tester,
-    ) async {
+    testWidgets('empty display keeps its localized value', (tester) async {
       final state = await pumpAppSrOn(tester);
       final semanticsHandle = tester.ensureSemantics();
       try {
@@ -559,6 +565,68 @@ void main() {
     });
   });
 
+  testWidgets('sémantické pozice řeči se mapují na kurzor výrazu', (
+    tester,
+  ) async {
+    final state = await pumpAppSrOn(tester);
+    final semanticsHandle = tester.ensureSemantics();
+    try {
+      state.setDisplayForTest('5*3', 1);
+      await tester.pumpAndSettle();
+      (state.a11yProxyFocusNodeForTest as FocusNode).requestFocus();
+      await tester.pumpAndSettle();
+
+      var node = displejNodes(tester).single;
+      var data = node.getSemanticsData();
+      expect(data.value, '5 krát 3');
+      expect(data.textSelection, const TextSelection.collapsed(offset: 1));
+      expect(data.hasAction(SemanticsAction.setSelection), isTrue);
+
+      node.owner!.performAction(node.id, SemanticsAction.setSelection, {
+        'base': 6,
+        'extent': 6,
+      });
+      await tester.pumpAndSettle();
+
+      expect(state.displayForTest, '5*3');
+      expect(state.cursorForTest, 2);
+      node = displejNodes(tester).single;
+      data = node.getSemanticsData();
+      expect(data.value, '5 krát 3');
+      expect(data.textSelection, const TextSelection.collapsed(offset: 6));
+
+      node.owner!.performAction(
+        node.id,
+        SemanticsAction.moveCursorForwardByCharacter,
+        false,
+      );
+      await tester.pumpAndSettle();
+      expect(state.cursorForTest, 2);
+      expect(
+        displejNodes(tester).single.getSemanticsData().textSelection,
+        const TextSelection.collapsed(offset: 7),
+      );
+
+      node = displejNodes(tester).single;
+      node.owner!.performAction(
+        node.id,
+        SemanticsAction.moveCursorForwardByCharacter,
+        false,
+      );
+      await tester.pumpAndSettle();
+
+      expect(state.cursorForTest, 3);
+      expect(state.displayForTest, '5*3');
+      expect(
+        displejNodes(tester).single.getSemanticsData().textSelection,
+        const TextSelection.collapsed(offset: 8),
+      );
+      expect(displejNodes(tester), hasLength(1));
+    } finally {
+      semanticsHandle.dispose();
+    }
+  });
+
   group('Hlasový kontrakt kurzoru (diagnostika, ne odstranění)', () {
     testWidgets('SR on: pohyb → liveRegion, žádné vlastní TTS', (tester) async {
       final state = await pumpAppSrOn(tester);
@@ -573,7 +641,7 @@ void main() {
       expect(state.cursorForTest, 3);
       expect(
         state.a11yProxyValueForTest.selection,
-        const TextSelection.collapsed(offset: 3),
+        const TextSelection.collapsed(offset: 7),
       );
       // Aplikační hláška (fallback) stále odchází liveRegionem…
       expect(state.lastAnnouncementForTest as String, isNot(before));

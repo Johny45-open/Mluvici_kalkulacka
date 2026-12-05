@@ -9,8 +9,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 ///
 /// Jediný zdroj pravdy je `_cursorPosition` (test hook `cursorForTest`).
 /// Jediná přístupná reprezentace výrazu je skrytá `EditableText` proxy
-/// (hook `a11yProxyValueForTest`): `value.text == display`,
-/// `selection == collapsed(cursor)`; kurzorové akce publikuje `RenderEditable`.
+/// (hook `a11yProxyValueForTest`): `value.text` is the spoken expression and
+/// selection is mapped from the source cursor.
 /// Kurzorové cesty oznamují novou pozici právě jednou přes `announceEvent`
 /// (`actionConfirm`); clamp-noop mlčí a negeneruje vlastní TTS.
 void main() {
@@ -93,7 +93,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(state.cursorForTest, 0);
-      expect(state.a11yProxyValueForTest.text, '12+3');
+      expect(state.a11yProxyValueForTest.text, '12 plus 3');
       expect(
         state.a11yProxyValueForTest.selection,
         const TextSelection.collapsed(offset: 0),
@@ -109,10 +109,10 @@ void main() {
 
       expect(state.cursorForTest, 4);
       expect(state.cursorForTest, state.displayForTest.length);
-      expect(state.a11yProxyValueForTest.text, '12+3');
+      expect(state.a11yProxyValueForTest.text, '12 plus 3');
       expect(
         state.a11yProxyValueForTest.selection,
-        const TextSelection.collapsed(offset: 4),
+        const TextSelection.collapsed(offset: 9),
       );
       await tester.pump(const Duration(seconds: 3));
     });
@@ -270,7 +270,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Jediná přístupná reprezentace: proxy nese hodnotu i selection.
-        expect(state.a11yProxyValueForTest.text, '12+3');
+        expect(state.a11yProxyValueForTest.text, '12 plus 3');
         expect(
           state.a11yProxyValueForTest.selection,
           const TextSelection.collapsed(offset: 2),
@@ -292,7 +292,7 @@ void main() {
         final data = fields.single.getSemanticsData();
         expect(data.flagsCollection.isTextField, isTrue);
         expect(data.flagsCollection.isReadOnly, isTrue);
-        expect(data.attributedValue.string, '12+3');
+        expect(data.attributedValue.string, '12 plus 3');
         expect(
           data.textSelection,
           const TextSelection(baseOffset: 2, extentOffset: 2),
@@ -314,7 +314,7 @@ void main() {
         expect(state.cursorForTest, 3);
         expect(
           state.a11yProxyValueForTest.selection,
-          const TextSelection.collapsed(offset: 3),
+          const TextSelection.collapsed(offset: 7),
         );
 
         await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
@@ -333,14 +333,14 @@ void main() {
         );
 
         state.handleA11ySelectionForTest(
-          const TextSelection(baseOffset: 4, extentOffset: 4),
+          const TextSelection(baseOffset: 9, extentOffset: 9),
         );
         await tester.pumpAndSettle();
         expect(state.cursorForTest, 4);
         expect(state.displayForTest, '12+3');
         expect(
           state.a11yProxyValueForTest.selection,
-          const TextSelection.collapsed(offset: 4),
+          const TextSelection.collapsed(offset: 9),
         );
         await tester.pump(const Duration(seconds: 3));
       } finally {

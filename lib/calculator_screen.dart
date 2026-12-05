@@ -219,10 +219,10 @@ class _CalculatorScreenState extends State<CalculatorScreen>
 
   /// Skrytá accessibility proxy vstupního výrazu (stabilní BUILD spike:
   /// proxy je ve stromě vždy, i při prázdném výrazu).
-  /// Jediný standardní textový prvek displeje: při editaci publikuje do
-  /// Semantics stromu `value == display` + `textSelection ==
-  /// collapsed(_cursorPosition)` přes `RenderEditable`; při prázdném výrazu
-  /// nese wrapper hodnotu prázdného stavu (řeč výsledku / "Prázdno"). Vizuál zůstává `CustomDotMatrixDisplay` s `_` markerem.
+  /// Jediný standardní textový prvek displeje: při editaci publikuje slovní
+  /// podobu `display`; sémantické selection pozice se mapují na zdrojový
+  /// `_cursorPosition`. Při prázdném výrazu nese wrapper hodnotu prázdného
+  /// stavu ("Prázdno"). Vizuál zůstává `CustomDotMatrixDisplay` s `_` markerem.
   /// Controller je POUZE derivace `display`/`_cursorPosition` (viz
   /// [_syncA11yProxy]), nikdy zdroj pravdy. Proxy si nikdy sama nebere
   /// input focus (`autofocus: false`); `readOnly: true`
@@ -2383,48 +2383,86 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   }
 
   String _expressionToSpeech(String expr) {
-    String result = expr.replaceAllMapped(
-      RegExp(
-        r'''x²|x³|ⁿ√|\(-\)|°→'|'→°|√|∛|π|ANS|ASIN|ACOS|ATAN|SIN|COS|TAN|ABS|LOG|LN|\d+(?:[.,]\d*)?\(\d+\)|\d+[.,]\d+|\d+|[+\-*/^%!()°'";]|[A-Za-z]''',
-        caseSensitive: false,
-      ),
-      (m) {
-        final token = m[0]!;
-        String spoken;
-        if (RegExp(r'^\d').hasMatch(token)) {
-          spoken = _spokenForDisplay(token);
-        } else if (token == '\u03C0') {
-          spoken = _l10n.piSpoken;
-        } else {
-          final upper = token.toUpperCase();
-          if (upper == 'E' &&
-              m.start > 0 &&
-              RegExp(r'\d').hasMatch(expr[m.start - 1])) {
-            spoken = _getButtonName('EXP');
-          } else {
-            switch (token) {
-              case '°':
-                spoken = _l10n.degreesUnit;
-                break;
-              case "'":
-                spoken = _l10n.minutesUnit;
-                break;
-              case '"':
-                spoken = _l10n.secondsUnit;
-                break;
-              default:
-                final name = _getButtonName(token);
-                spoken = name == token ? _getButtonName(upper) : name;
-                if (const {'+', '-', '*', '/', '^', '%'}.contains(token)) {
-                  spoken = spoken.toLowerCase();
-                }
-            }
-          }
-        }
-        return ' $spoken';
-      },
+    return _expressionSpeechMapping(expr).speech;
+  }
+
+  ({String speech, List<int> sourceToSpeechOffsets})
+  _expressionSpeechMapping(String expr) {
+    final tokenPattern = RegExp(
+      r'''x²|x³|ⁿ√|\(-\)|°→'|'→°|√|∛|π|ANS|ASIN|ACOS|ATAN|SIN|COS|TAN|ABS|LOG|LN|\d+(?:[.,]\d*)?\(\d+\)|\d+[.,]\d+|\d+|[+\-*/^%!()°'";]|[A-Za-z]''',
+      caseSensitive: false,
     );
-    return result.trim();
+    final output = StringBuffer();
+    final sourceOffsets = List<int>.filled(expr.length + 1, 0);
+
+    void mapUnspokenSource(int start, int end) {
+      final outputOffset = output.length;
+      for (var offset = start; offset <= end; offset++) {
+        sourceOffsets[offset] = outputOffset;
+      }
+    }
+
+    int sourceOffset = 0;
+    for (final match in tokenPattern.allMatches(expr)) {
+      mapUnspokenSource(sourceOffset, match.start);
+
+      final token = match[0]!;
+      final spoken = _expressionTokenToSpeech(token, expr, match.start);
+      final outputStart = output.length;
+      output
+        ..write(' ')
+        ..write(spoken);
+      final outputEnd = output.length;
+      final sourceLength = match.end - match.start;
+      for (var offset = 0; offset <= sourceLength; offset++) {
+        sourceOffsets[match.start + offset] =
+            outputStart +
+            ((outputEnd - outputStart) * offset / sourceLength).round();
+      }
+      sourceOffset = match.end;
+    }
+    mapUnspokenSource(sourceOffset, expr.length);
+
+    final untrimmedSpeech = output.toString();
+    final trimStart = untrimmedSpeech.length - untrimmedSpeech.trimLeft().length;
+    final speech = untrimmedSpeech.trim();
+    for (var offset = 0; offset < sourceOffsets.length; offset++) {
+      sourceOffsets[offset] = (sourceOffsets[offset] - trimStart).clamp(
+        0,
+        speech.length,
+      );
+    }
+    return (speech: speech, sourceToSpeechOffsets: sourceOffsets);
+  }
+
+  String _expressionTokenToSpeech(String token, String expr, int sourceStart) {
+    if (RegExp(r'^\d').hasMatch(token)) {
+      return _spokenForDisplay(token);
+    }
+    if (token == '\u03C0') {
+      return _l10n.piSpoken;
+    }
+
+    final upper = token.toUpperCase();
+    if (upper == 'E' &&
+        sourceStart > 0 &&
+        RegExp(r'\d').hasMatch(expr[sourceStart - 1])) {
+      return _getButtonName('EXP');
+    }
+    switch (token) {
+      case '°':
+        return _l10n.degreesUnit;
+      case "'":
+        return _l10n.minutesUnit;
+      case '"':
+        return _l10n.secondsUnit;
+      default:
+        final name = _getButtonName(token);
+        final spoken = name == token ? _getButtonName(upper) : name;
+        return const {'+', '-', '*', '/', '^', '%'}.contains(token)
+            ? spoken.toLowerCase()
+            : spoken;
+    }
   }
 
   ({int num, int den})? _rationalFromDouble(double x) {
@@ -4937,18 +4975,17 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     _announceCursorPosition();
   }
 
-  /// Jednosměrná derivace proxy z jediného zdroje pravdy
-  /// (`display` + `_cursorPosition`). Společný zápis textu i collapsed
-  /// selection jedním `TextEditingValue` (samostatný zápis `text` by resetoval
-  /// selection). Při shodě nic nedělá — bezpečné volat opakovaně, nevzniká
-  /// smyčka ani druhý zdroj pravdy. Nesmí se volat synchronně uvnitř
-  /// `build()` (listener `EditableText` volá `setState`); z buildu se chodí
-  /// přes [_scheduleA11yProxySync], z event handlerů přímo.
+  /// Odvodí slovní hodnotu proxy a její textovou pozici ze zdrojového
+  /// `display` + `_cursorPosition`. Samostatný zápis `text` by resetoval
+  /// selection. Při shodě nic nedělá; volat synchronně z `build()` se nesmí.
   void _syncA11yProxy() {
+    final mapping = _expressionSpeechMapping(display);
     final pos = _cursorPosition.clamp(0, display.length);
     final value = TextEditingValue(
-      text: display,
-      selection: TextSelection.collapsed(offset: pos),
+      text: mapping.speech,
+      selection: TextSelection.collapsed(
+        offset: mapping.sourceToSpeechOffsets[pos],
+      ),
     );
     if (_displayA11yController.value != value) {
       _displayA11yController.value = value;
@@ -4969,21 +5006,36 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     });
   }
 
-  /// Zpětný směr proxy → stav: TalkBack/AT změnila selection v proxy.
-  /// Jde výhradně přes [_moveCursorTo] (žádný druhý zdroj pravdy).
-  /// Rozšířená (non-collapsed) selection se nepodporuje: sjednotí se na
-  /// kurzor na `extentOffset` a proxy se dosynchronizuje zpět. Echo
-  /// vlastního syncu (shodná collapsed) se ignoruje.
+  /// Převádí pozici ve slovní hodnotě proxy zpět na offset zdrojového výrazu.
+  /// Rozšířenou selection sjednotí na kurzor podle extentu.
   void _handleA11ySelectionChanged(
     TextSelection selection,
     SelectionChangedCause? cause,
   ) {
-    final target = selection.extentOffset.clamp(0, display.length);
+    final mapping = _expressionSpeechMapping(display);
+    final target = _sourceOffsetForSpeechOffset(
+      selection.extentOffset,
+      mapping.sourceToSpeechOffsets,
+    );
     if (selection.isCollapsed && target == _cursorPosition) return;
     _moveCursorTo(target);
-    // _moveCursorTo při shodě mlčí i nesyncuje — po non-collapsed vstupu
-    // musí proxy vždy zpět na collapsed.
     _syncA11yProxy();
+  }
+
+  int _sourceOffsetForSpeechOffset(int speechOffset, List<int> sourceOffsets) {
+    final target = speechOffset.clamp(0, sourceOffsets.last);
+    var closestSourceOffset = 0;
+    var closestDistance = (sourceOffsets.first - target).abs();
+    for (var sourceOffset = 1;
+        sourceOffset < sourceOffsets.length;
+        sourceOffset++) {
+      final distance = (sourceOffsets[sourceOffset] - target).abs();
+      if (distance < closestDistance) {
+        closestSourceOffset = sourceOffset;
+        closestDistance = distance;
+      }
+    }
+    return closestSourceOffset;
   }
 
   /// Lidská věta o pozici kurzoru (CS/EN přes [_s] + [_getButtonName]).
@@ -5047,11 +5099,10 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   /// Proxy je ve stromě VŽDY (i při prázdném výrazu), aby byl displej
   /// dosažitelný lineární navigací TalkBacku hned po startu bez nutnosti
   /// nejprve navštívit tlačítko.
-  /// Proxy nese POUZE význam horního výrazu: při editaci `value == display`
-  /// + `textSelection == collapsed(_cursorPosition)` přes standardní
-  /// mechanismus `RenderEditable`; při prázdném výrazu hodnotu prázdného
-  /// stavu (`_l10n.displayEmpty`). Řeč výsledku sem NEPATŘÍ — tu nese
-  /// samostatný uzel dolního řádku (viz [_buildResultA11yNode]).
+  /// Proxy nese slovní podobu horního výrazu; její textové pozice se mapují
+  /// na offsety zdrojového `display`. Při prázdném výrazu nese hodnotu
+  /// prázdného stavu (`_l10n.displayEmpty`). Řeč výsledku sem NEPATŘÍ — tu
+  /// nese samostatný uzel dolního řádku (viz [_buildResultA11yNode]).
   /// Obalující `Semantics` nese popisek displeje a aktivační `onTap`:
   /// bez `container: true` se slévá s `RenderEditable` do JEDINÉHO uzlu
   /// `textField` (label + value + selection + pohybové akce + tap —
@@ -5075,7 +5126,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     return Semantics(
       label: _l10n.displayLabel,
       value: isEmpty ? _l10n.displayEmpty : null,
-      // Keep EditableText's value and selection in source-expression offsets.
+      // The spoken proxy maps its selection back to source-expression offsets.
       customSemanticsActions: {
         CustomSemanticsAction(
           label: _s('Přečíst výraz', 'Read expression'),
@@ -5095,16 +5146,6 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         _expressionControlOffReason = _ExpressionControlOffReason.none;
         _mainFocusNode.requestFocus();
         speak(isEmpty ? _l10n.displayEmpty : _expressionToSpeech(display));
-      },
-      onDidGainAccessibilityFocus: () {
-        if (isEmpty) return;
-        unawaited(
-          announceEvent(
-            _expressionToSpeech(display),
-            category: SpeechCategory.actionConfirm,
-            interruptCurrentSpeech: true,
-          ),
-        );
       },
       // Z1: doplňkový signál — odchod přístupného fokusu z proxy vypíná
       // režim. Není jediným mechanismem (TalkBack ano, NVDA/Windows

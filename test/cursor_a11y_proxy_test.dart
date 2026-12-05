@@ -143,7 +143,7 @@ void main() {
           state.setDisplayForTest('12+3', 2);
           await tester.pumpAndSettle();
           expect(find.byType(EditableText), findsOneWidget);
-          expect(state.a11yProxyValueForTest.text, '12+3');
+          expect(state.a11yProxyValueForTest.text, '12 plus 3');
           expect(countTextFields(tester), 1);
           await tester.pump(const Duration(seconds: 1));
         } finally {
@@ -165,7 +165,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         state.a11yProxyValueForTest.selection,
-        const TextSelection.collapsed(offset: 6),
+        const TextSelection.collapsed(offset: 11),
       );
       await tester.pump(const Duration(seconds: 1));
     });
@@ -178,7 +178,7 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
       await tester.pumpAndSettle();
       expect(state.cursorForTest, 2);
-      expect(state.a11yProxyValueForTest.text, '12+3');
+      expect(state.a11yProxyValueForTest.text, '12 plus 3');
       expect(
         state.a11yProxyValueForTest.selection,
         const TextSelection.collapsed(offset: 2),
@@ -241,20 +241,20 @@ void main() {
       await tester.pumpAndSettle();
       expect(state.displayForTest, '12+345');
       expect(state.cursorForTest, 4);
-      expect(state.a11yProxyValueForTest.text, '12+345');
+      expect(state.a11yProxyValueForTest.text, '12 plus 345');
       expect(
         state.a11yProxyValueForTest.selection,
-        const TextSelection.collapsed(offset: 4),
+        const TextSelection.collapsed(offset: 8),
       );
 
       state.backspaceForTest();
       await tester.pumpAndSettle();
       expect(state.displayForTest, '12+45');
       expect(state.cursorForTest, 3);
-      expect(state.a11yProxyValueForTest.text, '12+45');
+      expect(state.a11yProxyValueForTest.text, '12 plus 45');
       expect(
         state.a11yProxyValueForTest.selection,
-        const TextSelection.collapsed(offset: 3),
+        const TextSelection.collapsed(offset: 7),
       );
       await tester.pump(const Duration(seconds: 1));
     });
@@ -291,7 +291,7 @@ void main() {
         final data = displayFieldNode(tester).getSemanticsData();
         expect(data.flagsCollection.isTextField, isTrue);
         expect(data.flagsCollection.isReadOnly, isTrue);
-        expect(data.attributedValue.string, '12+3');
+        expect(data.attributedValue.string, '12 plus 3');
         expect(
           data.textSelection,
           const TextSelection(baseOffset: 2, extentOffset: 2),
@@ -391,14 +391,14 @@ void main() {
       await tester.pumpAndSettle();
 
       state.handleA11ySelectionForTest(
-        const TextSelection(baseOffset: 1, extentOffset: 3),
+        const TextSelection(baseOffset: 1, extentOffset: 7),
       );
       await tester.pumpAndSettle();
       expect(state.cursorForTest, 3);
       expect(state.displayForTest, '12+3');
       expect(
         state.a11yProxyValueForTest.selection,
-        const TextSelection.collapsed(offset: 3),
+        const TextSelection.collapsed(offset: 7),
       );
       await tester.pump(const Duration(seconds: 1));
     });
