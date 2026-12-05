@@ -10,21 +10,40 @@ class _CollapsibleSection extends StatefulWidget {
 
 class _CollapsibleSectionState extends State<_CollapsibleSection> {
   bool _isExpanded = false;
+
+  void _toggle() => setState(() => _isExpanded = !_isExpanded);
+
   @override
   Widget build(BuildContext context) {
+    // Jeden semantický uzel: container+ExcludeSemantics sloučí popisek,
+    // příznak expanded a akce (tap/expand/collapse) do jednoho tlačítka.
+    // Bez tohoto vznikaly dva uzly („Rozbalit X" bez akcí a „X" bez
+    // stavu) a čtečka nikdy nehlásila stav rozbaleno/sbaleno.
     return Column(
       children: [
         Semantics(
+          container: true,
           button: true,
           expanded: _isExpanded,
-          label: '${_isExpanded ? 'Sbalit' : 'Rozbalit'} ${widget.title}',
-          child: ListTile(
-            title: Text(
-              widget.title,
-              style: const TextStyle(fontWeight: FontWeight.bold),
+          label: '${widget.title}, ${_isExpanded ? 'rozbaleno' : 'sbaleno'}',
+          onTap: _toggle,
+          onExpand: _isExpanded
+              ? null
+              : () => setState(() => _isExpanded = true),
+          onCollapse: _isExpanded
+              ? () => setState(() => _isExpanded = false)
+              : null,
+          child: ExcludeSemantics(
+            child: ListTile(
+              title: Text(
+                widget.title,
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+              trailing: Icon(
+                _isExpanded ? Icons.expand_less : Icons.expand_more,
+              ),
+              onTap: _toggle,
             ),
-            trailing: Icon(_isExpanded ? Icons.expand_less : Icons.expand_more),
-            onTap: () => setState(() => _isExpanded = !_isExpanded),
           ),
         ),
         if (_isExpanded) ...widget.children,

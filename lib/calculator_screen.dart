@@ -19603,17 +19603,15 @@ class _TutorialDialogState extends State<_TutorialDialog>
                                 _tabController.index - 1,
                               )
                             : null,
-                        child: Semantics(
-                          button: true,
-                          enabled: _tabController.index > 0,
-                          label: widget.parent._s(
+                        // Text se semanticsLabel: jeden semantický uzel
+                        // (název + tlačítko + akce). Dřívější vnitřní
+                        // Semantics(button:true) vytvářel druhý prázdný
+                        // uzel a NVDA hlásil „Tlačítko. … tlačítko".
+                        child: Text(
+                          widget.parent._s('Předchozí', 'Previous'),
+                          semanticsLabel: widget.parent._s(
                             'Předchozí karta',
                             'Previous tab',
-                          ),
-                          child: ExcludeSemantics(
-                            child: Text(
-                              widget.parent._s('Předchozí', 'Previous'),
-                            ),
                           ),
                         ),
                       ),
@@ -19631,13 +19629,11 @@ class _TutorialDialogState extends State<_TutorialDialog>
                                 _tabController.index + 1,
                               )
                             : null,
-                        child: Semantics(
-                          button: true,
-                          enabled:
-                              _tabController.index < widget.tabs.length - 1,
-                          label: widget.parent._s('Další karta', 'Next tab'),
-                          child: ExcludeSemantics(
-                            child: Text(widget.parent._s('Další', 'Next')),
+                        child: Text(
+                          widget.parent._s('Další', 'Next'),
+                          semanticsLabel: widget.parent._s(
+                            'Další karta',
+                            'Next tab',
                           ),
                         ),
                       ),
