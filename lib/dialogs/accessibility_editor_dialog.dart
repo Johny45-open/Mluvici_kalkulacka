@@ -22,6 +22,42 @@ class _AccessibilityProfileEditorDialog extends StatefulWidget {
 class _AccessibilityProfileEditorDialogState
     extends State<_AccessibilityProfileEditorDialog> {
   _CalculatorScreenState get parent => widget.parent;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          defaultTargetPlatform != TargetPlatform.windows ||
+          parent._isScreenReaderActive != true) {
+        return;
+      }
+      final active = parent.editingProfileId == parent._activeProfileId;
+      final parts = <String>[
+        parent._s('Upravit profil: $editingName', 'Edit profile: $editingName'),
+        parent._s(
+          'Změny se projeví po Uložení. Aktivace je samostatná.',
+          'Changes apply after Save. Activation is separate.',
+        ),
+      ];
+      if (active) {
+        parts.add(
+          parent._s(
+            'Upravujete aktivní profil – náhled se mění živě. Zrušit vrátí původní stav.',
+            'Editing active profile – live preview. Cancel will revert.',
+          ),
+        );
+      }
+      unawaited(
+        parent.announceEvent(
+          parts.join(' '),
+          category: SpeechCategory.actionConfirm,
+          interruptCurrentSpeech: true,
+        ),
+      );
+    });
+  }
+
   AccessibilitySettings get editingSettings {
     final d = parent.editingProfile;
     assert(d != null, 'Editor invariant violated: _editingDraft is null');
@@ -420,240 +456,191 @@ class _AccessibilityProfileEditorDialogState
                   ),
                 ),
               ],
-              Semantics(
-                liveRegion: true,
-                child: Text(
-                  parent._s(
-                    'Změny se projeví po Uložení. Aktivace je samostatná.',
-                    'Changes apply after Save. Activation is separate.',
-                  ),
-                  style: TextStyle(fontStyle: FontStyle.italic, fontSize: 12),
+              Text(
+                parent._s(
+                  'Změny se projeví po Uložení. Aktivace je samostatná.',
+                  'Changes apply after Save. Activation is separate.',
                 ),
+                style: TextStyle(fontStyle: FontStyle.italic, fontSize: 12),
               ),
               if (isActiveEditing)
-                Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    parent._s(
-                      'Upravujete aktivní profil – náhled se mění živě. Zrušit vrátí původní stav.',
-                      'Editing active profile – live preview. Cancel will revert.',
-                    ),
-                    style: TextStyle(
-                      fontStyle: FontStyle.italic,
-                      fontSize: 11,
-                      color: Colors.orange,
-                    ),
+                Text(
+                  parent._s(
+                    'Upravujete aktivní profil – náhled se mění živě. Zrušit vrátí původní stav.',
+                    'Editing active profile – live preview. Cancel will revert.',
+                  ),
+                  style: TextStyle(
+                    fontStyle: FontStyle.italic,
+                    fontSize: 11,
+                    color: Colors.orange,
                   ),
                 ),
               const Divider(),
-              Semantics(
-                label: parent._s(
-                  'Přepnutí typu displeje',
-                  'Switch display type',
-                ),
-                child: ElevatedButton(
-                  onPressed: () {
-                    _onUpdate(
-                      (v) =>
-                          v.copyWith(useSixteenSegment: !v.useSixteenSegment),
-                    );
-                    final nv = editingSettings.useSixteenSegment;
-                    // R9: jedna hláška jednotným kanálem.
-                    unawaited(
-                      parent.announceEvent(
-                        nv ? parent._l10n.segment16On : parent._l10n.segment7On,
-                        category: SpeechCategory.settings,
-                        interruptCurrentSpeech: true,
-                      ),
-                    );
-                    setState(() {});
-                  },
-                  child: Text(
-                    parent._l10n.displayType(
-                      s.useSixteenSegment
-                          ? parent._s('16-segmentový', '16-segment')
-                          : parent._s('7-segmentový', '7-segment'),
+              const Divider(),
+              ElevatedButton(
+                onPressed: () {
+                  _onUpdate(
+                    (v) => v.copyWith(useSixteenSegment: !v.useSixteenSegment),
+                  );
+                  final nv = editingSettings.useSixteenSegment;
+                  unawaited(
+                    parent.announceEvent(
+                      nv ? parent._l10n.segment16On : parent._l10n.segment7On,
+                      category: SpeechCategory.settings,
+                      interruptCurrentSpeech: true,
                     ),
+                  );
+                  setState(() {});
+                },
+                child: Text(
+                  parent._l10n.displayType(
+                    s.useSixteenSegment
+                        ? parent._s('16-segmentový', '16-segment')
+                        : parent._s('7-segmentový', '7-segment'),
                   ),
                 ),
               ),
               const Divider(),
               // Vzhled výsledkového displeje je globální nastavení
               // (mimo profily) — editor ho nemění ani neuvádí.
-              Semantics(
-                label: parent._s(
-                  'Přepnutí periodického zápisu výsledků',
-                  'Switch repeating decimal notation for results',
+              ElevatedButton(
+                onPressed: () {
+                  _onUpdate(
+                    (v) =>
+                        v.copyWith(usePeriodicNotation: !v.usePeriodicNotation),
+                  );
+                  final nv = editingSettings.usePeriodicNotation;
+                  unawaited(
+                    parent.announceEvent(
+                      parent._s(
+                        'Periodický zápis: ${nv ? 'Zapnuto' : 'Vypnuto'}',
+                        'Repeating notation: ${nv ? 'On' : 'Off'}',
+                      ),
+                      category: SpeechCategory.settings,
+                      interruptCurrentSpeech: true,
+                    ),
+                  );
+                  setState(() {});
+                },
+                child: Text(
+                  parent._s(
+                        'Periodický zápis výsledků',
+                        'Repeating decimal notation for results',
+                      ) +
+                      ': ' +
+                      (s.usePeriodicNotation
+                          ? parent._s('Zapnuto', 'On')
+                          : parent._s('Vypnuto', 'Off')),
                 ),
-                child: ElevatedButton(
-                  onPressed: () {
-                    _onUpdate(
-                      (v) => v.copyWith(
-                        usePeriodicNotation: !v.usePeriodicNotation,
-                      ),
-                    );
-                    final nv = editingSettings.usePeriodicNotation;
-                    // R9: jedna hláška jednotným kanálem.
-                    unawaited(
-                      parent.announceEvent(
-                        parent._s(
-                          'Periodický zápis: ${nv ? 'Zapnuto' : 'Vypnuto'}',
-                          'Repeating notation: ${nv ? 'On' : 'Off'}',
-                        ),
-                        category: SpeechCategory.settings,
-                        interruptCurrentSpeech: true,
-                      ),
-                    );
-                    setState(() {});
-                  },
-                  child: Text(
-                    parent._s(
-                          'Periodický zápis výsledků',
-                          'Repeating decimal notation for results',
-                        ) +
-                        ': ' +
-                        (s.usePeriodicNotation
+              ),
+              ElevatedButton(
+                onPressed: () {
+                  _onUpdate(
+                    (v) =>
+                        v.copyWith(announceExpression: !v.announceExpression),
+                  );
+                  final nv = editingSettings.announceExpression;
+                  unawaited(
+                    parent.announceEvent(
+                      parent._l10n.announceExpressionState(
+                        nv
                             ? parent._s('Zapnuto', 'On')
-                            : parent._s('Vypnuto', 'Off')),
+                            : parent._s('Vypnuto', 'Off'),
+                      ),
+                      category: SpeechCategory.settings,
+                      interruptCurrentSpeech: true,
+                    ),
+                  );
+                  setState(() {});
+                },
+                child: Text(
+                  parent._l10n.announceExpressionState(
+                    s.announceExpression
+                        ? parent._s('Zapnuto', 'On')
+                        : parent._s('Vypnuto', 'Off'),
                   ),
                 ),
               ),
-              Semantics(
-                label: parent._s(
-                  'Přepnutí oznamování příkladu před výpočtem',
-                  'Switch announcing expression before calculation',
-                ),
-                child: ElevatedButton(
-                  onPressed: () {
-                    _onUpdate(
-                      (v) =>
-                          v.copyWith(announceExpression: !v.announceExpression),
-                    );
-                    final nv = editingSettings.announceExpression;
-                    // R9: jedna hláška jednotným kanálem.
-                    unawaited(
-                      parent.announceEvent(
-                        parent._l10n.announceExpressionState(
-                          nv
-                              ? parent._s('Zapnuto', 'On')
-                              : parent._s('Vypnuto', 'Off'),
-                        ),
-                        category: SpeechCategory.settings,
-                        interruptCurrentSpeech: true,
-                      ),
-                    );
-                    setState(() {});
-                  },
-                  child: Text(
-                    parent._l10n.announceExpressionState(
-                      s.announceExpression
-                          ? parent._s('Zapnuto', 'On')
-                          : parent._s('Vypnuto', 'Off'),
+              ElevatedButton(
+                onPressed: () {
+                  _onUpdate(
+                    (v) => v.copyWith(
+                      autoReadStatsSummary: !v.autoReadStatsSummary,
                     ),
-                  ),
-                ),
-              ),
-              Semantics(
-                label: parent._s(
-                  'Přepnutí automatického čtení statistického souhrnu při otevření',
-                  'Toggle auto-read of statistics summary on open',
-                ),
-                child: ElevatedButton(
-                  onPressed: () {
-                    _onUpdate(
-                      (v) => v.copyWith(
-                        autoReadStatsSummary: !v.autoReadStatsSummary,
+                  );
+                  final nv = editingSettings.autoReadStatsSummary;
+                  unawaited(
+                    parent.announceEvent(
+                      parent._l10n.autoReadStatsSummaryState(
+                        nv
+                            ? parent._s('Zapnuto', 'On')
+                            : parent._s('Vypnuto', 'Off'),
                       ),
-                    );
-                    final nv = editingSettings.autoReadStatsSummary;
-                    // R9: jedna hláška jednotným kanálem.
-                    unawaited(
-                      parent.announceEvent(
-                        parent._l10n.autoReadStatsSummaryState(
-                          nv
-                              ? parent._s('Zapnuto', 'On')
-                              : parent._s('Vypnuto', 'Off'),
-                        ),
-                        category: SpeechCategory.settings,
-                        interruptCurrentSpeech: true,
-                      ),
-                    );
-                    setState(() {});
-                  },
-                  child: Text(
-                    parent._l10n.autoReadStatsSummaryState(
-                      s.autoReadStatsSummary
-                          ? parent._s('Zapnuto', 'On')
-                          : parent._s('Vypnuto', 'Off'),
+                      category: SpeechCategory.settings,
+                      interruptCurrentSpeech: true,
                     ),
+                  );
+                  setState(() {});
+                },
+                child: Text(
+                  parent._l10n.autoReadStatsSummaryState(
+                    s.autoReadStatsSummary
+                        ? parent._s('Zapnuto', 'On')
+                        : parent._s('Vypnuto', 'Off'),
                   ),
                 ),
               ),
               const Divider(),
-              Semantics(
-                label: parent._s(
-                  'Přepnutí nápovědy pro pohyb ve statistickém souhrnu',
-                  'Toggle stats summary navigation hint',
-                ),
-                child: ElevatedButton(
-                  onPressed: () {
-                    _onUpdate(
-                      (v) => v.copyWith(
-                        showStatsNavigationHint: !v.showStatsNavigationHint,
-                      ),
-                    );
-                    final nv = editingSettings.showStatsNavigationHint;
-                    // R9: jedna hláška jednotným kanálem.
-                    unawaited(
-                      parent.announceEvent(
-                        parent._l10n.statsNavigationHintState(
-                          nv
-                              ? parent._s('Zapnuto', 'On')
-                              : parent._s('Vypnuto', 'Off'),
-                        ),
-                        category: SpeechCategory.settings,
-                        interruptCurrentSpeech: true,
-                      ),
-                    );
-                    setState(() {});
-                  },
-                  child: Text(
-                    parent._l10n.statsNavigationHintState(
-                      s.showStatsNavigationHint
-                          ? parent._s('Zapnuto', 'On')
-                          : parent._s('Vypnuto', 'Off'),
+              ElevatedButton(
+                onPressed: () {
+                  _onUpdate(
+                    (v) => v.copyWith(
+                      showStatsNavigationHint: !v.showStatsNavigationHint,
                     ),
+                  );
+                  final nv = editingSettings.showStatsNavigationHint;
+                  unawaited(
+                    parent.announceEvent(
+                      parent._l10n.statsNavigationHintState(
+                        nv
+                            ? parent._s('Zapnuto', 'On')
+                            : parent._s('Vypnuto', 'Off'),
+                      ),
+                      category: SpeechCategory.settings,
+                      interruptCurrentSpeech: true,
+                    ),
+                  );
+                  setState(() {});
+                },
+                child: Text(
+                  parent._l10n.statsNavigationHintState(
+                    s.showStatsNavigationHint
+                        ? parent._s('Zapnuto', 'On')
+                        : parent._s('Vypnuto', 'Off'),
                   ),
                 ),
               ),
-              Semantics(
-                label: parent._s(
-                  'Přepnutí formátu úhlů',
-                  'Switch angle format',
-                ),
-                child: ElevatedButton(
-                  onPressed: () {
-                    final cur = s.inverseFormatPreference ?? 1;
-                    final nf = cur == 0 ? 1 : 0;
-                    _onUpdate((v) => v.copyWith(inverseFormatPreference: nf));
-                    // R9: jedna hláška jednotným kanálem.
-                    unawaited(
-                      parent.announceEvent(
-                        parent._s(
-                          'Úhly: ${nf == 0 ? 'DMS' : 'Desetinné'}',
-                          'Angles: ${nf == 0 ? 'DMS' : 'Decimal'}',
-                        ),
-                        category: SpeechCategory.settings,
-                        interruptCurrentSpeech: true,
+              ElevatedButton(
+                onPressed: () {
+                  final cur = s.inverseFormatPreference ?? 1;
+                  final nf = cur == 0 ? 1 : 0;
+                  _onUpdate((v) => v.copyWith(inverseFormatPreference: nf));
+                  unawaited(
+                    parent.announceEvent(
+                      parent._s(
+                        'Úhly: ${nf == 0 ? 'DMS' : 'Desetinné'}',
+                        'Angles: ${nf == 0 ? 'DMS' : 'Decimal'}',
                       ),
-                    );
-                    setState(() {});
-                  },
-                  child: Text(
-                    parent._s(
-                      'Úhly: ${(s.inverseFormatPreference == 0) ? 'DMS' : 'Desetinné'}',
-                      'Angles: ${(s.inverseFormatPreference == 0) ? 'DMS' : 'Decimal'}',
+                      category: SpeechCategory.settings,
+                      interruptCurrentSpeech: true,
                     ),
+                  );
+                  setState(() {});
+                },
+                child: Text(
+                  parent._s(
+                    'Úhly: ${(s.inverseFormatPreference == 0) ? 'DMS' : 'Desetinné'}',
+                    'Angles: ${(s.inverseFormatPreference == 0) ? 'DMS' : 'Decimal'}',
                   ),
                 ),
               ),
@@ -720,10 +707,7 @@ class _AccessibilityProfileEditorDialogState
                       ),
                       Padding(
                         padding: EdgeInsets.symmetric(horizontal: 16),
-                        child: Semantics(
-                          liveRegion: true,
-                          child: Text('${(s.dotMatrixZoom * 100).toInt()}%'),
-                        ),
+                        child: Text('${(s.dotMatrixZoom * 100).toInt()}%'),
                       ),
                       _buildStepperButton(
                         label: parent._s(
@@ -754,10 +738,7 @@ class _AccessibilityProfileEditorDialogState
                       ),
                       Padding(
                         padding: EdgeInsets.symmetric(horizontal: 16),
-                        child: Semantics(
-                          liveRegion: true,
-                          child: Text('${(s.resultZoom * 100).toInt()}%'),
-                        ),
+                        child: Text('${(s.resultZoom * 100).toInt()}%'),
                       ),
                       _buildStepperButton(
                         label: parent._s(
@@ -835,10 +816,7 @@ class _AccessibilityProfileEditorDialogState
                       ),
                       Padding(
                         padding: EdgeInsets.symmetric(horizontal: 16),
-                        child: Semantics(
-                          liveRegion: true,
-                          child: Text('${(s.overlineHeight * 100).toInt()}%'),
-                        ),
+                        child: Text('${(s.overlineHeight * 100).toInt()}%'),
                       ),
                       _buildStepperButton(
                         label: parent._s(
@@ -873,12 +851,7 @@ class _AccessibilityProfileEditorDialogState
                       ),
                       Padding(
                         padding: EdgeInsets.symmetric(horizontal: 16),
-                        child: Semantics(
-                          liveRegion: true,
-                          child: Text(
-                            '${(s.overlineThickness * 100).toInt()}%',
-                          ),
-                        ),
+                        child: Text('${(s.overlineThickness * 100).toInt()}%'),
                       ),
                       _buildStepperButton(
                         label: parent._s(
@@ -954,48 +927,41 @@ class _AccessibilityProfileEditorDialogState
                 ],
               ),
               const SizedBox(height: 16),
-              Semantics(
-                label: parent._s(
-                  'Přepnout zarovnání vstupního řádku vlevo',
-                  'Toggle left alignment of input line',
+              ElevatedButton.icon(
+                icon: Icon(
+                  s.alignInputLeft
+                      ? Icons.format_align_left
+                      : Icons.format_align_center,
                 ),
-                child: ElevatedButton.icon(
-                  icon: Icon(
-                    s.alignInputLeft
-                        ? Icons.format_align_left
-                        : Icons.format_align_center,
-                  ),
-                  onPressed: () {
-                    _onUpdate(
-                      (v) => v.copyWith(alignInputLeft: !v.alignInputLeft),
-                    );
-                    final nv = editingSettings.alignInputLeft;
-                    // R9: jedna hláška jednotným kanálem.
-                    unawaited(
-                      parent.announceEvent(
-                        nv
-                            ? parent._s(
-                                'Vstupní řádek: vlevo',
-                                'Input line: left',
-                              )
-                            : parent._s(
-                                'Vstupní řádek: na střed',
-                                'Input line: centered',
-                              ),
-                        category: SpeechCategory.settings,
-                        interruptCurrentSpeech: true,
-                      ),
-                    );
-                    setState(() {});
-                  },
-                  label: Text(
-                    s.alignInputLeft
-                        ? parent._s('Vstupní řádek: vlevo', 'Input line: left')
-                        : parent._s(
-                            'Vstupní řádek: na střed',
-                            'Input line: centered',
-                          ),
-                  ),
+                onPressed: () {
+                  _onUpdate(
+                    (v) => v.copyWith(alignInputLeft: !v.alignInputLeft),
+                  );
+                  final nv = editingSettings.alignInputLeft;
+                  unawaited(
+                    parent.announceEvent(
+                      nv
+                          ? parent._s(
+                              'Vstupní řádek: vlevo',
+                              'Input line: left',
+                            )
+                          : parent._s(
+                              'Vstupní řádek: na střed',
+                              'Input line: centered',
+                            ),
+                      category: SpeechCategory.settings,
+                      interruptCurrentSpeech: true,
+                    ),
+                  );
+                  setState(() {});
+                },
+                label: Text(
+                  s.alignInputLeft
+                      ? parent._s('Vstupní řádek: vlevo', 'Input line: left')
+                      : parent._s(
+                          'Vstupní řádek: na střed',
+                          'Input line: centered',
+                        ),
                 ),
               ),
               const SizedBox(height: 16),
@@ -1020,10 +986,7 @@ class _AccessibilityProfileEditorDialogState
                       ),
                       Padding(
                         padding: EdgeInsets.symmetric(horizontal: 16),
-                        child: Semantics(
-                          liveRegion: true,
-                          child: Text('${(s.dialogFontScale * 100).toInt()}%'),
-                        ),
+                        child: Text('${(s.dialogFontScale * 100).toInt()}%'),
                       ),
                       _buildStepperButton(
                         label: parent._s(
@@ -1062,12 +1025,7 @@ class _AccessibilityProfileEditorDialogState
                       ),
                       Padding(
                         padding: EdgeInsets.symmetric(horizontal: 16),
-                        child: Semantics(
-                          liveRegion: true,
-                          child: Text(
-                            '${(s.fontSizeMultiplier * 100).toInt()}%',
-                          ),
-                        ),
+                        child: Text('${(s.fontSizeMultiplier * 100).toInt()}%'),
                       ),
                       _buildStepperButton(
                         label: parent._s(
@@ -1107,7 +1065,6 @@ class _AccessibilityProfileEditorDialogState
             ),
             button: true,
             child: FilledButton(
-              autofocus: true,
               onPressed: () async {
                 await _saveChanges();
               },

@@ -130,6 +130,44 @@ void main() {
     );
 
     testWidgets(
+      'Windows + ON: editor profilu nevysloví název trasy duplicitně',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final announcements = captureWindowsAnnouncements();
+        final state = await pumpApp(tester, mode: ScreenReaderMode.on);
+
+        state.showAccessibilityDialogForTest();
+        await tester.pumpAndSettle();
+        announcements.clear();
+        ttsLog.clear();
+
+        final editButton = find.text('Upravit').evaluate().isNotEmpty
+            ? find.text('Upravit')
+            : find.text('Edit');
+        await tester.tap(editButton);
+        await tester.pumpAndSettle();
+
+        final editor = tester
+            .widgetList<AlertDialog>(find.byType(AlertDialog))
+            .last;
+        expect(
+          editor.semanticLabel,
+          anyOf(startsWith('Upravit profil: '), startsWith('Edit profile: ')),
+        );
+        expect(
+          announcements.any(
+            (m) =>
+                m.startsWith('Upravit profil ') ||
+                m.startsWith('Edit profile '),
+          ),
+          isFalse,
+        );
+        expect(ttsLog, isEmpty);
+      },
+    );
+
+    testWidgets(
       'Windows + ON: smazání posledního záznamu historie oznamuje přes SystemChannels.accessibility a vypne Vymazat historii',
       (tester) async {
         debugDefaultTargetPlatformOverride = TargetPlatform.windows;

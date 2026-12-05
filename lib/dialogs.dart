@@ -1165,40 +1165,41 @@ class _AdvancedFunctionsDialogState extends State<_AdvancedFunctionsDialog> {
                     Wrap(
                       spacing: 4,
                       runSpacing: 4,
-                      children: _CalculatorScreenState._quickAccessCandidates
-                          .map((label) {
-                            final selected = parent._quickAccessFunctions
-                                .contains(label);
-                            final functionName = parent._getButtonName(label);
-                            return FilterChip(
-                              label: Text(label, semanticsLabel: functionName),
-                              selected: selected,
-                              onSelected: (value) async {
-                                parent.setState(() {
-                                  if (value) {
-                                    parent._quickAccessFunctions.add(label);
-                                  } else {
-                                    parent._quickAccessFunctions.remove(label);
-                                  }
-                                });
-                                await parent._saveQuickAccessFunctions();
-                                setState(() {});
-                                await parent.announceEvent(
-                                  parent._s(
-                                    value
-                                        ? 'Přidáno do rychlého přístupu: $functionName.'
-                                        : 'Odebráno z rychlého přístupu: $functionName.',
-                                    value
-                                        ? 'Added to quick access: $functionName.'
-                                        : 'Removed from quick access: $functionName.',
-                                  ),
-                                  category: SpeechCategory.actionConfirm,
-                                  interruptCurrentSpeech: true,
-                                );
-                              },
+                      children: _CalculatorScreenState._quickAccessCandidates.map((
+                        label,
+                      ) {
+                        final selected = parent._quickAccessFunctions.contains(
+                          label,
+                        );
+                        final functionName = parent._getButtonName(label);
+                        return FilterChip(
+                          label: Text(label, semanticsLabel: functionName),
+                          selected: selected,
+                          onSelected: (value) async {
+                            parent.setState(() {
+                              if (value) {
+                                parent._quickAccessFunctions.add(label);
+                              } else {
+                                parent._quickAccessFunctions.remove(label);
+                              }
+                            });
+                            await parent._saveQuickAccessFunctions();
+                            setState(() {});
+                            await parent.announceEvent(
+                              parent._s(
+                                value
+                                    ? 'Přidáno do rychlého přístupu: $functionName.'
+                                    : 'Odebráno z rychlého přístupu: $functionName.',
+                                value
+                                    ? 'Added to quick access: $functionName.'
+                                    : 'Removed from quick access: $functionName.',
+                              ),
+                              category: SpeechCategory.actionConfirm,
+                              interruptCurrentSpeech: true,
                             );
-                          })
-                          .toList(),
+                          },
+                        );
+                      }).toList(),
                     ),
                     if (parent._quickAccessFunctions.isNotEmpty) ...[
                       const SizedBox(height: 12),
@@ -2919,6 +2920,7 @@ class _AccessibilityDialogState extends State<_AccessibilityDialog> {
         .showAppDialog<AccessibilityEditorResult>(
           context: context,
           routeSettings: RouteSettings(name: routeName),
+          announceRouteNameOnWindows: false,
           builder: (ctx) =>
               _AccessibilityProfileEditorDialog(parent: widget.parent),
         )
