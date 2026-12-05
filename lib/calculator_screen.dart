@@ -19370,12 +19370,16 @@ class _TutorialDialogState extends State<_TutorialDialog>
   late final TabController _tabController;
   final ScrollController _scrollController = ScrollController();
   int? _focusedTabIndex;
+  late final FocusNode _prevButtonFocusNode;
+  late final FocusNode _nextButtonFocusNode;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: widget.tabs.length, vsync: this);
     _tabController.addListener(_onTabChanged);
+    _prevButtonFocusNode = FocusNode(skipTraversal: true);
+    _nextButtonFocusNode = FocusNode(skipTraversal: true);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final label = widget.tabs.first.label;
@@ -19445,6 +19449,8 @@ class _TutorialDialogState extends State<_TutorialDialog>
     _tabController.removeListener(_onTabChanged);
     _tabController.dispose();
     _scrollController.dispose();
+    _prevButtonFocusNode.dispose();
+    _nextButtonFocusNode.dispose();
     super.dispose();
   }
 
@@ -19597,22 +19603,34 @@ class _TutorialDialogState extends State<_TutorialDialog>
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      TextButton(
-                        onPressed: _tabController.index > 0
-                            ? () => _tabController.animateTo(
-                                _tabController.index - 1,
-                              )
-                            : null,
+                      FocusableActionDetector(
+                        actions: {
+                          ActivateIntent: CallbackAction<ActivateIntent>(
+                            onInvoke: (action) => _tabController.index > 0
+                                ? _tabController.animateTo(_tabController.index - 1)
+                                : null,
+                          ),
+                        },
+                        onFocusChange: (focused) {},
                         child: Semantics(
                           button: true,
-                          enabled: _tabController.index > 0,
                           label: widget.parent._s(
                             'Předchozí karta',
                             'Previous tab',
                           ),
+                          enabled: _tabController.index > 0,
+                          onTap: _tabController.index > 0
+                              ? () => _tabController.animateTo(_tabController.index - 1)
+                              : null,
                           child: ExcludeSemantics(
-                            child: Text(
-                              widget.parent._s('Předchozí', 'Previous'),
+                            child: TextButton(
+                              focusNode: _prevButtonFocusNode,
+                              onPressed: _tabController.index > 0
+                                  ? () => _tabController.animateTo(
+                                        _tabController.index - 1,
+                                      )
+                                  : null,
+                              child: Text(widget.parent._s('Předchozí', 'Previous')),
                             ),
                           ),
                         ),
@@ -19625,19 +19643,32 @@ class _TutorialDialogState extends State<_TutorialDialog>
                         ),
                       ),
                       const Spacer(),
-                      TextButton(
-                        onPressed: _tabController.index < widget.tabs.length - 1
-                            ? () => _tabController.animateTo(
-                                _tabController.index + 1,
-                              )
-                            : null,
+                      FocusableActionDetector(
+                        actions: {
+                          ActivateIntent: CallbackAction<ActivateIntent>(
+                            onInvoke: (action) => _tabController.index < widget.tabs.length - 1
+                                ? _tabController.animateTo(_tabController.index + 1)
+                                : null,
+                          ),
+                        },
+                        onFocusChange: (focused) {},
                         child: Semantics(
                           button: true,
-                          enabled:
-                              _tabController.index < widget.tabs.length - 1,
                           label: widget.parent._s('Další karta', 'Next tab'),
+                          enabled: _tabController.index < widget.tabs.length - 1,
+                          onTap: _tabController.index < widget.tabs.length - 1
+                              ? () => _tabController.animateTo(_tabController.index + 1)
+                              : null,
                           child: ExcludeSemantics(
-                            child: Text(widget.parent._s('Další', 'Next')),
+                            child: TextButton(
+                              focusNode: _nextButtonFocusNode,
+                              onPressed: _tabController.index < widget.tabs.length - 1
+                                  ? () => _tabController.animateTo(
+                                        _tabController.index + 1,
+                                      )
+                                  : null,
+                              child: Text(widget.parent._s('Další', 'Next')),
+                            ),
                           ),
                         ),
                       ),

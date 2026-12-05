@@ -10,25 +10,21 @@ class _CollapsibleSection extends StatefulWidget {
 
 class _CollapsibleSectionState extends State<_CollapsibleSection> {
   bool _isExpanded = false;
+
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Semantics(
-          button: true,
-          expanded: _isExpanded,
-          label: '${_isExpanded ? 'Sbalit' : 'Rozbalit'} ${widget.title}',
-          child: ListTile(
-            title: Text(
-              widget.title,
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-            trailing: Icon(_isExpanded ? Icons.expand_less : Icons.expand_more),
-            onTap: () => setState(() => _isExpanded = !_isExpanded),
-          ),
-        ),
-        if (_isExpanded) ...widget.children,
-      ],
+    return ExpansionTile(
+      initiallyExpanded: _isExpanded,
+      onExpansionChanged: (expanded) => setState(() => _isExpanded = expanded),
+      title: Text(
+        widget.title,
+        style: const TextStyle(fontWeight: FontWeight.bold),
+      ),
+      trailing: Icon(_isExpanded ? Icons.expand_less : Icons.expand_more),
+      children: widget.children,
+      tilePadding: EdgeInsets.zero,
+      childrenPadding: EdgeInsets.zero,
+      internalAddSemanticForOnTap: true,
     );
   }
 }

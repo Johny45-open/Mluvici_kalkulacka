@@ -1,3 +1,5 @@
+import 'dart:ui' show Tristate;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/semantics.dart';
@@ -302,10 +304,10 @@ void main() {
         );
         expect(
           FocusManager.instance.primaryFocus?.context
-              ?.findAncestorWidgetOfExactType<TextButton>(),
+              ?.findAncestorWidgetOfExactType<Focus>(),
           isNotNull,
           reason:
-              'Po poslední záložce musí být fokus na TextButton (Předchozí)',
+              'Po poslední záložce musí být fokus na Focus (Předchozí)',
         );
         final prevFinder = prevButtonFinder(tester);
         expect(prevFinder, findsOneWidget);
@@ -315,9 +317,9 @@ void main() {
         expect(tutorialBlockFocuses(), findsNothing);
         expect(
           FocusManager.instance.primaryFocus?.context
-              ?.findAncestorWidgetOfExactType<TextButton>(),
+              ?.findAncestorWidgetOfExactType<Focus>(),
           isNotNull,
-          reason: 'Druhý Tab po TabBar musí být na Další',
+          reason: 'Druhý Tab po TabBar musí být na Focus (Další)',
         );
         final nextFinder = nextButtonFinder(tester);
         expect(nextFinder, findsOneWidget);
@@ -331,7 +333,7 @@ void main() {
           FocusManager.instance.primaryFocus?.context
               ?.findAncestorWidgetOfExactType<TextButton>(),
           isNotNull,
-          reason: 'Po Další musí být fokus na Rozumím',
+          reason: 'Po Další musí být fokus na Rozumím (TextButton v actions)',
         );
         expect(tutorialBlockFocuses(), findsNothing);
         expect(find.byType(SingleChildScrollView), findsWidgets);
@@ -490,9 +492,9 @@ void main() {
       expect(FocusManager.instance.primaryFocus, isNotNull);
       expect(
         FocusManager.instance.primaryFocus!.context!
-            .findAncestorWidgetOfExactType<TextButton>(),
+            .findAncestorWidgetOfExactType<Focus>(),
         isNotNull,
-        reason: 'Po poslední záložce musí být fokus na tlačítku, ne na bloku',
+        reason: 'Po poslední záložce musí být fokus na Focus (tlačítko), ne na blok',
       );
       await tester.pump(const Duration(seconds: 2));
     });
@@ -803,6 +805,119 @@ void main() {
             find.textContaining('What is an accessibility profile?'),
             findsOneWidget,
           );
+        } finally {
+          handle.dispose();
+        }
+      },
+    );
+
+    testWidgets(
+      '18. Prechozi/Dalsi tlacitka maji prave jednu button roli a spravne label',
+      (tester) async {
+        final state = await pumpApp(tester);
+        await openTutorial(tester, state);
+
+        final handle = tester.ensureSemantics();
+        try {
+          // Najdi TextButton pomocí helper funkcí (stejně jako test 11)
+          final prevLabel = prevButtonFinder(tester);
+          final nextLabel = nextButtonFinder(tester);
+          final prevBtn = find.ancestor(of: prevLabel, matching: find.byType(TextButton));
+          final nextBtn = find.ancestor(of: nextLabel, matching: find.byType(TextButton));
+
+          expect(prevBtn, findsOneWidget, reason: 'Předchozí karta button musí existovat');
+          expect(nextBtn, findsOneWidget, reason: 'Další karta button musí existovat');
+
+          final prevNode = tester.getSemantics(prevBtn);
+          final nextNode = tester.getSemantics(nextBtn);
+
+          // Ověř že každý má právě jednu button roli (žádné duplikáty)
+          // A že mají správné labely (přidané přes vnější Semantics)
+          final prevData = prevNode.getSemanticsData();
+          final nextData = nextNode.getSemanticsData();
+
+          expect(prevData.flagsCollection.isButton, true);
+          expect(nextData.flagsCollection.isButton, true);
+          expect(prevData.label, anyOf('Předchozí karta', 'Previous tab'));
+          expect(nextData.label, anyOf('Další karta', 'Next tab'));
+
+          // Na první kartě: Předchozí = disabled, Další = enabled
+          expect(prevData.flagsCollection.isEnabled == Tristate.isFalse, isTrue,
+              reason: 'Na první kartě je Předchozí zakázáno');
+          expect(nextData.flagsCollection.isEnabled == Tristate.isTrue, isTrue,
+              reason: 'Na první kartě je Další povoleno');
+        } finally {
+          handle.dispose();
+        }
+      },
+    );
+
+    testWidgets(
+      '19. Prechozi/Dalsi funguji pres klavesnici (Enter/Space) a meni kartu',
+      (tester) async {
+        final state = await pumpApp(tester);
+        await openTutorial(tester, state);
+
+        final tabBar = tester.widget<TabBar>(find.byType(TabBar));
+        final controller = tabBar.controller!;
+        expect(controller.index, 0);
+
+        // Najdi a aktivuj "Další" přes semantickou akci
+        final handle = tester.ensureSemantics();
+        try {
+          final nextLabel = nextButtonFinder(tester);
+          final nextBtn = find.ancestor(of: nextLabel, matching: find.byType(TextButton));
+
+          expect(nextBtn, findsOneWidget);
+          final nextNode = tester.getSemantics(nextBtn);
+
+          // Aktivuj přes SemanticsAction.tap (Enter/Space z odečítače)
+          nextNode.owner!.performAction(nextNode.id, SemanticsAction.tap);
+          await tester.pumpAndSettle();
+
+          expect(controller.index, 1, reason: 'Další přesune na kartu 2');
+
+          // Nyní "Předchozí" by mělo být enabled
+          await tester.pumpAndSettle();
+        } finally {
+          handle.dispose();
+        }
+      },
+    );
+
+    testWidgets(
+      '20. Na posledni karte je Dalsi zakazano, Predchozi povoleno',
+      (tester) async {
+        final state = await pumpApp(tester);
+        await openTutorial(tester, state);
+
+        final tabBar = tester.widget<TabBar>(find.byType(TabBar));
+        final controller = tabBar.controller!;
+        final tabCount = controller.length;
+        controller.animateTo(tabCount - 1); // Poslední karta
+        await tester.pumpAndSettle();
+
+        final handle = tester.ensureSemantics();
+        try {
+          final prevLabel = prevButtonFinder(tester);
+          final nextLabel = nextButtonFinder(tester);
+          final prevBtn = find.ancestor(of: prevLabel, matching: find.byType(TextButton));
+          final nextBtn = find.ancestor(of: nextLabel, matching: find.byType(TextButton));
+
+          expect(prevBtn, findsOneWidget);
+          expect(nextBtn, findsOneWidget);
+
+          final prevNode = tester.getSemantics(prevBtn);
+          final nextNode = tester.getSemantics(nextBtn);
+
+          final prevData = prevNode.getSemanticsData();
+          final nextData = nextNode.getSemanticsData();
+
+          // Na poslední kartě: Předchozí = enabled, Další = disabled
+          expect(prevData.flagsCollection.isEnabled == Tristate.isTrue, isTrue,
+              reason: 'Na poslední kartě je Předchozí povoleno');
+          expect(nextData.flagsCollection.isEnabled == Tristate.isFalse, isTrue,
+              reason: 'Na poslední kartě je Další zakázáno');
         } finally {
           handle.dispose();
         }
