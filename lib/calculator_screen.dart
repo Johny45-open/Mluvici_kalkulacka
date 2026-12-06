@@ -346,6 +346,12 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   // Vynucené desetinné (override false při platném RationalValue) základ
   // obchází ve vykreslovací cestě — nikdy zde.
   String _activeResultString() {
+    if (display.isNotEmpty && _pendingResultString != null) {
+      return _pendingResultString!;
+    }
+    if (display.isNotEmpty && _lastValidPendingString != null) {
+      return _lastValidPendingString!;
+    }
     switch (_globalResultDisplayMode) {
       case ResultDisplayMode.text:
         return _displayedResultString;
@@ -1070,6 +1076,16 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       activeAccessibilitySettings.usePeriodicNotation;
   int _precision = 2;
   double? _lastNumericValue;
+  /// Průběžný výsledek aktuálního (nepotvrzeného) výrazu zobrazený na
+  /// dolním displeji bez stisku „=“. Nikdy nepřepíše _lastResult, ANS ani
+  /// exaktní metadata. null = žádný platný průběžný výsledek.
+  String? _pendingResultString;
+  /// Mluvená podoba [_pendingResultString] pro Semantics.value výsledku.
+  String? _pendingResultSpeech;
+  /// Naposledy úspěšně vypočtený průběžný výsledek. Používá se jako fallback,
+  /// když je výraz dočasně neúplný (např. „2+“), aby dolní řádek neskočil zpět
+  /// k _lastResult (např. „0.“) uprostřed psaní.
+  String? _lastValidPendingString;
   // Monotónní generace výsledku: razítko platnosti _lastExact a zlomkového
   // override. NENÍ zdrojem hodnoty — hodnota žije v _lastExact, resp.
   // v _lastNumericValue. Každý zápis nového výsledku/chyby/vymazání generaci
@@ -4725,6 +4741,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       _lastExactKey = '';
       _resultGeneration++;
       _lastExactGeneration = _resultGeneration;
+      _recomputePendingResult();
+      _lastValidPendingString = null;
     });
     unawaited(
       announceEvent(_l10n.cleared, category: SpeechCategory.actionConfirm),
@@ -4932,6 +4950,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           _pendingNegOpens[i] += insertLen;
         }
       }
+      _recomputePendingResult();
     });
     // Event kontext (mimo build): proxy lze syncnout okamžitě; zbytek cest
     // kryje post-frame [_scheduleA11yProxySync] z buildu.
@@ -4947,6 +4966,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
             display.substring(_cursorPosition);
         _cursorPosition--;
         _syncPendingNegOnDelete(delPos);
+        _recomputePendingResult();
       });
       _syncA11yProxy();
       // R-architektura: jedno potvrzení přes sdílený kanál (při čtečce
@@ -5824,6 +5844,53 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     );
   }
 
+  /// Přepočítá průběžný výsledek z aktuálního [display] pomocí stávajícího
+  /// _evaluateExpression(). V případě neúplného/chybového výrazu ponechá null
+  /// (nedospěje k zobrazení předchozího potvrzeného výsledku). Nevolá
+  /// announceEvent/speak, nemění _lastResult/_lastNumericValue/ANS/historie.
+  void _recomputePendingResult() {
+    _pendingResultString = null;
+    _pendingResultSpeech = null;
+    if (_currentMode != CalculatorMode.basic &&
+        _currentMode != CalculatorMode.scientific) return;
+    if (display.isEmpty) return;
+    try {
+      final val = _evaluateExpression(display);
+      if (!val.isFinite) return;
+      Rational? rational;
+      SurdValue? surd;
+      if (_displayFormat == DisplayFormat.standard &&
+          (_currentMode == CalculatorMode.basic ||
+              _currentMode == CalculatorMode.scientific)) {
+        final expanded = _expandAnsForRational(display);
+        if (expanded != null) {
+          final re = tryEvaluateRational(expanded);
+          if (re is RationalOk) rational = re.value;
+        }
+      }
+      if (rational == null) {
+        final s = trySurdFromExpression(display);
+        if (s != null) surd = s;
+      }
+      final mode = _globalResultDisplayMode;
+      final useExact =
+          mode == ResultDisplayMode.text ||
+          (mode == ResultDisplayMode.auto && (surd != null || rational != null));
+      final disp = useExact
+          ? (surd != null
+              ? formatSurd(surd)
+              : (rational != null
+                  ? rational.toDisplayString()
+                  : _formatNumber(val)))
+          : _formatNumber(val);
+      _pendingResultString = disp;
+      _pendingResultSpeech = _spokenForDisplay(disp);
+      _lastValidPendingString = disp;
+    } catch (_) {
+      // neúplný/chybový výraz (např. "2+", "(", "1/0") -> ponechat null
+    }
+  }
+
   void calculateResult() {
     try {
       // Auto-uzavři NEG před vyhodnocením
@@ -6100,7 +6167,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
             (_globalResultDisplayMode == ResultDisplayMode.text ||
                 _globalResultDisplayMode == ResultDisplayMode.auto) &&
             spokenSurd != null;
-        final bool speakSurdDirectly = spokenSurd != null;
+        final bool speakSurdDirectly = showSurdDirectly;
 
         if (showFractionDirectly) {
           final spokenFraction = exactRational!.toDisplayString().replaceAll(
@@ -6134,6 +6201,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         _lastResult = resStr;
         _hasResult = true;
         display = '';
+        _recomputePendingResult();
+        _lastValidPendingString = null;
         _cursorPosition = 0;
         _pendingNegOpens.clear();
         // Nový výpočet začíná bez vynuceného pohledu (override null).
@@ -7367,6 +7436,12 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   // ResultDisplayMode (segment -> numerika, text/auto -> exaktní tvar
   // pokud validní). Zrcadlí renderer — displej a hlas se nerozcházejí.
   String _currentResultSpeech() {
+    if (display.isNotEmpty && _pendingResultSpeech != null) {
+      return _pendingResultSpeech!;
+    }
+    if (display.isNotEmpty && _lastValidPendingString != null) {
+      return _spokenForDisplay(_lastValidPendingString!);
+    }
     if (_isShowingFraction()) {
       final r = _validRationalNonTrivial;
       if (r != null) {
@@ -8068,6 +8143,16 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       return _buildNumericResultDisplay(numericRes, fitScale: fitScale);
     }
     String res = _lastResult.isEmpty ? '0.' : _lastResult;
+    // Během editace (neprázdný display) má přednost průběžný výsledek
+    // nad potvrzeným _lastResult, aby dolní řádek ukazoval číslo hned
+    // bez nutnosti stisknout „=“. Při neúplném výrazu (např. „2+“) se
+    // použije naposledy platný průběžný výsledek, aby displej neskočil
+    // zpět k „0.“ uprostřed psaní.
+    if (display.isNotEmpty && _pendingResultString != null) {
+      res = _pendingResultString!;
+    } else if (display.isNotEmpty && _lastValidPendingString != null) {
+      res = _lastValidPendingString!;
+    }
     // Nový režim vzhledu výsledku (default segment = původní chování).
     // Error zůstává vždy na segmentovém rendereru (CHYBA/Err mapování).
     // Aktivní reprezentaci určuje _activeResultString(); fraction view výše.
@@ -11890,6 +11975,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         // Pokračování v práci s výsledkem (ANS) používá numerickou hodnotu;
         // zlomkový pohled se konzistentně vypíná.
         _fractionOverride = null;
+        _recomputePendingResult();
       });
       if (alreadyHandled) {
         // R1: tichý přepis ⁿ√ by byl bez SR němý – jediné potvrzení.
@@ -16543,6 +16629,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     setState(() {
       display = v;
       _cursorPosition = v.length;
+      _recomputePendingResult();
     });
   }
 
@@ -16551,6 +16638,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     setState(() {
       display = v;
       _cursorPosition = cursorPos.clamp(0, v.length);
+      _recomputePendingResult();
     });
   }
 
