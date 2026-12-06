@@ -10548,10 +10548,13 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   /// Aplikace importovaného kontraktu přes testovatelnou ConfigStore vrstvu.
   /// Neznámý hlas nikdy nezpůsobí failure celého importu (fallback).
   /// Při chybě persistu se runtime NESMÍ změnit (volající zobrazí chybu).
+  /// Volitelný [onBeforeRuntimeApply] se zavolá po úspěšné persistenci a před
+  /// aplikací globálních nastavení do runtime (pro TTS ordering).
   Future<void> _applyContract(
     ParsedContract parsed,
-    Map<String, dynamic> raw,
-  ) async {
+    Map<String, dynamic> raw, {
+    Future<void> Function()? onBeforeRuntimeApply,
+  }) async {
     if (!_globalSettingsReady) {
       throw StateError('Global settings migration is not complete.');
     }
@@ -10594,6 +10597,10 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     // Persist PŘED jakoukoli změnou runtime (safe commit workflow).
     final prefs = await SharedPreferences.getInstance();
     await persistCanonicalContract(prefs, contract);
+    // Volitelné oznámení před aplikací globálních nastavení (TTS může být vypnuto).
+    if (onBeforeRuntimeApply != null) {
+      await onBeforeRuntimeApply();
+    }
     // Teprve po úspěšné persistenci: runtime apply.
     final applied = parseContract(contract);
     setState(() {
@@ -18590,12 +18597,6 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('autoImportUri', directory);
       await prefs.setBool('autoImportEnabled', true);
-      _showAccessibleSnackBar(
-        _s(
-          'Složka automatického importu byla nastavena.',
-          'Automatic import folder set.',
-        ),
-      );
       await _checkAutoImportAtStartup(force: true);
     } catch (e) {
       debugPrint('Auto-import folder error: $e');
@@ -18617,19 +18618,101 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       if (!force && prefs.getBool('autoImportEnabled') != true) return;
       final directory = prefs.getString('autoImportUri');
       if (directory == null || directory.isEmpty) return;
-      final candidate = await readAutoImportFile(directory);
-      if (!force && candidate.hash == prefs.getString('autoImportLastHash'))
+      final outcome = await readAutoImportFile(directory);
+
+      switch (outcome.status) {
+        case AutoImportStatus.unchanged:
+          return;
+        case AutoImportStatus.fileNotFound:
+        case AutoImportStatus.permissionDenied:
+        case AutoImportStatus.invalidJson:
+        case AutoImportStatus.invalidConfiguration:
+          if (mounted) {
+            final details = outcome.details ?? 'Unknown error';
+            await announceEvent(
+              _s(
+                'Automatický import selhal: $details',
+                'Automatic import failed: $details',
+              ),
+              category: SpeechCategory.error,
+              interruptCurrentSpeech: true,
+            );
+            _showAccessibleSnackBar(
+              _s(
+                'Automatický import selhal: $details',
+                'Automatic import failed: $details',
+              ),
+              announce: false,
+            );
+          }
+          return;
+        case AutoImportStatus.cancelled:
+          if (mounted) {
+            await announceEvent(
+              _s(
+                'Automatický import zrušen.',
+                'Automatic import cancelled.',
+              ),
+              category: SpeechCategory.actionConfirm,
+              interruptCurrentSpeech: true,
+            );
+            _showAccessibleSnackBar(
+              _s(
+                'Automatický import zrušen.',
+                'Automatic import cancelled.',
+              ),
+              announce: false,
+            );
+          }
+          return;
+        case AutoImportStatus.failure:
+          if (mounted) {
+            final details = outcome.details ?? 'Unknown error';
+            await announceEvent(
+              _s(
+                'Automatický import se nepodařil: $details',
+                'Automatic import failed: $details',
+              ),
+              category: SpeechCategory.error,
+              interruptCurrentSpeech: true,
+            );
+            _showAccessibleSnackBar(
+              _s(
+                'Automatický import se nepodařil: $details',
+                'Automatic import failed: $details',
+              ),
+              announce: false,
+            );
+          }
+          return;
+        case AutoImportStatus.success:
+          break;
+      }
+
+      final candidate = outcome.file!;
+      if (!force && candidate.hash == prefs.getString('autoImportLastHash')) {
         return;
+      }
       final validation = validateAutoImportFile(candidate);
       if (!validation.ok) {
-        await announceEvent(
-          _s(
-            'Automatický import selhal: neplatná konfigurace.',
-            'Automatic import failed: invalid configuration.',
-          ),
-          category: SpeechCategory.error,
-          interruptCurrentSpeech: true,
-        );
+        final details = validation.errors.map((e) => e.message).join('; ');
+        if (mounted) {
+          await announceEvent(
+            _s(
+              'Automatický import selhal: neplatná konfigurace ($details).',
+              'Automatic import failed: invalid configuration ($details).',
+            ),
+            category: SpeechCategory.error,
+            interruptCurrentSpeech: true,
+          );
+          _showAccessibleSnackBar(
+            _s(
+              'Automatický import selhal: neplatná konfigurace.',
+              'Automatic import failed: invalid configuration.',
+            ),
+            announce: false,
+          );
+        }
         return;
       }
       final hasExisting = prefs.getString('config_contract_v3') != null;
@@ -18657,10 +18740,40 @@ class _CalculatorScreenState extends State<CalculatorScreen>
             ],
           ),
         );
-        if (proceed != true) return;
+        if (proceed != true) {
+          if (mounted) {
+            await announceEvent(
+              _s(
+                'Automatický import zrušen.',
+                'Automatic import cancelled.',
+              ),
+              category: SpeechCategory.actionConfirm,
+              interruptCurrentSpeech: true,
+            );
+            _showAccessibleSnackBar(
+              _s(
+                'Automatický import zrušen.',
+                'Automatic import cancelled.',
+              ),
+              announce: false,
+            );
+          }
+          return;
+        }
       }
       final parsed = parseContract(candidate.contract);
-      await _applyContract(parsed, candidate.contract);
+      await _applyContract(parsed, candidate.contract, onBeforeRuntimeApply: () async {
+        if (mounted) {
+          await announceEvent(
+            _s(
+              'Konfigurace byla automaticky importována.',
+              'Configuration was imported automatically.',
+            ),
+            category: SpeechCategory.actionConfirm,
+            interruptCurrentSpeech: true,
+          );
+        }
+      });
       await prefs.setString('autoImportLastHash', candidate.hash);
       if (mounted) {
         _showAccessibleSnackBar(
@@ -18668,15 +18781,20 @@ class _CalculatorScreenState extends State<CalculatorScreen>
             'Konfigurace byla automaticky importována.',
             'Configuration was imported automatically.',
           ),
+          announce: false,
         );
       }
-    } on FileSystemException catch (e) {
-      debugPrint('Auto-import file unavailable: $e');
     } catch (e) {
       debugPrint('Auto-import error: $e');
       if (mounted) {
+        await announceEvent(
+          _s('Automatický import se nepodařil.', 'Automatic import failed.'),
+          category: SpeechCategory.error,
+          interruptCurrentSpeech: true,
+        );
         _showAccessibleSnackBar(
           _s('Automatický import se nepodařil.', 'Automatic import failed.'),
+          announce: false,
         );
       }
     }
