@@ -95,26 +95,44 @@ class MainActivity : FlutterActivity() {
                             ?: throw IllegalArgumentException("Missing fileName")
                         val treeId = DocumentsContract.getTreeDocumentId(treeUri)
                         val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, treeId)
-                        var fileUri: Uri? = null
-                        contentResolver.query(
+                        val cursor = contentResolver.query(
                             childrenUri,
                             arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME),
                             null,
                             null,
                             null,
-                        )?.use { cursor ->
-                            val idIndex = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
-                            val nameIndex = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
-                            while (cursor.moveToNext()) {
-                                if (nameIndex >= 0 && cursor.getString(nameIndex) == fileName) {
-                                    fileUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, cursor.getString(idIndex))
+                        )
+                        if (cursor == null) {
+                            result.error("AUTO_IMPORT_ERROR", "QUERY_FAILED: Unable to list directory contents", null)
+                            return@setMethodCallHandler
+                        }
+                        val idIndex = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+                        val nameIndex = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+                        if (idIndex < 0 || nameIndex < 0) {
+                            cursor.close()
+                            result.error("AUTO_IMPORT_ERROR", "MISSING_COLUMNS: Required document columns unavailable", null)
+                            return@setMethodCallHandler
+                        }
+                        var fileUri: Uri? = null
+                        cursor.use {
+                            while (it.moveToNext()) {
+                                val name = it.getString(nameIndex)
+                                val id = it.getString(idIndex)
+                                if (name == fileName && id != null) {
+                                    fileUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, id)
                                     break
                                 }
                             }
                         }
-                        if (fileUri == null) throw IllegalStateException("File not found")
-                        val bytes = contentResolver.openInputStream(fileUri!!)?.use { it.readBytes() }
-                            ?: throw IllegalStateException("Cannot read file")
+                        if (fileUri == null) {
+                            result.error("AUTO_IMPORT_ERROR", "FILE_NOT_FOUND: '$fileName' not in directory", null)
+                            return@setMethodCallHandler
+                        }
+                        val bytes = contentResolver.openInputStream(fileUri)?.use { it.readBytes() }
+                        if (bytes == null) {
+                            result.error("AUTO_IMPORT_ERROR", "READ_FAILED: Cannot read file content", null)
+                            return@setMethodCallHandler
+                        }
                         result.success(bytes.toList())
                     }
                     else -> result.notImplemented()

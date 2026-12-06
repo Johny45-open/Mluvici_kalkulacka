@@ -17,7 +17,7 @@ void main() {
         );
         addTearDown(() => directory.delete(recursive: true));
         final file = File(
-          '${directory.path}${Platform.pathSeparator}$autoImportFileName',
+          '${directory.path}${Platform.pathSeparator}mluvici_kalkulacka_config_v3.json',
         );
         await file.writeAsString(jsonEncode({'schemaVersion': 3}));
 
@@ -66,7 +66,7 @@ void main() {
       );
       addTearDown(() => directory.delete(recursive: true));
       final file = File(
-        '${directory.path}${Platform.pathSeparator}$autoImportFileName',
+        '${directory.path}${Platform.pathSeparator}mluvici_kalkulacka_config_v3.json',
       );
       await file.writeAsString('not valid json');
 
@@ -82,7 +82,7 @@ void main() {
       );
       addTearDown(() => directory.delete(recursive: true));
       final file = File(
-        '${directory.path}${Platform.pathSeparator}$autoImportFileName',
+        '${directory.path}${Platform.pathSeparator}mluvici_kalkulacka_config_v3.json',
       );
       await file.writeAsString(jsonEncode(['not', 'an', 'object']));
 
@@ -106,7 +106,7 @@ void main() {
       final outcome = await readAutoImportFile('content://tree/abc');
       expect(outcome.status, AutoImportStatus.fileNotFound);
       expect(outcome.file, isNull);
-      expect(outcome.details, 'SAF file is unavailable');
+      expect(outcome.details, contains('No supported config file found'));
     });
 
     test('maps PlatformException with AUTO_IMPORT_ERROR and File not found to fileNotFound', () async {
@@ -164,6 +164,155 @@ void main() {
       expect(outcome.status, AutoImportStatus.failure);
       expect(outcome.file, isNull);
       expect(outcome.details, contains('Platform error'));
+    });
+
+    test('finds v3 config when v1, v2, v3 all exist', () async {
+      final directory = await Directory.systemTemp.createTemp(
+        'mluvici-auto-import-',
+      );
+      addTearDown(() => directory.delete(recursive: true));
+      await File(
+        '${directory.path}${Platform.pathSeparator}mluvici_kalkulacka_config_v1.json',
+      ).writeAsString(jsonEncode({'schemaVersion': 1}));
+      await File(
+        '${directory.path}${Platform.pathSeparator}mluvici_kalkulacka_config_v2.json',
+      ).writeAsString(jsonEncode({'schemaVersion': 2}));
+      await File(
+        '${directory.path}${Platform.pathSeparator}mluvici_kalkulacka_config_v3.json',
+      ).writeAsString(jsonEncode({'schemaVersion': 3}));
+
+      final outcome = await readAutoImportFile(directory.path);
+      expect(outcome.status, AutoImportStatus.success);
+      expect(outcome.file!.contract['schemaVersion'], 3);
+    });
+
+    test('finds v2 config when only v1 and v2 exist', () async {
+      final directory = await Directory.systemTemp.createTemp(
+        'mluvici-auto-import-',
+      );
+      addTearDown(() => directory.delete(recursive: true));
+      await File(
+        '${directory.path}${Platform.pathSeparator}mluvici_kalkulacka_config_v1.json',
+      ).writeAsString(jsonEncode({'schemaVersion': 1}));
+      await File(
+        '${directory.path}${Platform.pathSeparator}mluvici_kalkulacka_config_v2.json',
+      ).writeAsString(jsonEncode({'schemaVersion': 2}));
+
+      final outcome = await readAutoImportFile(directory.path);
+      expect(outcome.status, AutoImportStatus.success);
+      expect(outcome.file!.contract['schemaVersion'], 2);
+    });
+
+    test('finds v1 config when only v1 exists', () async {
+      final directory = await Directory.systemTemp.createTemp(
+        'mluvici-auto-import-',
+      );
+      addTearDown(() => directory.delete(recursive: true));
+      await File(
+        '${directory.path}${Platform.pathSeparator}mluvici_kalkulacka_config_v1.json',
+      ).writeAsString(jsonEncode({'schemaVersion': 1}));
+
+      final outcome = await readAutoImportFile(directory.path);
+      expect(outcome.status, AutoImportStatus.success);
+      expect(outcome.file!.contract['schemaVersion'], 1);
+    });
+
+    test('returns fileNotFound for empty local directory', () async {
+      final directory = await Directory.systemTemp.createTemp(
+        'mluvici-auto-import-',
+      );
+      addTearDown(() => directory.delete(recursive: true));
+
+      final outcome = await readAutoImportFile(directory.path);
+      expect(outcome.status, AutoImportStatus.fileNotFound);
+      expect(outcome.file, isNull);
+    });
+
+    test('returns failure for SAF QUERY_FAILED error', () async {
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final channel = const MethodChannel(
+        'com.example.mluvici_kalkulacka/auto_import',
+      );
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        throw PlatformException(
+          code: 'AUTO_IMPORT_ERROR',
+          message: 'QUERY_FAILED: Unable to list directory contents',
+        );
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      final outcome = await readAutoImportFile('content://tree/abc');
+      expect(outcome.status, AutoImportStatus.failure);
+      expect(outcome.details, contains('QUERY_FAILED'));
+    });
+
+    test('returns failure for SAF MISSING_COLUMNS error', () async {
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final channel = const MethodChannel(
+        'com.example.mluvici_kalkulacka/auto_import',
+      );
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        throw PlatformException(
+          code: 'AUTO_IMPORT_ERROR',
+          message: 'MISSING_COLUMNS: Required document columns unavailable',
+        );
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      final outcome = await readAutoImportFile('content://tree/abc');
+      expect(outcome.status, AutoImportStatus.failure);
+      expect(outcome.details, contains('MISSING_COLUMNS'));
+    });
+
+    test('returns permissionDenied for SAF READ_FAILED error', () async {
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final channel = const MethodChannel(
+        'com.example.mluvici_kalkulacka/auto_import',
+      );
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        throw PlatformException(
+          code: 'AUTO_IMPORT_ERROR',
+          message: 'READ_FAILED: Cannot read file content',
+        );
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      final outcome = await readAutoImportFile('content://tree/abc');
+      expect(outcome.status, AutoImportStatus.permissionDenied);
+      expect(outcome.details, contains('READ_FAILED'));
+    });
+
+    test('returns fileNotFound for SAF FILE_NOT_FOUND error', () async {
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final channel = const MethodChannel(
+        'com.example.mluvici_kalkulacka/auto_import',
+      );
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        throw PlatformException(
+          code: 'AUTO_IMPORT_ERROR',
+          message: "FILE_NOT_FOUND: 'config.json' not in directory",
+        );
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      final outcome = await readAutoImportFile('content://tree/abc');
+      expect(outcome.status, AutoImportStatus.fileNotFound);
+      expect(outcome.details, contains('FILE_NOT_FOUND'));
+    });
+
+    test('returns invalidJson for malformed SAF JSON', () async {
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final channel = const MethodChannel(
+        'com.example.mluvici_kalkulacka/auto_import',
+      );
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        return utf8.encode('not valid json');
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      final outcome = await readAutoImportFile('content://tree/abc');
+      expect(outcome.status, AutoImportStatus.invalidJson);
+      expect(outcome.file, isNull);
     });
   });
 
