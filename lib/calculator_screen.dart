@@ -18501,6 +18501,12 @@ class _CalculatorScreenState extends State<CalculatorScreen>
             ),
           ),
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(_s('Zavřít', 'Close')),
+          ),
+        ],
       ),
     );
   }
