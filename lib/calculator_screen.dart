@@ -997,7 +997,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     '\'→°',
     '°→RAD',
     'RAD→°',
-    'ABS',
+    '1/x',
     'ANS',
   ];
   final _TransientAnnouncementController _scientificAnnouncementController =
@@ -11940,6 +11940,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           'ABS',
           'LOG',
           'LN',
+          '1/x',
         ].contains(label)) {
           display = '$label(ANS)';
           _cursorPosition = display.length;
@@ -12999,8 +13000,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
             '∛',
             'ABS',
             'LOG',
-            'LN',
-            'ⁿ√',
+             'LN',
+             '1/x',
+             'ⁿ√',
             'π',
             'e',
             'ANS',
@@ -13154,8 +13156,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
             '^',
             '\u03C0',
             'e',
-            'DMS',
-            '°→\'',
+            '1/x',
             '\'→°',
             '°→RAD',
             'RAD→°',
