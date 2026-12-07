@@ -135,6 +135,87 @@ class MainActivity : FlutterActivity() {
                         }
                         result.success(bytes.toList())
                     }
+                    "diagnoseTreeUri" -> {
+                        val treeUriString = call.argument<String>("treeUri")
+                            ?: throw IllegalArgumentException("Missing treeUri")
+                        val expectedFiles = call.argument<List<String>>("expectedFiles") ?: emptyList()
+                        val treeUri = Uri.parse(treeUriString)
+                        val hasPersistedPermission = contentResolver.persistedUriPermissions.any {
+                            it.uri == treeUri && it.isReadPermission
+                        }
+                        val treeId = DocumentsContract.getTreeDocumentId(treeUri)
+                        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, treeId)
+                        val items = mutableListOf<Map<String, String?>>()
+                        var matchedFile: String? = null
+                        var status = "ok"
+                        var errorMessage: String? = null
+
+                        try {
+                            val cursor = contentResolver.query(
+                                childrenUri,
+                                arrayOf(
+                                    DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                                    DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                                ),
+                                null,
+                                null,
+                                null,
+                            )
+                            if (cursor == null) {
+                                status = "query_failed"
+                                errorMessage = "ContentResolver.query returned null"
+                            } else {
+                                val idIndex = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+                                val nameIndex = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+                                if (idIndex < 0 || nameIndex < 0) {
+                                    cursor.close()
+                                    status = "provider_error"
+                                    errorMessage = "Missing required document columns"
+                                } else {
+                                    cursor.use {
+                                        while (it.moveToNext()) {
+                                            val name = it.getString(nameIndex)
+                                            val id = it.getString(idIndex)
+                                            items.add(
+                                                mapOf(
+                                                    "displayName" to name,
+                                                    "documentId" to id,
+                                                ),
+                                            )
+                                            if (matchedFile == null && name != null && expectedFiles.contains(name)) {
+                                                matchedFile = name
+                                            }
+                                        }
+                                    }
+                                    status = when {
+                                        items.isEmpty() -> "empty_directory"
+                                        matchedFile == null -> "file_not_found"
+                                        else -> "ok"
+                                    }
+                                }
+                            }
+                        } catch (e: SecurityException) {
+                            status = "permission_denied"
+                            errorMessage = e.message ?: "SecurityException"
+                        } catch (e: Exception) {
+                            status = "provider_error"
+                            errorMessage = e.message ?: e.javaClass.simpleName
+                        }
+
+                        result.success(
+                            mapOf(
+                                "treeUri" to treeUriString,
+                                "authority" to treeUri.authority,
+                                "treeDocumentId" to treeId,
+                                "hasPersistedPermission" to hasPersistedPermission,
+                                "itemCount" to items.size,
+                                "items" to items,
+                                "matchedFile" to matchedFile,
+                                "status" to status,
+                                "error" to errorMessage,
+                            ),
+                        )
+                    }
                     else -> result.notImplemented()
                 }
             } catch (error: Exception) {

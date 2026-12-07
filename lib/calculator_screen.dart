@@ -18584,6 +18584,89 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     await dialogFuture;
   }
 
+  Future<void> _showAutoImportDiagnosticsDialog(String directory) async {
+    final diag = await diagnoseAutoImportDirectory(directory);
+    if (!mounted) return;
+    final statusLabel = switch (diag.status) {
+      'ok' => _s('Konfigurace nalezena', 'Configuration found'),
+      'empty_directory' => _s('Složka je prázdná', 'Directory is empty'),
+      'file_not_found' => _s(
+          'Konfigurační JSON nenalezen (očekáváno: mluvici_kalkulacka_config_v3.json, v2 nebo v1)',
+          'Configuration JSON not found (expected: mluvici_kalkulacka_config_v3.json, v2, or v1)',
+        ),
+      'permission_denied' => _s(
+          'Složka není přístupná (chybí oprávnění)',
+          'Directory is not accessible (permission denied)',
+        ),
+      'query_failed' => _s(
+          'Poskytovatel dokumentů nevrátil obsah složky',
+          'Document provider did not return directory contents',
+        ),
+      _ => _s('Chyba poskytovatele dokumentů', 'Document provider error'),
+    };
+
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Semantics(
+          header: true,
+          child: Text(
+            _s(
+              'Diagnostika automatického importu',
+              'Automatic import diagnostics',
+            ),
+          ),
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Semantics(
+                label: '${_s('Stav', 'Status')}: $statusLabel',
+                child: Text('${_s('Stav', 'Status')}: $statusLabel'),
+              ),
+              const SizedBox(height: 8),
+              Text('${_s('Vybrané URI', 'Selected URI')}: ${diag.treeUri}'),
+              if (diag.authority != null)
+                Text('Authority: ${diag.authority}'),
+              if (diag.treeDocumentId != null)
+                Text('Document ID: ${diag.treeDocumentId}'),
+              if (diag.hasPersistedPermission != null)
+                Text(
+                  '${_s('Persistované oprávnění', 'Persisted permission')}: ${diag.hasPersistedPermission == true ? _s('Ano', 'Yes') : _s('Ne', 'No')}',
+                ),
+              Text('${_s('Počet položek', 'Item count')}: ${diag.itemCount}'),
+              if (diag.matchedFile != null)
+                Text(
+                  '${_s('Nalezená konfigurace', 'Matched config')}: ${diag.matchedFile}',
+                ),
+              if (diag.error != null)
+                Text('${_s('Chyba', 'Error')}: ${diag.error}'),
+              if (diag.items.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(
+                  _s('Položky ve složce:', 'Items in directory:'),
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                for (final item in diag.items)
+                  Text(
+                    '- ${item.displayName ?? '<null>'} (ID: ${item.documentId ?? '<null>'})',
+                  ),
+              ],
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(_s('Zavřít', 'Close')),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _chooseAutoImportFolder() async {
     try {
       final directory = await FilePicker.getDirectoryPath();
@@ -18645,6 +18728,11 @@ class _CalculatorScreenState extends State<CalculatorScreen>
               ),
               announce: false,
             );
+            if (force &&
+                (outcome.status == AutoImportStatus.fileNotFound ||
+                    outcome.status == AutoImportStatus.permissionDenied)) {
+              await _showAutoImportDiagnosticsDialog(directory);
+            }
           }
           return;
         case AutoImportStatus.cancelled:
@@ -18684,6 +18772,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
               ),
               announce: false,
             );
+            if (force) {
+              await _showAutoImportDiagnosticsDialog(directory);
+            }
           }
           return;
         case AutoImportStatus.success:

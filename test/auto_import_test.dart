@@ -468,4 +468,59 @@ void main() {
       expect(outcome.details, 'details');
     });
   });
+
+  group('diagnoseAutoImportDirectory', () {
+    test('returns SAF diagnostics from MethodChannel for content URI', () async {
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      const channel = MethodChannel(
+        'com.example.mluvici_kalkulacka/auto_import',
+      );
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        expect(call.method, 'diagnoseTreeUri');
+        return <String, dynamic>{
+          'treeUri': 'content://com.android.externalstorage.documents/tree/primary%3ADocuments',
+          'authority': 'com.android.externalstorage.documents',
+          'treeDocumentId': 'primary:Documents',
+          'hasPersistedPermission': true,
+          'itemCount': 1,
+          'items': [
+            <String, dynamic>{
+              'displayName': 'mluvici_kalkulacka_config_v3.json',
+              'documentId': 'primary:Documents/mluvici_kalkulacka_config_v3.json',
+            },
+          ],
+          'matchedFile': 'mluvici_kalkulacka_config_v3.json',
+          'status': 'ok',
+          'error': null,
+        };
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+      final diag = await diagnoseAutoImportDirectory(
+        'content://com.android.externalstorage.documents/tree/primary%3ADocuments',
+      );
+      expect(diag.status, 'ok');
+      expect(diag.authority, 'com.android.externalstorage.documents');
+      expect(diag.hasPersistedPermission, isTrue);
+      expect(diag.itemCount, 1);
+      expect(diag.matchedFile, 'mluvici_kalkulacka_config_v3.json');
+      expect(diag.items.single.displayName, 'mluvici_kalkulacka_config_v3.json');
+    });
+
+    test('diagnoses local directory with no matching config file', () async {
+      final directory = await Directory.systemTemp.createTemp(
+        'mluvici-auto-import-diag-',
+      );
+      addTearDown(() => directory.delete(recursive: true));
+      await File(
+        '${directory.path}${Platform.pathSeparator}mluvici_kalkulacka_config_v3.JSON',
+      ).writeAsString('{}');
+
+      final diag = await diagnoseAutoImportDirectory(directory.path);
+      expect(diag.status, 'file_not_found');
+      expect(diag.itemCount, 1);
+      expect(diag.matchedFile, isNull);
+    });
+  });
 }
