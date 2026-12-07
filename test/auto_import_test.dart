@@ -314,6 +314,105 @@ void main() {
       expect(outcome.status, AutoImportStatus.invalidJson);
       expect(outcome.file, isNull);
     });
+
+    test('SAF: finds v3 when only v3 exists', () async {
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final channel = const MethodChannel(
+        'com.example.mluvici_kalkulacka/auto_import',
+      );
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        final fileName = call.arguments?['fileName'] as String?;
+        if (fileName == 'mluvici_kalkulacka_config_v3.json') {
+          return utf8.encode(jsonEncode({'schemaVersion': 3}));
+        }
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      final outcome = await readAutoImportFile('content://tree/abc');
+      expect(outcome.status, AutoImportStatus.success);
+      expect(outcome.file, isNotNull);
+      expect(outcome.file!.contract['schemaVersion'], 3);
+    });
+
+    test('SAF: finds v2 when only v2 exists', () async {
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final channel = const MethodChannel(
+        'com.example.mluvici_kalkulacka/auto_import',
+      );
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        final fileName = call.arguments?['fileName'] as String?;
+        if (fileName == 'mluvici_kalkulacka_config_v2.json') {
+          return utf8.encode(jsonEncode({'schemaVersion': 2}));
+        }
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      final outcome = await readAutoImportFile('content://tree/abc');
+      expect(outcome.status, AutoImportStatus.success);
+      expect(outcome.file, isNotNull);
+      expect(outcome.file!.contract['schemaVersion'], 2);
+    });
+
+    test('SAF: finds v1 when only v1 exists', () async {
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final channel = const MethodChannel(
+        'com.example.mluvici_kalkulacka/auto_import',
+      );
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        final fileName = call.arguments?['fileName'] as String?;
+        if (fileName == 'mluvici_kalkulacka_config_v1.json') {
+          return utf8.encode(jsonEncode({'schemaVersion': 1}));
+        }
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      final outcome = await readAutoImportFile('content://tree/abc');
+      expect(outcome.status, AutoImportStatus.success);
+      expect(outcome.file, isNotNull);
+      expect(outcome.file!.contract['schemaVersion'], 1);
+    });
+
+    test('SAF: finds v2 when v1 and v2 exist but v3 missing', () async {
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final channel = const MethodChannel(
+        'com.example.mluvici_kalkulacka/auto_import',
+      );
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        final fileName = call.arguments?['fileName'] as String?;
+        if (fileName == 'mluvici_kalkulacka_config_v3.json') {
+          return null;
+        }
+        if (fileName == 'mluvici_kalkulacka_config_v2.json') {
+          return utf8.encode(jsonEncode({'schemaVersion': 2}));
+        }
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      final outcome = await readAutoImportFile('content://tree/abc');
+      expect(outcome.status, AutoImportStatus.success);
+      expect(outcome.file, isNotNull);
+      expect(outcome.file!.contract['schemaVersion'], 2);
+    });
+
+    test('SAF: returns fileNotFound when no supported config exists', () async {
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final channel = const MethodChannel(
+        'com.example.mluvici_kalkulacka/auto_import',
+      );
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      final outcome = await readAutoImportFile('content://tree/abc');
+      expect(outcome.status, AutoImportStatus.fileNotFound);
+      expect(outcome.file, isNull);
+      expect(outcome.details, contains('No supported config file found'));
+    });
   });
 
   group('AutoImportOutcome factories', () {

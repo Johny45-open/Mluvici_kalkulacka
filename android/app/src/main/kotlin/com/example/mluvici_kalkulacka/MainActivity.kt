@@ -125,7 +125,7 @@ class MainActivity : FlutterActivity() {
                             }
                         }
                         if (fileUri == null) {
-                            result.error("AUTO_IMPORT_ERROR", "FILE_NOT_FOUND: '$fileName' not in directory", null)
+                            result.success(null)
                             return@setMethodCallHandler
                         }
                         val bytes = contentResolver.openInputStream(fileUri)?.use { it.readBytes() }
