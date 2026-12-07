@@ -74,6 +74,13 @@ class AutoImportFile {
   });
 }
 
+String _resolveLocalDirectoryPath(String directory) {
+  if (directory.startsWith('file://')) {
+    return Uri.parse(directory).toFilePath();
+  }
+  return directory;
+}
+
 Future<Uint8List?> _readConfigBytes(String directory, String fileName) async {
   if (directory.startsWith('content://')) {
     final raw = await _autoImportChannel.invokeMethod<List<dynamic>>(
@@ -83,7 +90,8 @@ Future<Uint8List?> _readConfigBytes(String directory, String fileName) async {
     if (raw == null) return null;
     return Uint8List.fromList(raw.cast<int>());
   } else {
-    final file = File('$directory${Platform.pathSeparator}$fileName');
+    final localDir = _resolveLocalDirectoryPath(directory);
+    final file = File('$localDir${Platform.pathSeparator}$fileName');
     if (!await file.exists()) return null;
     return await file.readAsBytes();
   }
@@ -95,7 +103,7 @@ Future<AutoImportOutcome> findConfigFile(String directory) async {
     if (bytes == null) continue;
     final path = directory.startsWith('content://')
         ? '$directory/$fileName'
-        : File('$directory${Platform.pathSeparator}$fileName').path;
+        : File('${_resolveLocalDirectoryPath(directory)}${Platform.pathSeparator}$fileName').path;
     try {
       final decoded = jsonDecode(utf8.decode(bytes));
       if (decoded is! Map) {
@@ -133,7 +141,8 @@ Future<AutoImportOutcome> readAutoImportFile(String directory) async {
       if (message.startsWith('MISSING_COLUMNS:')) {
         return AutoImportOutcome.failure('Directory listing incomplete: $message');
       }
-      if (message.startsWith('READ_FAILED:')) {
+      if (message.startsWith('READ_FAILED:') ||
+          message.startsWith('PERMISSION_DENIED:')) {
         return AutoImportOutcome.permissionDenied(message);
       }
       if (message.contains('File not found')) {
@@ -252,13 +261,14 @@ Future<AutoImportDiagnostics> diagnoseAutoImportDirectory(String directory) asyn
   }
 
   try {
-    final dir = Directory(directory);
+    final localDir = _resolveLocalDirectoryPath(directory);
+    final dir = Directory(localDir);
     if (!await dir.exists()) {
       return AutoImportDiagnostics(
         treeUri: directory,
         itemCount: 0,
         items: const [],
-        status: 'permission_denied',
+        status: 'directory_not_found',
         error: 'Directory does not exist',
       );
     }

@@ -258,7 +258,7 @@ void main() {
     '^',
     'π',
     'e',
-    'DMS',
+    '1/x',
     "°→'",
     "'→°",
     '°→RAD',
@@ -730,5 +730,25 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+
+    test('scientific func ma prave jedno tlacitko 1/x na spravne pozici', () {
+      expect(expectedScientificFunc.length, 28);
+      expect(
+        expectedScientificFunc.where((b) => b == '1/x').length,
+        1,
+        reason: '1/x musi byt prave jednou',
+      );
+      expect(
+        expectedScientificFunc.indexOf('1/x'),
+        17,
+        reason: '1/x musi nahradit duplicitni DMS na indexu 17',
+      );
+      expect(expectedScientificFunc.contains('DMS'), isFalse);
+      expect(expectedScientificFunc[18], "°→'");
+      expect(expectedScientificFunc[19], "'→°");
+      expect(expectedScientificFunc[20], '°→RAD');
+      expect(expectedScientificFunc[21], 'RAD→°');
+      expect(expectedScientificNum.contains('DMS'), isTrue);
+    });
   });
 }

@@ -82,12 +82,21 @@ class MainActivity : FlutterActivity() {
             try {
                 when (call.method) {
                     "takePersistablePermission" -> {
-                        val uri = Uri.parse(call.argument<String>("treeUri"))
-                        contentResolver.takePersistableUriPermission(
-                            uri,
-                            Intent.FLAG_GRANT_READ_URI_PERMISSION,
-                        )
-                        result.success(true)
+                        val treeUriString = call.argument<String>("treeUri")
+                        if (treeUriString.isNullOrBlank()) {
+                            result.success(false)
+                            return@setMethodCallHandler
+                        }
+                        try {
+                            val uri = Uri.parse(treeUriString)
+                            contentResolver.takePersistableUriPermission(
+                                uri,
+                                Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                            )
+                            result.success(true)
+                        } catch (e: SecurityException) {
+                            result.success(false)
+                        }
                     }
                     "readTreeFile" -> {
                         val treeUri = Uri.parse(call.argument<String>("treeUri"))
@@ -95,13 +104,18 @@ class MainActivity : FlutterActivity() {
                             ?: throw IllegalArgumentException("Missing fileName")
                         val treeId = DocumentsContract.getTreeDocumentId(treeUri)
                         val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, treeId)
-                        val cursor = contentResolver.query(
-                            childrenUri,
-                            arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME),
-                            null,
-                            null,
-                            null,
-                        )
+                        val cursor = try {
+                            contentResolver.query(
+                                childrenUri,
+                                arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME),
+                                null,
+                                null,
+                                null,
+                            )
+                        } catch (e: SecurityException) {
+                            result.error("AUTO_IMPORT_ERROR", "PERMISSION_DENIED: ${e.message ?: "SecurityException"}", null)
+                            return@setMethodCallHandler
+                        }
                         if (cursor == null) {
                             result.error("AUTO_IMPORT_ERROR", "QUERY_FAILED: Unable to list directory contents", null)
                             return@setMethodCallHandler
@@ -128,7 +142,12 @@ class MainActivity : FlutterActivity() {
                             result.success(null)
                             return@setMethodCallHandler
                         }
-                        val bytes = contentResolver.openInputStream(fileUri)?.use { it.readBytes() }
+                        val bytes = try {
+                            contentResolver.openInputStream(fileUri)?.use { it.readBytes() }
+                        } catch (e: SecurityException) {
+                            result.error("AUTO_IMPORT_ERROR", "PERMISSION_DENIED: ${e.message ?: "SecurityException"}", null)
+                            return@setMethodCallHandler
+                        }
                         if (bytes == null) {
                             result.error("AUTO_IMPORT_ERROR", "READ_FAILED: Cannot read file content", null)
                             return@setMethodCallHandler

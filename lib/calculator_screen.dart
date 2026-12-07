@@ -11919,6 +11919,35 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       _togglePeriod();
       return;
     }
+    if (label == '1/x') {
+      if (_hasResult && _lastResult != 'Error') {
+        setState(() {
+          display = '1/(ANS)';
+          _cursorPosition = display.length;
+          _hasResult = false;
+          _pendingNegOpens.clear();
+          _fractionOverride = null;
+        });
+        calculateResult();
+      } else if (display.trim().isEmpty) {
+        unawaited(
+          announceEvent(
+            _s('Displej je prázdný.', 'Display is empty.'),
+            category: SpeechCategory.error,
+            interruptCurrentSpeech: true,
+          ),
+        );
+      } else {
+        _autoClosePendingNegIfNeeded();
+        setState(() {
+          display = '1/($display)';
+          _cursorPosition = display.length;
+          _fractionOverride = null;
+        });
+        calculateResult();
+      }
+      return;
+    }
     // Chybový stav (_lastResult == 'Error') není platný výsledek: guard se
     // záměrně přeskočí, aby rozpracovaný výraz i kurzor zůstaly a uživatel
     // mohl pokračovat v opravě (identický idiom viz uložení do paměti).
@@ -11940,7 +11969,6 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           'ABS',
           'LOG',
           'LN',
-          '1/x',
         ].contains(label)) {
           display = '$label(ANS)';
           _cursorPosition = display.length;
@@ -13001,7 +13029,6 @@ class _CalculatorScreenState extends State<CalculatorScreen>
             'ABS',
             'LOG',
              'LN',
-             '1/x',
              'ⁿ√',
             'π',
             'e',
@@ -13157,6 +13184,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
             '\u03C0',
             'e',
             '1/x',
+            '°→\'',
             '\'→°',
             '°→RAD',
             'RAD→°',
@@ -18594,6 +18622,10 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           'Konfigurační JSON nenalezen (očekáváno: mluvici_kalkulacka_config_v3.json, v2 nebo v1)',
           'Configuration JSON not found (expected: mluvici_kalkulacka_config_v3.json, v2, or v1)',
         ),
+      'directory_not_found' => _s(
+          'Složka neexistuje',
+          'Directory does not exist',
+        ),
       'permission_denied' => _s(
           'Složka není přístupná (chybí oprávnění)',
           'Directory is not accessible (permission denied)',
@@ -18622,10 +18654,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Semantics(
-                label: '${_s('Stav', 'Status')}: $statusLabel',
-                child: Text('${_s('Stav', 'Status')}: $statusLabel'),
-              ),
+              Text('${_s('Stav', 'Status')}: $statusLabel'),
               const SizedBox(height: 8),
               Text('${_s('Vybrané URI', 'Selected URI')}: ${diag.treeUri}'),
               if (diag.authority != null)
@@ -18669,8 +18698,12 @@ class _CalculatorScreenState extends State<CalculatorScreen>
 
   Future<void> _chooseAutoImportFolder() async {
     try {
-      final directory = await FilePicker.getDirectoryPath();
-      if (directory == null || directory.isEmpty) return;
+      final pickedUri = await FilePicker.pickDirectory();
+      if (pickedUri == null) return;
+      final directory = pickedUri.isScheme('file')
+          ? pickedUri.toFilePath()
+          : pickedUri.toString();
+      if (directory.isEmpty) return;
       if (directory.startsWith('content://')) {
         await const MethodChannel(
           'com.example.mluvici_kalkulacka/auto_import',
