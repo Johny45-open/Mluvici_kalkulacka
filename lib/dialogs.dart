@@ -1704,7 +1704,12 @@ class _AdvancedFunctionsDialogState extends State<_AdvancedFunctionsDialog> {
       ),
       content: SizedBox(
         width: double.maxFinite,
-        child: ListView(children: _buildSections(context)),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: _buildSections(context),
+          ),
+        ),
       ),
       actions: [
         TextButton(

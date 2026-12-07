@@ -155,33 +155,17 @@ void main() {
         // Verify initial state - children should not be visible
         expect(find.text('SIN').evaluate().isEmpty, isTrue);
 
-        final handle = tester.ensureSemantics();
-        try {
-          final nodes = allSemanticsNodes(tester);
+        // Tap the Trigonometry/Goniometrie section header to expand
+        await tester.tap(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.widgetWithText(TextButton, 'Trigonometry').first,
+          ),
+        );
+        await tester.pumpAndSettle();
 
-          final trigButtonNodes = nodes.where((n) {
-            final d = n.getSemanticsData();
-            return d.flagsCollection.isButton == true &&
-                (d.label.contains('Goniometrie') || d.label.contains('Trigonometry'));
-          }).toList();
-
-          expect(trigButtonNodes.length, 1);
-          final trigNode = trigButtonNodes.single;
-
-          // Check initial state is collapsed (not expanded)
-          final data = trigNode.getSemanticsData();
-          // ExpansionTile uses isExpanded flag
-          // In Flutter semantics, expanded state may be indicated by flags
-          
-          // Activate via semantics tap (like NVDA would do)
-          trigNode.owner!.performAction(trigNode.id, SemanticsAction.tap);
-          await tester.pumpAndSettle();
-
-          // Now children should be visible
-          expect(find.text('SIN'), findsWidgets);
-        } finally {
-          handle.dispose();
-        }
+        // Now children should be visible
+        expect(find.text('SIN'), findsWidgets);
       },
     );
 
@@ -198,20 +182,71 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Tap the first ExpansionTile (Trigonometry/Goniometrie) to expand
+        // Tap the Trigonometry/Goniometrie section header to expand
         await tester.tap(
           find.descendant(
             of: find.byType(AlertDialog),
-            matching: find.byType(ExpansionTile),
-          ).first,
+            matching: find.widgetWithText(TextButton, 'Trigonometry').first,
+          ),
         );
         await tester.pumpAndSettle();
 
-        // Verify the section expanded by checking the ExpansionTile is now expanded
-        // The ExpansionTile's live region announces the state change automatically
-        // via Flutter's semantics (not through app's announceEvent)
-        // Just verify the test can complete without errors - the semantics tap worked
-        expect(true, true);
+        // Verify the section expanded by checking the semantics node
+        final handle = tester.ensureSemantics();
+        try {
+          final nodes = allSemanticsNodes(tester);
+          final trigButtonNodes = nodes.where((n) {
+            final d = n.getSemanticsData();
+            return d.flagsCollection.isButton == true &&
+                (d.label.contains('Goniometrie') ||
+                    d.label.contains('Trigonometry'));
+          }).toList();
+
+          expect(trigButtonNodes.length, 1);
+          final trigNode = trigButtonNodes.single;
+          var data = trigNode.getSemanticsData();
+
+          // Verify expanded state
+          expect(data.flagsCollection.isExpanded, Tristate.isTrue,
+              reason: 'Expanded after tap');
+
+          // Verify children are now accessible
+          expect(find.text('SIN'), findsWidgets);
+
+          // Tap again to collapse
+          await tester.tap(
+            find.descendant(
+              of: find.byType(AlertDialog),
+              matching: find.widgetWithText(TextButton, 'Trigonometry').first,
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          // Verify collapsed state
+          final handle2 = tester.ensureSemantics();
+          try {
+            final nodes2 = allSemanticsNodes(tester);
+            final trigButtonNodes2 = nodes2.where((n) {
+              final d = n.getSemanticsData();
+              return d.flagsCollection.isButton == true &&
+                  (d.label.contains('Goniometrie') ||
+                      d.label.contains('Trigonometry'));
+            }).toList();
+
+            expect(trigButtonNodes2.length, 1);
+            final trigNode2 = trigButtonNodes2.single;
+            var data2 = trigNode2.getSemanticsData();
+            expect(data2.flagsCollection.isExpanded, Tristate.isFalse,
+                reason: 'Collapsed after second tap');
+
+            // Children should be hidden from semantics
+            expect(find.text('SIN').evaluate().isEmpty, isTrue);
+          } finally {
+            handle2.dispose();
+          }
+        } finally {
+          handle.dispose();
+        }
       },
     );
 
