@@ -1,5 +1,6 @@
 import 'dart:ui' show Tristate;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -159,7 +160,7 @@ void main() {
         await tester.tap(
           find.descendant(
             of: find.byType(AlertDialog),
-            matching: find.widgetWithText(TextButton, 'Trigonometry').first,
+            matching: find.text('Trigonometry').first,
           ),
         );
         await tester.pumpAndSettle();
@@ -170,7 +171,7 @@ void main() {
     );
 
     testWidgets(
-      'State change is properly announced via accessibility',
+      'Semantics expanded state updates on tap and toggles child visibility',
       (tester) async {
         final state = await pumpApp(tester);
         await openAdvancedFunctions(tester, state);
@@ -186,7 +187,7 @@ void main() {
         await tester.tap(
           find.descendant(
             of: find.byType(AlertDialog),
-            matching: find.widgetWithText(TextButton, 'Trigonometry').first,
+            matching: find.text('Trigonometry').first,
           ),
         );
         await tester.pumpAndSettle();
@@ -217,7 +218,7 @@ void main() {
           await tester.tap(
             find.descendant(
               of: find.byType(AlertDialog),
-              matching: find.widgetWithText(TextButton, 'Trigonometry').first,
+              matching: find.text('Trigonometry').first,
             ),
           );
           await tester.pumpAndSettle();
@@ -298,6 +299,99 @@ void main() {
           expect(pametCount, 1, reason: 'Paměť: přesně jeden ovládací prvek');
           expect(zobrazeniCount, 1, reason: 'Zobrazení: přesně jeden ovládací prvek');
           // Statistika a Rychlý přístup mohou chybět v závislosti na režimu
+        } finally {
+          handle.dispose();
+        }
+      },
+    );
+  });
+
+  group('Android Collapsible Section accessibility regression', () {
+    testWidgets(
+      'Android header has single button node, no anonymous button, toggles via SemanticsAction.tap, and exposes children separately',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.android;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+
+        final state = await pumpApp(tester);
+        await openAdvancedFunctions(tester, state);
+
+        final handle = tester.ensureSemantics();
+        try {
+          final nodes = allSemanticsNodes(tester);
+
+          // 1. Žádné anonymní tlačítko v dialogu
+          final anonymousButtons = nodes.where((n) {
+            final d = n.getSemanticsData();
+            return d.flagsCollection.isButton == true && d.label.trim().isEmpty;
+          }).toList();
+          expect(anonymousButtons, isEmpty,
+              reason: 'Nesmí existovat žádné anonymní tlačítko hlavičky');
+
+          // 2. Právě jeden interaktivní uzel pro Goniometrii/Trigonometry
+          SemanticsNode findTrigNode() {
+            final currentNodes = allSemanticsNodes(tester);
+            final trigNodes = currentNodes.where((n) {
+              final d = n.getSemanticsData();
+              return d.flagsCollection.isButton == true &&
+                  (d.label.contains('Goniometrie') ||
+                      d.label.contains('Trigonometry'));
+            }).toList();
+            expect(trigNodes.length, 1,
+                reason: 'Sekce musí mít právě jeden interaktivní uzel');
+            return trigNodes.single;
+          }
+
+          var trigNode = findTrigNode();
+          var data = trigNode.getSemanticsData();
+
+          // 3. Stabilní název a výchozí sbalený stav
+          expect(data.label, isNot(contains('Rozbalit')));
+          expect(data.label, isNot(contains('Sbalit')));
+          expect(data.hint, isEmpty,
+              reason: 'Android varianta nesmí mít redundantní hint');
+          expect(data.flagsCollection.isExpanded, Tristate.isFalse,
+              reason: 'Výchozí stav musí být sbalený');
+          expect(find.text('SIN').evaluate().isEmpty, isTrue,
+              reason: 'Potomci nesmí být ve sbaleném stavu v sémantickém stromu');
+
+          // 4. Aktivace přes SemanticsAction.tap rozbalí sekci
+          tester.binding.pipelineOwner.semanticsOwner!
+              .performAction(trigNode.id, SemanticsAction.tap);
+          await tester.pumpAndSettle();
+
+          trigNode = findTrigNode();
+          data = trigNode.getSemanticsData();
+          expect(data.flagsCollection.isExpanded, Tristate.isTrue,
+              reason: 'Po aktivaci musí být expanded == true');
+
+          // 5. Ovládací prvky uvnitř jsou samostatně přístupné
+          final currentNodesExpanded = allSemanticsNodes(tester);
+          final sinNodes = currentNodesExpanded.where((n) {
+            final d = n.getSemanticsData();
+            return d.label.toLowerCase().contains('sin');
+          }).toList();
+          expect(sinNodes, isNotEmpty,
+              reason: 'Ovládací prvek SIN uvnitř sekce musí být samostatně přístupný');
+
+          // Žádná duplicitní anonymní tlačítka ani po rozbalení
+          final anonymousAfterExpand = currentNodesExpanded.where((n) {
+            final d = n.getSemanticsData();
+            return d.flagsCollection.isButton == true && d.label.trim().isEmpty;
+          }).toList();
+          expect(anonymousAfterExpand, isEmpty);
+
+          // 6. Druhá aktivace přes SemanticsAction.tap sekci sbalí
+          tester.binding.pipelineOwner.semanticsOwner!
+              .performAction(trigNode.id, SemanticsAction.tap);
+          await tester.pumpAndSettle();
+
+          trigNode = findTrigNode();
+          data = trigNode.getSemanticsData();
+          expect(data.flagsCollection.isExpanded, Tristate.isFalse,
+              reason: 'Po druhé aktivaci musí být expanded == false');
+          expect(find.text('SIN').evaluate().isEmpty, isTrue,
+              reason: 'Po sbalení nesmí být potomci v sémantickém stromu');
         } finally {
           handle.dispose();
         }

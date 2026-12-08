@@ -43,6 +43,71 @@ class _CollapsibleSectionState extends State<_CollapsibleSection>
 
   @override
   Widget build(BuildContext context) {
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            button: true,
+            container: true,
+            label: widget.title,
+            expanded: _isExpanded,
+            onTap: _toggleExpanded,
+            child: Focus(
+              canRequestFocus: true,
+              onKeyEvent: (node, event) {
+                if (event is KeyDownEvent &&
+                    (event.logicalKey == LogicalKeyboardKey.enter ||
+                        event.logicalKey == LogicalKeyboardKey.space)) {
+                  _toggleExpanded();
+                  return KeyEventResult.handled;
+                }
+                return KeyEventResult.ignored;
+              },
+              child: InkWell(
+                onTap: _toggleExpanded,
+                excludeFromSemantics: true,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8.0),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: ExcludeSemantics(
+                          child: Text(
+                            widget.title,
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                      ),
+                      ExcludeSemantics(
+                        child: Icon(
+                          _isExpanded ? Icons.expand_less : Icons.expand_more,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 200),
+            switchInCurve: Curves.easeIn,
+            switchOutCurve: Curves.easeIn,
+            child: _isExpanded
+                ? Column(
+                    key: const ValueKey('expanded'),
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: widget.children,
+                  )
+                : const SizedBox.shrink(key: ValueKey('collapsed')),
+          ),
+        ],
+      );
+    }
+
     final hintText = _isExpanded
         ? MaterialLocalizations.of(context).collapsedHint
         : MaterialLocalizations.of(context).expandedHint;
