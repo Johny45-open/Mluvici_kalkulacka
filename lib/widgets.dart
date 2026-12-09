@@ -30,9 +30,10 @@ class _CollapsibleSectionState extends State<_CollapsibleSection>
     super.dispose();
   }
 
-  void _toggleExpanded() {
+  void _setExpanded(bool expanded) {
+    if (_isExpanded == expanded) return;
     setState(() {
-      _isExpanded = !_isExpanded;
+      _isExpanded = expanded;
       if (_isExpanded) {
         _controller.forward();
       } else {
@@ -40,6 +41,10 @@ class _CollapsibleSectionState extends State<_CollapsibleSection>
       }
     });
   }
+
+  void _toggleExpanded() => _setExpanded(!_isExpanded);
+  void _expand() => _setExpanded(true);
+  void _collapse() => _setExpanded(false);
 
   @override
   Widget build(BuildContext context) {
@@ -54,8 +59,11 @@ class _CollapsibleSectionState extends State<_CollapsibleSection>
             label: widget.title,
             expanded: _isExpanded,
             onTap: _toggleExpanded,
+            onExpand: !_isExpanded ? _expand : null,
+            onCollapse: _isExpanded ? _collapse : null,
             child: Focus(
               canRequestFocus: true,
+              includeSemantics: false,
               onKeyEvent: (node, event) {
                 if (event is KeyDownEvent &&
                     (event.logicalKey == LogicalKeyboardKey.enter ||

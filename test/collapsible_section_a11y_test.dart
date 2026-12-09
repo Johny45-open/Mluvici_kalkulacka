@@ -392,6 +392,32 @@ void main() {
               reason: 'Po druhé aktivaci musí být expanded == false');
           expect(find.text('SIN').evaluate().isEmpty, isTrue,
               reason: 'Po sbalení nesmí být potomci v sémantickém stromu');
+
+          // 7. Rozbalení přes SemanticsAction.expand a sbalení přes SemanticsAction.collapse
+          expect(data.hasAction(SemanticsAction.expand), isTrue,
+              reason: 'Sbalená sekce musí podporovat SemanticsAction.expand');
+          expect(data.hasAction(SemanticsAction.collapse), isFalse,
+              reason: 'Sbalená sekce nesmí mít SemanticsAction.collapse');
+
+          tester.binding.pipelineOwner.semanticsOwner!
+              .performAction(trigNode.id, SemanticsAction.expand);
+          await tester.pumpAndSettle();
+
+          trigNode = findTrigNode();
+          data = trigNode.getSemanticsData();
+          expect(data.flagsCollection.isExpanded, Tristate.isTrue);
+          expect(data.hasAction(SemanticsAction.collapse), isTrue,
+              reason: 'Rozbalená sekce musí podporovat SemanticsAction.collapse');
+          expect(data.hasAction(SemanticsAction.expand), isFalse,
+              reason: 'Rozbalená sekce nesmí mít SemanticsAction.expand');
+
+          tester.binding.pipelineOwner.semanticsOwner!
+              .performAction(trigNode.id, SemanticsAction.collapse);
+          await tester.pumpAndSettle();
+
+          trigNode = findTrigNode();
+          data = trigNode.getSemanticsData();
+          expect(data.flagsCollection.isExpanded, Tristate.isFalse);
         } finally {
           handle.dispose();
         }
