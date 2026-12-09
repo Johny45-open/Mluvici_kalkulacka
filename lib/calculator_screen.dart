@@ -4269,19 +4269,29 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   }
 
   /// Publikace oznámení Semantics kanálem (při aktivní čtečce).
-  /// Pokud je otevřen dialog historie, použije nejprve jeho vlastní live
-  /// region na všech platformách a dál už nic nepublikuje.
-  /// Android/iOS: dedikovaný liveRegion (doporučení Flutteru místo
-  /// deprecated announcement eventů) – viz níže proč dvoustupňově.
-  /// Bez aktivního dialogu Windows přednostně SemanticsService.sendAnnouncement
-  /// (jasný per-call event, NVDA ho vysloví i při opakování stejného
-  /// textu), fallback liveRegion.
+  /// Pokud je registrován dialogový publisher (otevřený dialog s
+  /// [_DialogAnnouncementRegion]), použije se PŘEDNOSTNĚ na všech
+  /// platformách – oznámení jde do live regionu uvnitř dialogu –
+  /// a dál už nic nepublikuje (žádné dvojité oznámení).
+  /// Bez dialogového publisheru: Windows přednostně
+  /// SemanticsService.sendAnnouncement (jasný per-call event, NVDA ho
+  /// vysloví i při opakování stejného textu), fallback globální
+  /// liveRegion; Android/iOS globální liveRegion (doporučení Flutteru
+  /// místo deprecated announcement eventů).
   /// Nikdy současně s vlastním TTS stejné události.
   void _publishSemanticsAnnouncement(String formatted) {
     if (formatted.isEmpty || !mounted) return;
     final dialogPublisher = _dialogAnnouncementPublisher;
     _lastPublishedAnnouncement = formatted;
     _publishedAnnouncementCount++;
+    if (dialogPublisher != null) {
+      // Dialog má vlastní live region – použít ho PŘEDNOSTNĚ na VŠECH
+      // platformách (včetně Windows), aby oznámení šlo do správné živé
+      // oblasti uvnitř dialogu. Žádné další publikování.
+      dialogPublisher(formatted);
+      return;
+    }
+    // Žádný dialogový publisher – fallback podle platformy.
     if (defaultTargetPlatform == TargetPlatform.windows) {
       _globalAnnouncementController.clear();
       try {
@@ -4298,29 +4308,17 @@ class _CalculatorScreenState extends State<CalculatorScreen>
             _,
           ) {
             if (!mounted) return;
-            final fallbackPublisher = _dialogAnnouncementPublisher;
-            if (fallbackPublisher != null) {
-              fallbackPublisher(formatted);
-            } else {
-              _globalAnnouncementController.publish(formatted);
-            }
+            _globalAnnouncementController.publish(formatted);
           }),
         );
       } catch (_) {
         if (mounted) {
-          if (dialogPublisher != null) {
-            dialogPublisher(formatted);
-          } else {
-            _globalAnnouncementController.publish(formatted);
-          }
+          _globalAnnouncementController.publish(formatted);
         }
       }
       return;
     }
-    if (dialogPublisher != null) {
-      dialogPublisher(formatted);
-      return;
-    }
+    // Android/iOS bez dialogového publisheru.
     _globalAnnouncementController.publish(formatted);
   }
 

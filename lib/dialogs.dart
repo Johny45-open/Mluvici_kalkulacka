@@ -1718,6 +1718,7 @@ class _AdvancedFunctionsDialogState extends State<_AdvancedFunctionsDialog> {
         ),
       ),
       actions: [
+        _DialogAnnouncementRegion(parent: parent),
         TextButton(
           onPressed: () {
             Navigator.pop(context);

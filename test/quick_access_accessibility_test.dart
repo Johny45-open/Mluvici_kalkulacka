@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:ui' show Tristate;
 
@@ -11,7 +12,21 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  const dialogLiveRegionKey = ValueKey<String>(
+    'dialog_announcement_live_region',
+  );
+  const globalLiveRegionKey = ValueKey<String>(
+    'global_announcement_live_region',
+  );
+
+  final List<String> ttsLog = <String>[];
+  bool? accessibilityMockResult = false;
+  bool hangAccessibilityDetection = false;
+
   setUp(() {
+    ttsLog.clear();
+    accessibilityMockResult = false;
+    hangAccessibilityDetection = false;
     SharedPreferences.setMockInitialValues(<String, Object>{
       'modeQuestionAsked': true,
       'quickSetupCompleted': true,
@@ -25,9 +40,23 @@ void main() {
 
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(const MethodChannel('flutter_tts'), (
+      MethodCall call,
+    ) async {
+      if (call.method == 'speak') {
+        ttsLog.add(call.arguments as String? ?? '');
+      }
+      return 1;
+    });
     messenger.setMockMethodCallHandler(
       const MethodChannel('com.example.mluvici_kalkulacka/accessibility'),
-      (MethodCall call) async => false,
+      (MethodCall call) async {
+        if (hangAccessibilityDetection) {
+          await Completer<bool?>().future;
+          return null;
+        }
+        return accessibilityMockResult;
+      },
     );
     messenger.setMockMethodCallHandler(
       const MethodChannel('dev.fluttercommunity.plus/package_info'),
@@ -43,7 +72,20 @@ void main() {
   Future<dynamic> openQuickAccess(
     WidgetTester tester, {
     required Locale locale,
+    ScreenReaderMode mode = ScreenReaderMode.on,
+    bool? accessibilityResult = false,
+    bool hangDetection = false,
   }) async {
+    accessibilityMockResult = accessibilityResult;
+    hangAccessibilityDetection = hangDetection;
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      'modeQuestionAsked': true,
+      'quickSetupCompleted': true,
+      'quickAccessFunctions': <String>[],
+      'globalSettingsV3': jsonEncode(
+        GlobalSettings.defaults().copyWith(screenReaderMode: mode).toJson(),
+      ),
+    });
     tester.view.physicalSize = const Size(412, 860);
     tester.view.devicePixelRatio = 1.0;
     tester.platformDispatcher.localeTestValue = locale;
@@ -57,7 +99,12 @@ void main() {
     await tester.pump();
     state.switchModeForTest(CalculatorMode.scientific);
     await tester.pump();
-    expect(state.isScreenReaderActiveForTest, isTrue);
+    final bool? expectedActive = switch (mode) {
+      ScreenReaderMode.on => true,
+      ScreenReaderMode.off => false,
+      ScreenReaderMode.auto => hangDetection ? null : accessibilityResult,
+    };
+    expect(state.isScreenReaderActiveForTest, expectedActive);
     state.showAdvancedDialogForTest();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(
@@ -66,6 +113,22 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    // Dialog musí mít vlastní oznamovací region v actions. Transientní
+    // Semantics uzel s klíčem dialogLiveRegionKey vzniká až při prvním
+    // publikování (prázdný controller renderuje jen SizedBox), proto zde
+    // ověřujeme přítomnost samotného regionu; uzel a jeho label ověřuje
+    // expectDialogLiveRegionMessage po konkrétní akci.
+    expect(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget.runtimeType.toString() == '_DialogAnnouncementRegion',
+        ),
+      ),
+      findsOneWidget,
+      reason: 'AlertDialog musí obsahovat _DialogAnnouncementRegion v actions',
+    );
     return state;
   }
 
@@ -75,6 +138,8 @@ void main() {
   Future<void> tapChip(WidgetTester tester, String label) async {
     final finder = chip(label);
     expect(finder, findsOneWidget);
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
     await tester.tap(finder);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
@@ -92,6 +157,47 @@ void main() {
   ) async {
     expect(state.publishedAnnouncementCountForTest as int, previousCount + 1);
     expect(state.lastAnnouncementForTest as String, message);
+  }
+
+  Finder dialogLiveRegion() => find.descendant(
+    of: find.byType(AlertDialog),
+    matching: find.byKey(dialogLiveRegionKey),
+  );
+
+  void expectDialogLiveRegionMessage(WidgetTester tester, String message) {
+    final finder = dialogLiveRegion();
+    expect(finder, findsOneWidget);
+    final data = tester.getSemantics(finder).getSemanticsData();
+    expect(data.flagsCollection.isLiveRegion, isTrue);
+    expect(data.label, message);
+  }
+
+  Future<void> tapMoveButton(
+    WidgetTester tester,
+    String label, {
+    required bool up,
+  }) async {
+    final row = find.byKey(ValueKey<String>('quick_access_$label'));
+    expect(row, findsOneWidget);
+    final button = find.descendant(
+      of: row,
+      matching: find.byIcon(up ? Icons.arrow_upward : Icons.arrow_downward),
+    );
+    expect(button, findsOneWidget);
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    await tester.tap(button);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+
+  void expectAnnouncementContains(
+    dynamic state,
+    int previousCount,
+    String substring,
+  ) {
+    expect(state.publishedAnnouncementCountForTest as int, previousCount + 1);
+    expect(state.lastAnnouncementForTest as String, contains(substring));
   }
 
   testWidgets('Čeština: Sinus, Kosinus a Tangens a právě jedno oznámení', (
@@ -225,6 +331,250 @@ void main() {
       await state.handleButtonPressedForTest('ASIN');
 
       expect(state.displayForTest, 'ASIN(');
+    } finally {
+      semantics.dispose();
+    }
+  });
+
+  testWidgets('Live region exists inside AlertDialog', (tester) async {
+    final semantics = tester.ensureSemantics();
+    try {
+      final state = await openQuickAccess(tester, locale: const Locale('cs'));
+      await tapChip(tester, 'SIN');
+      // Transientní region vytvoří Semantics uzel až při publikování;
+      // po akci musí být uvnitř AlertDialogu, živý a s textem oznámení.
+      expectDialogLiveRegionMessage(
+        tester,
+        'Přidáno do rychlého přístupu: Sinus.',
+      );
+      // Stejná zpráva nesmí zároveň viset v globálním live regionu.
+      final globalFinder = find.byKey(globalLiveRegionKey);
+      if (globalFinder.evaluate().isNotEmpty) {
+        expect(
+          tester.getSemantics(globalFinder).getSemanticsData().label,
+          isNot('Přidáno do rychlého přístupu: Sinus.'),
+        );
+      }
+      expect(state.publishedAnnouncementCountForTest as int, greaterThan(0));
+    } finally {
+      semantics.dispose();
+    }
+  });
+
+  testWidgets('Move up announces new position', (tester) async {
+    final semantics = tester.ensureSemantics();
+    try {
+      final state = await openQuickAccess(tester, locale: const Locale('cs'));
+      for (final label in ['SIN', 'COS', 'TAN']) {
+        await tapChip(tester, label);
+      }
+      expect(await savedFunctions(), ['SIN', 'COS', 'TAN']);
+
+      final before = state.publishedAnnouncementCountForTest as int;
+      await tapMoveButton(tester, 'COS', up: true);
+      expectAnnouncementContains(
+        state,
+        before,
+        'Kosinus přesunuto nahoru na pozici 1 z 3',
+      );
+      expect(await savedFunctions(), ['COS', 'SIN', 'TAN']);
+      expect(ttsLog, isEmpty);
+      expect(
+        tester
+            .getSemantics(find.byKey(const ValueKey('quick_access_COS')))
+            .getSemanticsData()
+            .label,
+        'COS, pozice 1 z 3',
+      );
+    } finally {
+      semantics.dispose();
+    }
+  });
+
+  testWidgets('Move down announces new position', (tester) async {
+    final semantics = tester.ensureSemantics();
+    try {
+      final state = await openQuickAccess(tester, locale: const Locale('cs'));
+      for (final label in ['SIN', 'COS', 'TAN']) {
+        await tapChip(tester, label);
+      }
+      expect(await savedFunctions(), ['SIN', 'COS', 'TAN']);
+
+      final before = state.publishedAnnouncementCountForTest as int;
+      await tapMoveButton(tester, 'SIN', up: false);
+      expectAnnouncementContains(
+        state,
+        before,
+        'Sinus přesunuto dolů na pozici 2 z 3',
+      );
+      expect(await savedFunctions(), ['COS', 'SIN', 'TAN']);
+      expect(ttsLog, isEmpty);
+      expect(
+        tester
+            .getSemantics(find.byKey(const ValueKey('quick_access_SIN')))
+            .getSemanticsData()
+            .label,
+        'SIN, pozice 2 z 3',
+      );
+    } finally {
+      semantics.dispose();
+    }
+  });
+
+  testWidgets('ScreenReaderMode ON uses Semantics channel', (tester) async {
+    final semantics = tester.ensureSemantics();
+    try {
+      final state = await openQuickAccess(
+        tester,
+        locale: const Locale('cs'),
+        mode: ScreenReaderMode.on,
+      );
+      ttsLog.clear();
+      final before = state.publishedAnnouncementCountForTest as int;
+      await tapChip(tester, 'SIN');
+      await expectAnnouncement(
+        state,
+        before,
+        'Přidáno do rychlého přístupu: Sinus.',
+      );
+      expect(ttsLog, isEmpty);
+      expectDialogLiveRegionMessage(
+        tester,
+        'Přidáno do rychlého přístupu: Sinus.',
+      );
+    } finally {
+      semantics.dispose();
+    }
+  });
+
+  testWidgets('ScreenReaderMode OFF uses TTS', (tester) async {
+    final semantics = tester.ensureSemantics();
+    try {
+      final state = await openQuickAccess(
+        tester,
+        locale: const Locale('cs'),
+        mode: ScreenReaderMode.off,
+      );
+      expect(state.isScreenReaderActiveForTest, isFalse);
+      ttsLog.clear();
+      final before = state.publishedAnnouncementCountForTest as int;
+      await tapChip(tester, 'SIN');
+      await tester.pumpAndSettle();
+      expect(ttsLog, ['Přidáno do rychlého přístupu: Sinus.']);
+      expect(state.publishedAnnouncementCountForTest as int, before);
+      expect(await savedFunctions(), contains('SIN'));
+    } finally {
+      semantics.dispose();
+    }
+  });
+
+  testWidgets('ScreenReaderMode AUTO with active reader uses Semantics', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    try {
+      final state = await openQuickAccess(
+        tester,
+        locale: const Locale('cs'),
+        mode: ScreenReaderMode.auto,
+        accessibilityResult: true,
+      );
+      expect(state.isScreenReaderActiveForTest, isTrue);
+      ttsLog.clear();
+      final before = state.publishedAnnouncementCountForTest as int;
+      await tapChip(tester, 'SIN');
+      await expectAnnouncement(
+        state,
+        before,
+        'Přidáno do rychlého přístupu: Sinus.',
+      );
+      expect(ttsLog, isEmpty);
+      expectDialogLiveRegionMessage(
+        tester,
+        'Přidáno do rychlého přístupu: Sinus.',
+      );
+    } finally {
+      semantics.dispose();
+    }
+  });
+
+  testWidgets('ScreenReaderMode AUTO with unknown detection stays silent', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    try {
+      final state = await openQuickAccess(
+        tester,
+        locale: const Locale('cs'),
+        mode: ScreenReaderMode.auto,
+        hangDetection: true,
+      );
+      expect(state.isScreenReaderActiveForTest, isNull);
+      ttsLog.clear();
+      final before = state.publishedAnnouncementCountForTest as int;
+      await tapChip(tester, 'SIN');
+      await tester.pumpAndSettle();
+      // Bezpečné chování proti double-speech: žádné TTS ani Semantics,
+      // ale samotná akce (přidání funkce) proběhne a uloží se.
+      expect(ttsLog, isEmpty);
+      expect(state.publishedAnnouncementCountForTest as int, before);
+      expect(dialogLiveRegion(), findsNothing);
+      expect(await savedFunctions(), contains('SIN'));
+    } finally {
+      semantics.dispose();
+    }
+  });
+
+  testWidgets('Exactly one announcement per action', (tester) async {
+    final semantics = tester.ensureSemantics();
+    try {
+      final state = await openQuickAccess(tester, locale: const Locale('cs'));
+      ttsLog.clear();
+
+      Future<void> step(
+        Future<void> Function() action,
+        String expectedMessage,
+      ) async {
+        final before = state.publishedAnnouncementCountForTest as int;
+        await action();
+        expect(
+          state.publishedAnnouncementCountForTest as int,
+          before + 1,
+          reason: 'Právě jedno oznámení pro: $expectedMessage',
+        );
+        expect(
+          state.lastAnnouncementForTest as String,
+          contains(expectedMessage),
+        );
+      }
+
+      await step(
+        () => tapChip(tester, 'SIN'),
+        'Přidáno do rychlého přístupu: Sinus.',
+      );
+      await step(
+        () => tapChip(tester, 'COS'),
+        'Přidáno do rychlého přístupu: Kosinus.',
+      );
+      await step(
+        () => tapChip(tester, 'TAN'),
+        'Přidáno do rychlého přístupu: Tangens.',
+      );
+      await step(
+        () => tapMoveButton(tester, 'COS', up: true),
+        'Kosinus přesunuto nahoru na pozici 1 z 3',
+      );
+      await step(
+        () => tapMoveButton(tester, 'COS', up: false),
+        'Kosinus přesunuto dolů na pozici 2 z 3',
+      );
+      await step(
+        () => tapChip(tester, 'SIN'),
+        'Odebráno z rychlého přístupu: Sinus.',
+      );
+
+      expect(ttsLog, isEmpty);
+      expect(await savedFunctions(), ['COS', 'TAN']);
     } finally {
       semantics.dispose();
     }

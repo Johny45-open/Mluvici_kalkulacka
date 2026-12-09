@@ -65,10 +65,8 @@ void main() {
     await tester.pump();
     final state = tester.state(find.byType(CalculatorScreen)) as dynamic;
     state.updateGlobalSettingsForTest(
-      (GlobalSettings s) => s.copyWith(
-        screenReaderMode: mode,
-        ttsEnabled: true,
-      ),
+      (GlobalSettings s) =>
+          s.copyWith(screenReaderMode: mode, ttsEnabled: true),
     );
     await tester.pump(const Duration(seconds: 1));
     ttsLog.clear();
@@ -120,9 +118,7 @@ void main() {
           'Nastavení přístupnosti',
         );
         expect(
-          announcements
-              .where((m) => m == 'Nastavení přístupnosti')
-              .length,
+          announcements.where((m) => m == 'Nastavení přístupnosti').length,
           0,
         );
         expect(ttsLog, isEmpty);
@@ -168,43 +164,73 @@ void main() {
     );
 
     testWidgets(
-      'Windows + ON: smazání posledního záznamu historie oznamuje přes SystemChannels.accessibility a vypne Vymazat historii',
+      'Windows + ON: smazání posledního záznamu historie oznamuje přes dialogový live region a vypne Vymazat historii',
       (tester) async {
         debugDefaultTargetPlatformOverride = TargetPlatform.windows;
         addTearDown(() => debugDefaultTargetPlatformOverride = null);
-        final announcements = captureWindowsAnnouncements();
-        final state = await pumpApp(tester, mode: ScreenReaderMode.on);
+        final semantics = tester.ensureSemantics();
+        try {
+          final announcements = captureWindowsAnnouncements();
+          final state = await pumpApp(tester, mode: ScreenReaderMode.on);
 
-        state.addHistoryEntryForTest(
-          CalculationHistoryEntry(expression: '2+3', numericResult: '5'),
-        );
-        state.showHistoryDialogForTest();
-        await tester.pumpAndSettle();
-        announcements.clear();
-        ttsLog.clear();
+          state.addHistoryEntryForTest(
+            CalculationHistoryEntry(expression: '2+3', numericResult: '5'),
+          );
+          state.showHistoryDialogForTest();
+          await tester.pumpAndSettle();
+          announcements.clear();
+          ttsLog.clear();
+          final beforeDelete = state.publishedAnnouncementCountForTest as int;
 
-        await tester.tap(find.byIcon(Icons.delete_outline).first);
-        await tester.pumpAndSettle();
+          await tester.tap(find.byIcon(Icons.delete_outline).first);
+          await tester.pumpAndSettle();
 
-        expect(
-          announcements.any(
-            (m) =>
-                m.toLowerCase().contains('prázdná') ||
-                m.toLowerCase().contains('empty'),
-          ),
-          isTrue,
-        );
-        expect(ttsLog, isEmpty);
+          // Dialog má vlastní live region: na Windows má dialogový
+          // publisher přednost před SemanticsService.sendAnnouncement
+          // (žádné dvojité oznámení přes SystemChannels.accessibility).
+          expect(
+            announcements.any(
+              (m) =>
+                  m.toLowerCase().contains('prázdná') ||
+                  m.toLowerCase().contains('empty'),
+            ),
+            isFalse,
+          );
+          expect(
+            state.publishedAnnouncementCountForTest as int,
+            beforeDelete + 1,
+          );
+          expect(
+            (state.lastAnnouncementForTest as String).toLowerCase(),
+            anyOf(contains('prázdná'), contains('empty')),
+          );
+          final liveRegion = find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.byKey(
+              const ValueKey<String>('history_announcement_live_region'),
+            ),
+          );
+          expect(liveRegion, findsOneWidget);
+          final liveData = tester.getSemantics(liveRegion).getSemanticsData();
+          expect(liveData.flagsCollection.isLiveRegion, isTrue);
+          expect(
+            liveData.label.toLowerCase(),
+            anyOf(contains('prázdná'), contains('empty')),
+          );
+          expect(ttsLog, isEmpty);
 
-        final clearButton = tester.widget<TextButton>(
-          find
-              .descendant(
-                of: find.byType(AlertDialog),
-                matching: find.byType(TextButton),
-              )
-              .first,
-        );
-        expect(clearButton.onPressed, isNull);
+          final clearButton = tester.widget<TextButton>(
+            find
+                .descendant(
+                  of: find.byType(AlertDialog),
+                  matching: find.byType(TextButton),
+                )
+                .first,
+          );
+          expect(clearButton.onPressed, isNull);
+        } finally {
+          semantics.dispose();
+        }
       },
     );
 
