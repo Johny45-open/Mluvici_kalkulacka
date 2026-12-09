@@ -13519,6 +13519,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       context: context,
       routeSettings: RouteSettings(name: _s('Rychlý přístup', 'Quick access')),
       builder: (dialogContext) => AlertDialog(
+        semanticLabel: _s('Rychlý přístup', 'Quick access'),
         insetPadding: _dialogInsetPadding(),
         title: Semantics(
           header: true,

@@ -1246,10 +1246,16 @@ class _AdvancedFunctionsDialogState extends State<_AdvancedFunctionsDialog> {
                             );
                             parent._quickAccessFunctions.insert(newIndex, item);
                           });
+                          final functionName = parent._getButtonName(label);
+                          final movedUp = offset < 0;
                           await announceAndSave(
                             parent._s(
-                              '$label přesunuto na pozici ${newIndex + 1} z ${parent._quickAccessFunctions.length}',
-                              '$label moved to position ${newIndex + 1} of ${parent._quickAccessFunctions.length}',
+                              movedUp
+                                  ? '$functionName přesunuto nahoru na pozici ${newIndex + 1} z ${parent._quickAccessFunctions.length}'
+                                  : '$functionName přesunuto dolů na pozici ${newIndex + 1} z ${parent._quickAccessFunctions.length}',
+                              movedUp
+                                  ? '$functionName moved up to position ${newIndex + 1} of ${parent._quickAccessFunctions.length}'
+                                  : '$functionName moved down to position ${newIndex + 1} of ${parent._quickAccessFunctions.length}',
                             ),
                           );
                         }
