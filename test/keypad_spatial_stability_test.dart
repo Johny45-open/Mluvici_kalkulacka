@@ -131,6 +131,8 @@ void main() {
       'OHM_I',
       'OHM_R',
       'PWR_P',
+      'REACT_XC',
+      'REACT_XL',
       'C',
       ';',
       '7',
