@@ -1794,6 +1794,9 @@ abstract class AppLocalizations {
   /// **'resistance'**
   String get calcNameResistance;
 
+  /// No description provided for @calcNamePower.
+  String get calcNamePower;
+
   /// No description provided for @calcInputVoltage.
   ///
   /// In en, this message translates to:
@@ -1811,6 +1814,15 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'voltage and current'**
   String get calcInputResistance;
+
+  /// No description provided for @calcInputPowerVoltageCurrent.
+  String get calcInputPowerVoltageCurrent;
+
+  /// No description provided for @calcInputPowerCurrentResistance.
+  String get calcInputPowerCurrentResistance;
+
+  /// No description provided for @calcInputPowerVoltageResistance.
+  String get calcInputPowerVoltageResistance;
 
   /// No description provided for @calcIntro.
   ///
@@ -1841,6 +1853,39 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The electrical calculation result is not a valid number.'**
   String get elecInvalidResult;
+
+  /// No description provided for @powerCalculationAnnouncement.
+  String get powerCalculationAnnouncement;
+
+  /// No description provided for @powerSelectionTitle.
+  String get powerSelectionTitle;
+
+  /// No description provided for @powerInstructionVoltageCurrent.
+  String get powerInstructionVoltageCurrent;
+
+  /// No description provided for @powerInstructionCurrentResistance.
+  String get powerInstructionCurrentResistance;
+
+  /// No description provided for @powerInstructionVoltageResistance.
+  String get powerInstructionVoltageResistance;
+
+  /// No description provided for @powerLabelVoltageCurrent.
+  String get powerLabelVoltageCurrent;
+
+  /// No description provided for @powerLabelCurrentResistance.
+  String get powerLabelCurrentResistance;
+
+  /// No description provided for @powerLabelVoltageResistance.
+  String get powerLabelVoltageResistance;
+
+  /// No description provided for @powerFormulaVoltageCurrent.
+  String get powerFormulaVoltageCurrent;
+
+  /// No description provided for @powerFormulaCurrentResistance.
+  String get powerFormulaCurrentResistance;
+
+  /// No description provided for @powerFormulaVoltageResistance.
+  String get powerFormulaVoltageResistance;
 
   /// No description provided for @formatDms.
   ///

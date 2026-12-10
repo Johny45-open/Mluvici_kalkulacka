@@ -117,7 +117,7 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get tutorialElectrician =>
-      'Režim Elektro – Ohmův zákon a výkon.\n\nTlačítka: OHM_V (U) OHM_I (I) OHM_R (R) C ; 7 8 9 / 4 5 6 * 1 2 3 - 0 . DEL + ANS =.\nNejprve zvolte co počítat (OHM_V/I/R, zvýrazní se), pak zadejte dvě hodnoty oddělené ; např. 12;4 a =.\nU = I×R, I = U/R, R = U/I. Výsledek se ohlásí s jednotkou a prefixem (mili/kilo/mega). Chyba dělení nulou se ohlásí.';
+      'Režim Elektro – Ohmův zákon a stejnosměrný výkon.\n\nTlačítka: OHM_V (U) OHM_I (I) OHM_R (R) PWR_P (výkon) C ; 7 8 9 / 4 5 6 * 1 2 3 - 0 . DEL + ANS =.\nNejprve zvolte co počítat (OHM_V/I/R, zvýrazní se), pak zadejte dvě hodnoty oddělené ; např. 12;4 a =.\nU = I×R, I = U/R, R = U/I. Výsledek se ohlásí s jednotkou a prefixem (mili/kilo/mega). Chyba dělení nulou se ohlásí.\nPWR_P – výkon: nejprve zvolte kombinaci známých veličin (napětí a proud P = U×I, proud a odpor P = I²×R, napětí a odpor P = U²/R), pak zadejte dvě hodnoty oddělené středníkem, např. 12;4 → 48 W. Výkon se zobrazuje ve wattech.';
 
   @override
   String get tutorialUnit =>
@@ -1005,6 +1005,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get calcNameResistance => 'odpor';
 
   @override
+  String get calcNamePower => 'výkon';
+
+  @override
   String get calcInputVoltage => 'proud a odpor';
 
   @override
@@ -1012,6 +1015,15 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get calcInputResistance => 'napětí a proud';
+
+  @override
+  String get calcInputPowerVoltageCurrent => 'napětí a proud';
+
+  @override
+  String get calcInputPowerCurrentResistance => 'proud a odpor';
+
+  @override
+  String get calcInputPowerVoltageResistance => 'napětí a odpor';
 
   @override
   String calcIntro(String name, String input) {
@@ -1032,6 +1044,31 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get elecInvalidResult => 'Výsledek elektro výpočtu není platné číslo.';
+
+  String get powerCalculationAnnouncement => 'Výpočet výkonu.';
+
+  String get powerSelectionTitle => 'Výpočet výkonu';
+
+  String get powerInstructionVoltageCurrent =>
+      'Napětí a proud. Zadejte napětí ve voltech a proud v ampérech oddělené středníkem.';
+
+  String get powerInstructionCurrentResistance =>
+      'Proud a odpor. Zadejte proud v ampérech a odpor v ohmech oddělené středníkem.';
+
+  String get powerInstructionVoltageResistance =>
+      'Napětí a odpor. Zadejte napětí ve voltech a odpor v ohmech oddělené středníkem.';
+
+  String get powerLabelVoltageCurrent => 'Napětí a proud (U × I)';
+
+  String get powerLabelCurrentResistance => 'Proud a odpor (I² × R)';
+
+  String get powerLabelVoltageResistance => 'Napětí a odpor (U² / R)';
+
+  String get powerFormulaVoltageCurrent => 'P = U × I';
+
+  String get powerFormulaCurrentResistance => 'P = I² × R';
+
+  String get powerFormulaVoltageResistance => 'P = U² / R';
 
   @override
   String get formatDms => 'Formát nastaven na stupně, minuty a sekundy.';

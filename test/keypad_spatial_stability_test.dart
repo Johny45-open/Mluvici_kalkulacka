@@ -130,6 +130,7 @@ void main() {
       'OHM_V',
       'OHM_I',
       'OHM_R',
+      'PWR_P',
       'C',
       ';',
       '7',

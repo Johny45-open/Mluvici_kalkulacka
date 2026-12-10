@@ -163,7 +163,7 @@ void main() {
         CalculatorMode.basic: 23,
         CalculatorMode.scientific: 27,
         CalculatorMode.statistics: 25,
-        CalculatorMode.electrician: 24,
+        CalculatorMode.electrician: 25,
         CalculatorMode.unitConversion: 15,
         CalculatorMode.time: 22,
         CalculatorMode.currency: 15,

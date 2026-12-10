@@ -157,6 +157,13 @@ class _DialogAnnouncementRegionState extends State<_DialogAnnouncementRegion> {
   }
 }
 
+/// Kombinace známých veličin pro výpočet stejnosměrného výkonu (PWR_P).
+enum _ElectricianPowerCombination {
+  voltageCurrent, // P = U × I (zadáno: napětí;proud)
+  currentResistance, // P = I² × R (zadáno: proud;odpor)
+  voltageResistance, // P = U² / R (zadáno: napětí;odpor)
+}
+
 class _CalculatorScreenState extends State<CalculatorScreen>
     with WidgetsBindingObserver {
   static const int _kKeypadColumns = 4;
@@ -1131,6 +1138,11 @@ class _CalculatorScreenState extends State<CalculatorScreen>
 
   ElectricianCalculation _selectedElectricianCalculation =
       ElectricianCalculation.resistance;
+
+  /// Vybraná kombinace známých veličin pro výpočet výkonu (PWR_P).
+  /// Napětí a proud / proud a odpor / napětí a odpor. Platí dokud uživatel
+  /// kombinaci nezmění; null dokud kombinaci ještě nevybral.
+  _ElectricianPowerCombination? _electricianPowerCombination;
 
   // --- Měnový režim ---
   Map<String, double> _currencyRates = {
@@ -2631,6 +2643,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         return ElectricianCalculation.current;
       case 'OHM_R':
         return ElectricianCalculation.resistance;
+      case 'PWR_P':
+        return ElectricianCalculation.power;
       default:
         return null;
     }
@@ -2644,6 +2658,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         return _l10n.calcNameCurrent;
       case ElectricianCalculation.resistance:
         return _l10n.calcNameResistance;
+      case ElectricianCalculation.power:
+        return _l10n.calcNamePower;
     }
   }
 
@@ -2655,6 +2671,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         return 'OHM_I';
       case ElectricianCalculation.resistance:
         return 'OHM_R';
+      case ElectricianCalculation.power:
+        return 'PWR_P';
     }
   }
 
@@ -2666,6 +2684,17 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         return _l10n.calcInputCurrent;
       case ElectricianCalculation.resistance:
         return _l10n.calcInputResistance;
+      case ElectricianCalculation.power:
+        switch (_electricianPowerCombination) {
+          case _ElectricianPowerCombination.voltageCurrent:
+            return _l10n.calcInputPowerVoltageCurrent;
+          case _ElectricianPowerCombination.currentResistance:
+            return _l10n.calcInputPowerCurrentResistance;
+          case _ElectricianPowerCombination.voltageResistance:
+            return _l10n.calcInputPowerVoltageResistance;
+          case null:
+            return _l10n.calcInputPowerVoltageCurrent;
+        }
     }
   }
 
@@ -2691,6 +2720,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           break;
         case ElectricianCalculation.resistance:
           unit = 'ohm';
+          break;
+        case ElectricianCalculation.power:
+          unit = 'watt';
           break;
       }
       switch (prefix) {
@@ -2732,6 +2764,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         break;
       case ElectricianCalculation.resistance:
         unit = 'ohm';
+        break;
+      case ElectricianCalculation.power:
+        unit = 'watt';
         break;
     }
 
@@ -2776,6 +2811,11 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     setState(() {
       _selectedElectricianCalculation = calculation;
     });
+    if (calculation == ElectricianCalculation.power) {
+      say(_l10n.powerCalculationAnnouncement);
+      unawaited(_showPowerCombinationDialog());
+      return;
+    }
     final calculationName = _getElectricianCalculationName(calculation);
     final inputDescription = _getElectricianInputDescription(calculation);
     speak(_l10n.calcIntro(calculationName, inputDescription));
@@ -2816,6 +2856,31 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           );
         }
         return first / second;
+      case ElectricianCalculation.power:
+        final combo = _electricianPowerCombination;
+        if (combo == null) {
+          throw const _ElectricianInputException(
+            'Pro výpočet výkonu nejprve vyberte kombinaci známých veličin.',
+          );
+        }
+        if (combo == _ElectricianPowerCombination.voltageResistance &&
+            second == 0) {
+          throw const _ElectricianInputException(
+            'Odpor nesmí být nula při výpočtu výkonu z napětí a odporu.',
+          );
+        }
+        try {
+          switch (combo) {
+            case _ElectricianPowerCombination.voltageCurrent:
+              return powerUI(first, second);
+            case _ElectricianPowerCombination.currentResistance:
+              return powerIR(first, second);
+            case _ElectricianPowerCombination.voltageResistance:
+              return powerUR(first, second);
+          }
+        } on ElectricianInputException catch (e) {
+          throw _ElectricianInputException(e.message);
+        }
     }
   }
 
@@ -2836,6 +2901,90 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       return '${baseLabel}, ${_s('vybráno', 'selected')}';
     }
     return baseLabel;
+  }
+
+  /// Dialog s výběrem kombinace známých veličin pro výpočet výkonu (PWR_P).
+  /// RadioListTile zajistí, že výběr je slyšitelný a ovladatelný i bez
+  /// barevného zvýraznění (klávesnice, TalkBack, NVDA). Po volbě se dialog
+  /// zavře a vrátí se primární fokus kalkulačce.
+  Future<void> _showPowerCombinationDialog() async {
+    await showAppDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(_l10n.powerSelectionTitle),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(_l10n.powerSelectionTitle),
+            const SizedBox(height: 16),
+            for (final combo in _ElectricianPowerCombination.values)
+              RadioListTile<_ElectricianPowerCombination>(
+                title: Text(_powerComboLabel(combo)),
+                subtitle: Text(_powerComboFormula(combo)),
+                value: combo,
+                groupValue: _electricianPowerCombination,
+                controlAffinity: ListTileControlAffinity.leading,
+                onChanged: (v) {
+                  if (v == null) return;
+                  final previous = _electricianPowerCombination;
+                  setState(() {
+                    _electricianPowerCombination = v;
+                    // Již zadané hodnoty se při změně kombinace tiše
+                    // nepřepočítávají na jiné veličiny.
+                    if (previous != null && previous != v &&
+                        display.isNotEmpty) {
+                      display = '';
+                      _cursorPosition = 0;
+                    }
+                  });
+                  Navigator.of(dialogContext).pop();
+                  say(_powerInstruction(v));
+                },
+              ),
+          ],
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(_s('Zavřít', 'Close')),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _powerComboLabel(_ElectricianPowerCombination combo) {
+    switch (combo) {
+      case _ElectricianPowerCombination.voltageCurrent:
+        return _l10n.powerLabelVoltageCurrent;
+      case _ElectricianPowerCombination.currentResistance:
+        return _l10n.powerLabelCurrentResistance;
+      case _ElectricianPowerCombination.voltageResistance:
+        return _l10n.powerLabelVoltageResistance;
+    }
+  }
+
+  String _powerComboFormula(_ElectricianPowerCombination combo) {
+    switch (combo) {
+      case _ElectricianPowerCombination.voltageCurrent:
+        return _l10n.powerFormulaVoltageCurrent;
+      case _ElectricianPowerCombination.currentResistance:
+        return _l10n.powerFormulaCurrentResistance;
+      case _ElectricianPowerCombination.voltageResistance:
+        return _l10n.powerFormulaVoltageResistance;
+    }
+  }
+
+  String _powerInstruction(_ElectricianPowerCombination combo) {
+    switch (combo) {
+      case _ElectricianPowerCombination.voltageCurrent:
+        return _l10n.powerInstructionVoltageCurrent;
+      case _ElectricianPowerCombination.currentResistance:
+        return _l10n.powerInstructionCurrentResistance;
+      case _ElectricianPowerCombination.voltageResistance:
+        return _l10n.powerInstructionVoltageResistance;
+    }
   }
 
   String? _getTimeButtonSemanticLabel(String label) {
@@ -6026,6 +6175,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           case ElectricianCalculation.resistance:
             unit = '\u03A9';
             break; // Omega symbol
+          case ElectricianCalculation.power:
+            unit = 'W';
+            break;
         }
         resStr = '$formattedValue $prefix$unit';
 
@@ -13259,6 +13411,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           'OHM_V',
           'OHM_I',
           'OHM_R',
+          'PWR_P',
           'C',
           ';',
           '7',

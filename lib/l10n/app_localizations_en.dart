@@ -117,7 +117,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutorialElectrician =>
-      'Electrical mode – Ohm\'s law & power.\n\nButtons: OHM_V (U) OHM_I (I) OHM_R (R) C ; 7 8 9 / 4 5 6 * 1 2 3 - 0 . DEL + ANS =.\nFirst choose what to calculate (OHM_V/I/R, highlighted), then enter two values separated by ; e.g. 12;4 and =.\nU = I×R, I = U/R, R = U/I. Result is announced with unit and prefix (milli/kilo/mega). Division by zero is announced.';
+      'Electrical mode – Ohm\'s law and DC power.\n\nButtons: OHM_V (U) OHM_I (I) OHM_R (R) PWR_P (power) C ; 7 8 9 / 4 5 6 * 1 2 3 - 0 . DEL + ANS =.\nFirst choose what to calculate (OHM_V/I/R, highlighted), then enter two values separated by ; e.g. 12;4 and =.\nU = I×R, I = U/R, R = U/I. Result is announced with unit and prefix (milli/kilo/mega). Division by zero is announced.\nPWR_P – power: first choose the known quantities (voltage & current P = U×I, current & resistance P = I²×R, voltage & resistance P = U²/R), then enter two values separated by ; e.g. 12;4 → 48 W. Power is shown in watts.';
 
   @override
   String get tutorialUnit =>
@@ -1011,6 +1011,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calcNameResistance => 'resistance';
 
   @override
+  String get calcNamePower => 'power';
+
+  @override
   String get calcInputVoltage => 'current and resistance';
 
   @override
@@ -1018,6 +1021,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get calcInputResistance => 'voltage and current';
+
+  @override
+  String get calcInputPowerVoltageCurrent => 'voltage and current';
+
+  @override
+  String get calcInputPowerCurrentResistance => 'current and resistance';
+
+  @override
+  String get calcInputPowerVoltageResistance => 'voltage and resistance';
 
   @override
   String calcIntro(String name, String input) {
@@ -1039,6 +1051,42 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get elecInvalidResult =>
       'The electrical calculation result is not a valid number.';
+
+  @override
+  String get powerCalculationAnnouncement => 'Power calculation.';
+
+  @override
+  String get powerSelectionTitle => 'Select power calculation';
+
+  @override
+  String get powerInstructionVoltageCurrent =>
+      'Voltage and current. Enter voltage in volts and current in amperes separated by semicolons.';
+
+  @override
+  String get powerInstructionCurrentResistance =>
+      'Current and resistance. Enter current in amperes and resistance in ohms separated by semicolons.';
+
+  @override
+  String get powerInstructionVoltageResistance =>
+      'Voltage and resistance. Enter voltage in volts and resistance in ohms separated by semicolons.';
+
+  @override
+  String get powerLabelVoltageCurrent => 'Voltage and current (U × I)';
+
+  @override
+  String get powerLabelCurrentResistance => 'Current and resistance (I² × R)';
+
+  @override
+  String get powerLabelVoltageResistance => 'Voltage and resistance (U² / R)';
+
+  @override
+  String get powerFormulaVoltageCurrent => 'P = U × I';
+
+  @override
+  String get powerFormulaCurrentResistance => 'P = I² × R';
+
+  @override
+  String get powerFormulaVoltageResistance => 'P = U² / R';
 
   @override
   String get formatDms => 'Format set to degrees, minutes and seconds.';
