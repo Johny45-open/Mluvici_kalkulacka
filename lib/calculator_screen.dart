@@ -2948,6 +2948,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   Future<void> _showPowerCombinationDialog() async {
     await showAppDialog<void>(
       context: context,
+      routeSettings: RouteSettings(name: _l10n.powerSelectionTitle),
       builder: (dialogContext) => AlertDialog(
         title: Text(_l10n.powerSelectionTitle),
         content: Column(
