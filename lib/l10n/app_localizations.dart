@@ -62,8 +62,7 @@ import 'app_localizations_en.dart';
 /// be consistent with the languages listed in the AppLocalizations.supportedLocales
 /// property.
 abstract class AppLocalizations {
-  AppLocalizations(String locale)
-    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  AppLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -71,31 +70,26 @@ abstract class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations);
   }
 
-  static const LocalizationsDelegate<AppLocalizations> delegate =
-      _AppLocalizationsDelegate();
+  static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
 
   /// A list of this localizations delegate along with the default localizations
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
-      <LocalizationsDelegate<dynamic>>[
-        delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-      ];
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
+    delegate,
+    ...GlobalMaterialLocalizations.delegates,
+  ];
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
     Locale('cs'),
-    Locale('en'),
+    Locale('en')
   ];
 
   /// No description provided for @appTitle.
@@ -272,12 +266,6 @@ abstract class AppLocalizations {
   /// **'Screen reader mode\n\nFind it in Accessibility settings. This setting controls where the app sends its spoken announcements; it does not turn the system screen reader on or off.\n\nOptions:\n- Automatic (default): follows the detected system screen-reader state. When a screen reader is active, announcements go to it; otherwise the calculator voice is used if enabled.\n- On: sends calculator announcements to the screen reader instead of using the calculator\'s own voice for those announcements.\n- Off: speaks calculator announcements with its own voice, if enabled. The system screen reader may still read controls independently.\n\nWhat works: button names and functions can be browsed with a screen reader; the app announces entered values, results, and important changes or errors. A physical keyboard and Tab can also be used on computers.\n\nLimitations and tips: Automatic detection can vary by operating system and device. If announcements are silent or use the wrong output, select On or Off manually and check that the system screen reader or calculator voice is enabled. Gestures, speech rate, and reading detail are controlled by the screen reader itself. Moving the cursor within an expression may vary by screen reader and device.'**
   String get tutorialScreenReader;
 
-  /// No description provided for @tutorialAccessibilityProfiles.
-  ///
-  /// In en, this message translates to:
-  /// **'What is an accessibility profile?\n\nA profile is a saved set of calculator appearance and behavior adjustments. For example, you could use one profile for larger text and easier-to-read results, and another for spoken announcements of expressions. Profiles belong to the app: they do not change your device settings or turn on its screen reader.\n\nBuilt-in profiles:\n- Standard: the usual default settings.\n- Blind: enables spoken announcements of the entered expression.\n- Low vision: enlarges text, results, and display elements, and uses wider dialogs.\n\nTo use a profile:\n1. Open Accessibility Settings from the top bar.\n2. Under Accessibility profile, choose one from the list.\n3. Press Activate to use it. The active profile is marked separately.\n\nSelecting a profile in the list is for managing it; it does not switch profiles by itself. Press Edit to change its settings and save your changes. When editing the active profile, changes appear as a live preview; Cancel restores the previous settings.\n\nCreate a profile with New profile: enter a name and choose which profile to copy settings from. The new profile becomes active when created. Custom profiles can be renamed and deleted; built-in profiles cannot. Restore default returns the selected profile to its original settings.\n\nEach profile remembers its own accessibility settings. Global settings, such as calculator voice, screen reader mode, and app theme, are shared and are not changed when you switch profiles.'**
-  String get tutorialAccessibilityProfiles;
-
   /// No description provided for @tutorialBasic.
   ///
   /// In en, this message translates to:
@@ -299,7 +287,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutorialElectrician.
   ///
   /// In en, this message translates to:
-  /// **'Electrical mode – Ohm\'s law & power.\n\nButtons: OHM_V (U) OHM_I (I) OHM_R (R) C ; 7 8 9 / 4 5 6 * 1 2 3 - 0 . DEL + ANS =.\nFirst choose what to calculate (OHM_V/I/R, highlighted), then enter two values separated by ; e.g. 12;4 and =.\nU = I×R, I = U/R, R = U/I. Result is announced with unit and prefix (milli/kilo/mega). Division by zero is announced.'**
+  /// **'Electrical mode – Ohm\'s law and DC power.\n\nButtons: OHM_V (U) OHM_I (I) OHM_R (R) PWR_P (power) C ; 7 8 9 / 4 5 6 * 1 2 3 - 0 . DEL + ANS =.\nFirst choose what to calculate (OHM_V/I/R, highlighted), then enter two values separated by ; e.g. 12;4 and =.\nU = I×R, I = U/R, R = U/I. Result is announced with unit and prefix (milli/kilo/mega). Division by zero is announced.\nPWR_P – power: first choose the known quantities (voltage & current P = U×I, current & resistance P = I²×R, voltage & resistance P = U²/R), then enter two values separated by ; e.g. 12;4 → 48 W. Power is shown in watts.'**
   String get tutorialElectrician;
 
   /// No description provided for @tutorialUnit.
@@ -325,6 +313,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Managing statistics sets and reading order.\n\nSETS dialog:\n- Search by name, sort by Last used / Name / Count, filter All / No folder / specific folder, toggle Show archived.\n- Each set card has color (8) and icon (8), pinned/archived badge, value count and folder name.\n- ⋮ menu: Select, Rename, Edit fields (+units), Color & icon, Move to folder, Copy to folder, Duplicate, Pin/Unpin (pinned stay on top), Archive/Restore, Delete (with confirmation).\n- Buttons: Create new set and More (Quick create, Guided wizard, Voice creation) and Folders (New folder / Manage folders – rename/delete, folder color+icon; sets stay in No folder after deletion).\n- Creating a set: name, field count, field names and optional units (categories Length…Power). Units appear in the summary and are spoken.\n\nSTATS – Statistics summary:\n- Header with active set name and field switcher (tap cycles, announced via voice and screen reader).\n- Checkbox Read values in memory – off hides the All values in memory section and skips it in speech.\n- Sections All values in memory (sorted, with unit) and Computed statistics (table N + items in custom order).\n- Reading order button (reorder icon) opens the dedicated dialog. Previously in Accessibility settings, now directly in the summary.\n\nReading order dialog:\n- Top: Quick presets (Default / Values first / Stats first) – 1 Tab for whole group, arrows and Enter select preset and set all without arrows.\n- Middle: Reading order list – 3 items (Header / Values / Computed), 1 Tab for whole list, arrows change selection, Alt+Arrow Up/Down moves, Home/End to edges, Up/Down buttons work with mouse and as screen reader actions (Move up/down). Buttons Restore default and Play preview.\n- Bottom: List inside Computed statistics – 13 items MEAN, SUM, VAR, SD, MED, MIN, MAX, MODE, CV, WMEAN, WVAR, WSD, WCV, same 1 Tab + arrows + Alt+Arrow, synced with table.\n- Changes are saved automatically and announced via voice and screen reader (including position X of Y).\n\nAccessibility: All important announcements (save, delete, order change) go via calculator voice and screen reader (liveRegion/announce) according to Screen reader mode.'**
   String get tutorialStatsManagement;
+
+  /// No description provided for @tutorialAccessibilityProfiles.
+  ///
+  /// In en, this message translates to:
+  /// **'What is an accessibility profile?\n\nA profile is a saved set of calculator appearance and behavior adjustments. For example, you could use one profile for larger text and easier-to-read results, and another for spoken announcements of expressions. Profiles belong to the app: they do not change your device settings or turn on its screen reader.\n\nBuilt-in profiles:\n- Standard: the usual default settings.\n- Blind: enables spoken announcements of the entered expression.\n- Low vision: enlarges text, results, and display elements, and uses wider dialogs.\n\nTo use a profile:\n1. Open Accessibility Settings from the top bar.\n2. Under Accessibility profile, choose one from the list.\n3. Press Activate to use it. The active profile is marked separately.\n\nSelecting a profile in the list is for managing it; it does not switch profiles by itself. Press Edit to change its settings and save your changes. When editing the active profile, changes appear as a live preview; Cancel restores the previous settings.\n\nCreate a profile with New profile: enter a name and choose which profile to copy settings from. The new profile becomes active when created. Custom profiles can be renamed and deleted; built-in profiles cannot. Restore default returns the selected profile to its original settings.\n\nEach profile remembers its own accessibility settings. Global settings, such as calculator voice, screen reader mode, and app theme, are shared and are not changed when you switch profiles.'**
+  String get tutorialAccessibilityProfiles;
 
   /// No description provided for @accessibilitySettings.
   ///
@@ -445,10 +439,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Global setting for the additional fraction sentence in results.'**
   String get fractionAnnouncementDescription;
-
-  String get automaticIntermediateStepsTitle;
-  String get automaticIntermediateStepsDescription;
-  String automaticIntermediateSteps(Object state);
 
   /// No description provided for @displayType.
   ///
@@ -1795,7 +1785,22 @@ abstract class AppLocalizations {
   String get calcNameResistance;
 
   /// No description provided for @calcNamePower.
+  ///
+  /// In en, this message translates to:
+  /// **'power'**
   String get calcNamePower;
+
+  /// No description provided for @calcNameReactanceCapacitive.
+  ///
+  /// In en, this message translates to:
+  /// **'capacitive reactance'**
+  String get calcNameReactanceCapacitive;
+
+  /// No description provided for @calcNameReactanceInductive.
+  ///
+  /// In en, this message translates to:
+  /// **'inductive reactance'**
+  String get calcNameReactanceInductive;
 
   /// No description provided for @calcInputVoltage.
   ///
@@ -1816,13 +1821,52 @@ abstract class AppLocalizations {
   String get calcInputResistance;
 
   /// No description provided for @calcInputPowerVoltageCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'voltage and current'**
   String get calcInputPowerVoltageCurrent;
 
   /// No description provided for @calcInputPowerCurrentResistance.
+  ///
+  /// In en, this message translates to:
+  /// **'current and resistance'**
   String get calcInputPowerCurrentResistance;
 
   /// No description provided for @calcInputPowerVoltageResistance.
+  ///
+  /// In en, this message translates to:
+  /// **'voltage and resistance'**
   String get calcInputPowerVoltageResistance;
+
+  /// No description provided for @calcInputReactanceCapacitive.
+  ///
+  /// In en, this message translates to:
+  /// **'frequency in hertz and capacitance in microfarads'**
+  String get calcInputReactanceCapacitive;
+
+  /// No description provided for @calcInputReactanceInductive.
+  ///
+  /// In en, this message translates to:
+  /// **'frequency in hertz and inductance in millihenries'**
+  String get calcInputReactanceInductive;
+
+  /// No description provided for @automaticIntermediateSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic intermediate steps: {status}'**
+  String automaticIntermediateSteps(String status);
+
+  /// No description provided for @automaticIntermediateStepsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic intermediate steps'**
+  String get automaticIntermediateStepsTitle;
+
+  /// No description provided for @automaticIntermediateStepsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Show intermediate steps automatically'**
+  String get automaticIntermediateStepsDescription;
 
   /// No description provided for @calcIntro.
   ///
@@ -1855,36 +1899,69 @@ abstract class AppLocalizations {
   String get elecInvalidResult;
 
   /// No description provided for @powerCalculationAnnouncement.
+  ///
+  /// In en, this message translates to:
+  /// **'Power calculation.'**
   String get powerCalculationAnnouncement;
 
   /// No description provided for @powerSelectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Select power calculation'**
   String get powerSelectionTitle;
 
   /// No description provided for @powerInstructionVoltageCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Voltage and current. Enter voltage in volts and current in amperes separated by semicolons.'**
   String get powerInstructionVoltageCurrent;
 
   /// No description provided for @powerInstructionCurrentResistance.
+  ///
+  /// In en, this message translates to:
+  /// **'Current and resistance. Enter current in amperes and resistance in ohms separated by semicolons.'**
   String get powerInstructionCurrentResistance;
 
   /// No description provided for @powerInstructionVoltageResistance.
+  ///
+  /// In en, this message translates to:
+  /// **'Voltage and resistance. Enter voltage in volts and resistance in ohms separated by semicolons.'**
   String get powerInstructionVoltageResistance;
 
   /// No description provided for @powerLabelVoltageCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Voltage and current (U × I)'**
   String get powerLabelVoltageCurrent;
 
   /// No description provided for @powerLabelCurrentResistance.
+  ///
+  /// In en, this message translates to:
+  /// **'Current and resistance (I² × R)'**
   String get powerLabelCurrentResistance;
 
   /// No description provided for @powerLabelVoltageResistance.
+  ///
+  /// In en, this message translates to:
+  /// **'Voltage and resistance (U² / R)'**
   String get powerLabelVoltageResistance;
 
   /// No description provided for @powerFormulaVoltageCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'P = U × I'**
   String get powerFormulaVoltageCurrent;
 
   /// No description provided for @powerFormulaCurrentResistance.
+  ///
+  /// In en, this message translates to:
+  /// **'P = I² × R'**
   String get powerFormulaCurrentResistance;
 
   /// No description provided for @powerFormulaVoltageResistance.
+  ///
+  /// In en, this message translates to:
+  /// **'P = U² / R'**
   String get powerFormulaVoltageResistance;
 
   /// No description provided for @formatDms.
@@ -2371,14 +2448,7 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'Converted {value} {from} to {to}. Result is {result} {toUnit}. Rate {rate}'**
-  String currencyConverted(
-    String value,
-    String from,
-    String to,
-    String result,
-    String toUnit,
-    String rate,
-  );
+  String currencyConverted(String value, String from, String to, String result, String toUnit, String rate);
 
   /// No description provided for @currencyInvalidRate.
   ///
@@ -2891,8 +2961,7 @@ abstract class AppLocalizations {
   String get decimalComma;
 }
 
-class _AppLocalizationsDelegate
-    extends LocalizationsDelegate<AppLocalizations> {
+class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
   const _AppLocalizationsDelegate();
 
   @override
@@ -2901,26 +2970,25 @@ class _AppLocalizationsDelegate
   }
 
   @override
-  bool isSupported(Locale locale) =>
-      <String>['cs', 'en'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>['cs', 'en'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
 }
 
 AppLocalizations lookupAppLocalizations(Locale locale) {
+
+
   // Lookup logic when only language code is specified.
   switch (locale.languageCode) {
-    case 'cs':
-      return AppLocalizationsCs();
-    case 'en':
-      return AppLocalizationsEn();
+    case 'cs': return AppLocalizationsCs();
+    case 'en': return AppLocalizationsEn();
   }
 
   throw FlutterError(
     'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
     'an issue with the localizations generation tool. Please file an issue '
     'on GitHub with a reproducible sample app and the gen-l10n configuration '
-    'that was used.',
+    'that was used.'
   );
 }

@@ -605,12 +605,26 @@
   "calcNameCurrent": "proud",
   "calcNameResistance": "odpor",
   "calcNamePower": "výkon",
+  "calcNameReactanceCapacitive": "kapacitní reaktance",
+  "calcNameReactanceInductive": "induktivní reaktance",
   "calcInputVoltage": "proud a odpor",
   "calcInputCurrent": "napětí a odpor",
   "calcInputResistance": "napětí a proud",
   "calcInputPowerVoltageCurrent": "napětí a proud",
   "calcInputPowerCurrentResistance": "proud a odpor",
   "calcInputPowerVoltageResistance": "napětí a odpor",
+  "calcInputReactanceCapacitive": "frekvenci v hertzech a kapacitu v mikrofaradech",
+  "calcInputReactanceInductive": "frekvenci v hertzech a indukčnost v milihenry",
+  "automaticIntermediateSteps": "Automatické mezivýsledky: {status}",
+  "@automaticIntermediateSteps": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "automaticIntermediateStepsTitle": "Automatické mezivýsledky",
+  "automaticIntermediateStepsDescription": "Zobrazovat mezivýsledky automaticky",
   "calcIntro": "Výpočet {name}. Zadejte {input} oddělené středníkem.",
   "@calcIntro": {
     "placeholders": {

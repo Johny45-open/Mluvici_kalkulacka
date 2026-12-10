@@ -533,12 +533,26 @@
   "calcNameCurrent": "current",
   "calcNameResistance": "resistance",
   "calcNamePower": "power",
+  "calcNameReactanceCapacitive": "capacitive reactance",
+  "calcNameReactanceInductive": "inductive reactance",
   "calcInputVoltage": "current and resistance",
   "calcInputCurrent": "voltage and resistance",
   "calcInputResistance": "voltage and current",
   "calcInputPowerVoltageCurrent": "voltage and current",
   "calcInputPowerCurrentResistance": "current and resistance",
   "calcInputPowerVoltageResistance": "voltage and resistance",
+  "calcInputReactanceCapacitive": "frequency in hertz and capacitance in microfarads",
+  "calcInputReactanceInductive": "frequency in hertz and inductance in millihenries",
+  "automaticIntermediateSteps": "Automatic intermediate steps: {status}",
+  "@automaticIntermediateSteps": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "automaticIntermediateStepsTitle": "Automatic intermediate steps",
+  "automaticIntermediateStepsDescription": "Show intermediate steps automatically",
   "calcIntro": "Calculate {name}. Enter {input} separated by semicolons.",
   "@calcIntro": {
     "placeholders": {

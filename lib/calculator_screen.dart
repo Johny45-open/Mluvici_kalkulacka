@@ -1914,6 +1914,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     'OHM_I': ['Proud', 'Current'],
     'OHM_R': ['Odpor', 'Resistance'],
     'PWR_P': ['Výkon', 'Power'],
+    'REACT_XC': ['Kapacitní reaktance', 'Capacitive reactance'],
+    'REACT_XL': ['Induktivní reaktance', 'Inductive reactance'],
     'PAR': ['Paralelně', 'In parallel'],
     'SER': ['Sériově', 'In series'],
     'Hz': ['Hertz', 'Hertz'],
@@ -2645,6 +2647,10 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         return ElectricianCalculation.resistance;
       case 'PWR_P':
         return ElectricianCalculation.power;
+      case 'REACT_XC':
+        return ElectricianCalculation.reactanceCapacitive;
+      case 'REACT_XL':
+        return ElectricianCalculation.reactanceInductive;
       default:
         return null;
     }
@@ -2660,6 +2666,10 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         return _l10n.calcNameResistance;
       case ElectricianCalculation.power:
         return _l10n.calcNamePower;
+      case ElectricianCalculation.reactanceCapacitive:
+        return _l10n.calcNameReactanceCapacitive;
+      case ElectricianCalculation.reactanceInductive:
+        return _l10n.calcNameReactanceInductive;
     }
   }
 
@@ -2673,6 +2683,10 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         return 'OHM_R';
       case ElectricianCalculation.power:
         return 'PWR_P';
+      case ElectricianCalculation.reactanceCapacitive:
+        return 'REACT_XC';
+      case ElectricianCalculation.reactanceInductive:
+        return 'REACT_XL';
     }
   }
 
@@ -2695,6 +2709,10 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           case null:
             return _l10n.calcInputPowerVoltageCurrent;
         }
+      case ElectricianCalculation.reactanceCapacitive:
+        return _l10n.calcInputReactanceCapacitive;
+      case ElectricianCalculation.reactanceInductive:
+        return _l10n.calcInputReactanceInductive;
     }
   }
 
@@ -2723,6 +2741,10 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           break;
         case ElectricianCalculation.power:
           unit = 'watt';
+          break;
+        case ElectricianCalculation.reactanceCapacitive:
+        case ElectricianCalculation.reactanceInductive:
+          unit = 'ohm';
           break;
       }
       switch (prefix) {
@@ -2767,6 +2789,10 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         break;
       case ElectricianCalculation.power:
         unit = 'watt';
+        break;
+      case ElectricianCalculation.reactanceCapacitive:
+      case ElectricianCalculation.reactanceInductive:
+        unit = 'ohm';
         break;
     }
 
@@ -2818,7 +2844,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     }
     final calculationName = _getElectricianCalculationName(calculation);
     final inputDescription = _getElectricianInputDescription(calculation);
-    speak(_l10n.calcIntro(calculationName, inputDescription));
+    say(_l10n.calcIntro(calculationName, inputDescription));
   }
 
   List<double> _parseElectricianInputValues(String input) {
@@ -2878,6 +2904,18 @@ class _CalculatorScreenState extends State<CalculatorScreen>
             case _ElectricianPowerCombination.voltageResistance:
               return powerUR(first, second);
           }
+        } on ElectricianInputException catch (e) {
+          throw _ElectricianInputException(e.message);
+        }
+      case ElectricianCalculation.reactanceCapacitive:
+        try {
+          return reactanceCapacitive(first, second);
+        } on ElectricianInputException catch (e) {
+          throw _ElectricianInputException(e.message);
+        }
+      case ElectricianCalculation.reactanceInductive:
+        try {
+          return reactanceInductive(first, second);
         } on ElectricianInputException catch (e) {
           throw _ElectricianInputException(e.message);
         }
@@ -6177,6 +6215,10 @@ class _CalculatorScreenState extends State<CalculatorScreen>
             break; // Omega symbol
           case ElectricianCalculation.power:
             unit = 'W';
+            break;
+          case ElectricianCalculation.reactanceCapacitive:
+          case ElectricianCalculation.reactanceInductive:
+            unit = '\u03A9';
             break;
         }
         resStr = '$formattedValue $prefix$unit';
@@ -13411,9 +13453,11 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           'OHM_V',
           'OHM_I',
           'OHM_R',
-          'PWR_P',
-          'C',
-          ';',
+           'PWR_P',
+           'REACT_XC',
+           'REACT_XL',
+           'C',
+           ';',
           '7',
           '8',
           '9',

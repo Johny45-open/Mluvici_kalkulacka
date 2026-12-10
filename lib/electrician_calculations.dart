@@ -59,15 +59,17 @@ double powerUR(double voltage, double resistance) {
 double reactanceCapacitive(double frequency, double capacitanceMicroFarads) {
   _requireFinite(frequency, 'frequency');
   _requireFinite(capacitanceMicroFarads, 'capacitance');
-  if (frequency == 0) throw const ElectricianInputException('frequency must not be zero');
+  if (frequency <= 0) throw const ElectricianInputException('frequency must be positive');
+  if (capacitanceMicroFarads <= 0) throw const ElectricianInputException('capacitance must be positive');
   final c = capacitanceMicroFarads * 1e-6;
-  if (c == 0) throw const ElectricianInputException('capacitance must not be zero');
   return 1.0 / (2 * pi * frequency * c);
 }
 
 double reactanceInductive(double frequency, double inductanceMilliHenries) {
   _requireFinite(frequency, 'frequency');
   _requireFinite(inductanceMilliHenries, 'inductance');
+  if (frequency <= 0) throw const ElectricianInputException('frequency must be positive');
+  if (inductanceMilliHenries <= 0) throw const ElectricianInputException('inductance must be positive');
   final l = inductanceMilliHenries * 1e-3;
   return 2 * pi * frequency * l;
 }
