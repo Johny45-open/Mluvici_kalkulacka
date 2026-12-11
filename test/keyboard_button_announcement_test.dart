@@ -528,7 +528,36 @@ void main() {
                   widget.properties.label == 'Upravit periodu',
             ),
           );
-          expect(routeSemantics, hasLength(1));
+          // Vnější uzel (showAppDialog) i vnitřní uzel (AlertDialog
+          // .semanticLabel) nesou týž název – žádný uzel trasy nesmí
+          // nést frameworkové výchozí jméno dialogu.
+          expect(routeSemantics, isNotEmpty);
+          final routeInfo = tester
+              .widgetList<Semantics>(
+                find.byWidgetPredicate(
+                  (widget) =>
+                      widget is Semantics &&
+                      widget.properties.namesRoute == true,
+                ),
+              )
+              .map((s) => 'label=${s.properties.label}')
+              .toList();
+          // Uzel s label==null patří nadpisu AppBar aplikace, ne dialogu.
+          final dialogRouteLabels = routeInfo
+              .where((i) => i != 'label=null')
+              .map((i) => i.substring('label='.length));
+          expect(
+            dialogRouteLabels.where((l) => l != 'Upravit periodu'),
+            isEmpty,
+            reason: 'uzly trasy dialogu: $routeInfo',
+          );
+          expect(
+            dialogRouteLabels.where(
+              (l) => l == 'Upozornění' || l == 'Alert' || l == 'Dialog',
+            ),
+            isEmpty,
+            reason: 'výchozí jméno dialogu nesmí přetékat do čtečky',
+          );
           expect(periodFieldFinder(), findsOneWidget);
           final periodEditable = tester.widget<EditableText>(
             find.descendant(

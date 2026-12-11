@@ -101,9 +101,7 @@ extension on _CalculatorScreenState {
 
     showAppDialog<void>(
       context: context,
-      routeSettings: RouteSettings(
-        name: _s('Průvodce vytvořením sady', 'Set creation wizard'),
-      ),
+      dialogLabel: _s('Průvodce vytvořením sady', 'Set creation wizard'),
       barrierDismissible: false,
       builder: (ctx) {
         return StatefulBuilder(

@@ -240,10 +240,9 @@ class _StatsSetsDialogState extends State<_StatsSetsDialog> {
     final parent = widget.parent;
     parent.showAppDialog<void>(
       context: context,
-      routeSettings: RouteSettings(
-        name: parent._s('Vytvořit sadu', 'Create set'),
-      ),
+      dialogLabel: parent._s('Vytvořit sadu', 'Create set'),
       builder: (ctx) => SimpleDialog(
+        semanticLabel: parent._s('Vytvořit sadu', 'Create set'),
         title: Semantics(
           header: true,
           child: Text(parent._s('Vytvořit sadu', 'Create set')),

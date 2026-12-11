@@ -109,6 +109,50 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('Dialog má přístupný název „Výpočet výkonu“, nadpis je hlavička a neopakuje se', (
+      tester,
+    ) async {
+      final state = await pumpAppInTest(tester);
+      state.switchModeForTest(CalculatorMode.electrician);
+      await tester.pumpAndSettle();
+
+      await tapButton(tester, 'PWR_P');
+
+      final dialog = tester.widget<AlertDialog>(find.byType(AlertDialog));
+      expect(
+        dialog.semanticLabel,
+        'Výpočet výkonu',
+        reason: 'AlertDialog musí nést vlastní přístupný název',
+      );
+
+      // Název se nesmí v dialogu objevit dvakrát (title + obsah).
+      expect(find.text('Výpočet výkonu'), findsOneWidget);
+
+      // Nadpis musí být sémantická hlavička pro navigaci podle nadpisů.
+      expect(
+        find.ancestor(
+          of: find.text('Výpočet výkonu'),
+          matching: find.byWidgetPredicate(
+            (w) => w is Semantics && w.properties.header == true,
+          ),
+        ),
+        findsWidgets,
+        reason: 'název dialogu musí být header pro odečítač',
+      );
+
+      // Žádný sémantický uzel trasy nesmí nést výchozí roli „Upozornění“.
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is Semantics &&
+              w.properties.namesRoute == true &&
+              w.properties.label == 'Upozornění',
+        ),
+        findsNothing,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('Výběr kombinace se oznámí, dialog se zavře a vrátí se fokus', (
       tester,
     ) async {
@@ -288,6 +332,11 @@ void main() {
         isTrue,
         reason: 'EN oznámení výkonu chybí: $ttsLog',
       );
+
+      final dialog = tester.widget<AlertDialog>(find.byType(AlertDialog));
+      expect(dialog.semanticLabel, 'Select power calculation');
+      expect(find.text('Select power calculation'), findsOneWidget);
+      expect(tester.takeException(), isNull);
 
       await tapButton(tester, 'Voltage and current (U × I)');
       expect(

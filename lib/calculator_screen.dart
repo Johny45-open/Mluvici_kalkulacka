@@ -2948,14 +2948,21 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   Future<void> _showPowerCombinationDialog() async {
     await showAppDialog<void>(
       context: context,
-      routeSettings: RouteSettings(name: _l10n.powerSelectionTitle),
+      dialogLabel: _l10n.powerSelectionTitle,
+      // Spolehlivý přístupný název: bez něj by čtečka na Androidu/Windows
+      // přečetla jen výchozí roli „Upozornění“ (viz Dialog.semanticLabel).
+      announceRouteNameOnWindows: false,
       builder: (dialogContext) => AlertDialog(
-        title: Text(_l10n.powerSelectionTitle),
+        semanticLabel: _l10n.powerSelectionTitle,
+        title: Semantics(
+          header: true,
+          child: Text(_l10n.powerSelectionTitle),
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text(_l10n.powerSelectionTitle),
+            // Nadpis je už v `title` – v obsahu se nesmí opakovat.
             const SizedBox(height: 16),
             for (final combo in _ElectricianPowerCombination.values)
               RadioListTile<_ElectricianPowerCombination>(
@@ -3397,7 +3404,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   void _showCurrencyManagerDialog() {
     showAppDialog<void>(
       context: context,
-      routeSettings: const RouteSettings(name: 'Správa kurzů'),
+      dialogLabel: _l10n.currencyManageTitle,
       builder: (ctx) => _CurrencyManagerDialog(parent: this),
     );
   }
@@ -3750,9 +3757,10 @@ class _CalculatorScreenState extends State<CalculatorScreen>
 
     await showAppDialog<void>(
       context: context,
-      routeSettings: const RouteSettings(name: 'Dostupná aktualizace'),
+      dialogLabel: _l10n.updateAvailableTitle,
       barrierDismissible: false,
       builder: (dialogContext) => AlertDialog(
+        semanticLabel: _l10n.updateAvailableTitle,
         insetPadding: _dialogInsetPadding(),
         title: Semantics(header: true, child: Text(_l10n.updateAvailableTitle)),
         content: SingleChildScrollView(
@@ -3829,7 +3837,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
 
     await showAppDialog<void>(
       context: context,
-      routeSettings: const RouteSettings(name: 'Novinky'),
+      dialogLabel: _s('Novinky', 'What is new'),
       builder: (dialogContext) =>
           _NewsDialog(parent: this, initialFocusVersion: initialFocusVersion),
     );
@@ -4058,7 +4066,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     await showAppDialog<void>(
       context: context,
       barrierDismissible: false,
-      routeSettings: const RouteSettings(name: 'Rychlé nastavení'),
+      dialogLabel: _s('Rychlé nastavení kalkulačky', 'Quick calculator setup'),
       builder: (dialogContext) => QuickSetupDialog(
         initialDraft: draft,
         availableVoices: _loadAvailableVoices(),
@@ -4085,7 +4093,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     showAppDialog<void>(
       context: context,
       barrierDismissible: true,
-      routeSettings: const RouteSettings(name: 'Rychlé nastavení'),
+      dialogLabel: _s('Rychlé nastavení kalkulačky', 'Quick calculator setup'),
       builder: (dialogContext) => QuickSetupDialog(
         initialDraft: draft,
         availableVoices: _loadAvailableVoices(),
@@ -5874,8 +5882,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
 
     showAppDialog<void>(
       context: context,
-      routeSettings: RouteSettings(name: _s('Upravit periodu', 'Edit period')),
+      dialogLabel: _s('Upravit periodu', 'Edit period'),
       builder: (ctx) => AlertDialog(
+        semanticLabel: _s('Upravit periodu', 'Edit period'),
         scrollable: false,
         insetPadding: _dialogInsetPadding(),
         title: Semantics(
@@ -8662,9 +8671,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     try {
       await showAppDialog<void>(
         context: context,
-        routeSettings: RouteSettings(
-          name: _s('Vložit zlomek', 'Insert fraction'),
-        ),
+        dialogLabel: _s('Vložit zlomek', 'Insert fraction'),
         builder: (ctx) => _FractionInputDialog(
           numCtrl: numCtrl,
           denCtrl: denCtrl,
@@ -8693,9 +8700,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     final denCtrl = TextEditingController();
     await showAppDialog<void>(
       context: context,
-      routeSettings: RouteSettings(
-        name: _s('Vložit smíšený zlomek', 'Insert mixed fraction'),
-      ),
+      dialogLabel: _s('Vložit smíšený zlomek', 'Insert mixed fraction'),
       builder: (_) => _MixedFractionInputDialog(
         wholeCtrl: wholeCtrl,
         numCtrl: numCtrl,
@@ -9011,9 +9016,10 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     _saveSuggestedMode(mode.index);
     showAppDialog<void>(
       context: context,
-      routeSettings: const RouteSettings(name: 'Nejpoužívanější režim'),
+      dialogLabel: _s('Nejpoužívanější režim', 'Most used mode'),
       barrierDismissible: false,
       builder: (dialogContext) => AlertDialog(
+        semanticLabel: _s('Nejpoužívanější režim', 'Most used mode'),
         insetPadding: _dialogInsetPadding(),
         title: Semantics(
           header: true,
@@ -9820,8 +9826,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   void _showProfilePreviewDialog(AccessibilityProfile profile) {
     showAppDialog<void>(
       context: context,
-      routeSettings: const RouteSettings(name: 'Náhled nastavení'),
+      dialogLabel: _l10n.previewSettings,
       builder: (ctx) => AlertDialog(
+        semanticLabel: _l10n.previewSettings,
         insetPadding: _dialogInsetPadding(),
         title: Semantics(header: true, child: Text(_l10n.previewSettings)),
         content: Text(
@@ -9852,8 +9859,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     // legacy – drženo pro zpětnou kompatibilitu, nyní se ukládá automaticky per-profile
     showAppDialog<void>(
       context: context,
-      routeSettings: const RouteSettings(name: 'Uložit profil'),
+      dialogLabel: _l10n.saveSettingsToProfile,
       builder: (ctx) => AlertDialog(
+        semanticLabel: _l10n.saveSettingsToProfile,
         insetPadding: _dialogInsetPadding(),
         title: Semantics(
           header: true,
@@ -9880,11 +9888,12 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     String baseId = _activeProfileId;
     showAppDialog<void>(
       context: context,
-      routeSettings: const RouteSettings(name: 'Vytvořit profil'),
+      dialogLabel: _s('Nový profil', 'New profile'),
       builder: (ctx) {
         return StatefulBuilder(
           builder: (sCtx, setLocal) {
             return AlertDialog(
+              semanticLabel: _s('Nový profil', 'New profile'),
               scrollable: false,
               insetPadding: _dialogInsetPadding(),
               title: Semantics(
@@ -10024,8 +10033,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     final displayName = _displayProfileName(profile);
     showAppDialog<void>(
       context: context,
-      routeSettings: const RouteSettings(name: 'Reset profilu'),
+      dialogLabel: _s('Obnovit výchozí', 'Reset'),
       builder: (ctx) => AlertDialog(
+        semanticLabel: _s('Obnovit výchozí', 'Reset'),
         insetPadding: _dialogInsetPadding(),
         title: Semantics(
           header: true,
@@ -10064,8 +10074,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     final ctrl = TextEditingController(text: profile.name);
     showAppDialog<void>(
       context: context,
-      routeSettings: const RouteSettings(name: 'Přejmenovat profil'),
+      dialogLabel: _s('Přejmenovat profil', 'Rename profile'),
       builder: (ctx) => AlertDialog(
+        semanticLabel: _s('Přejmenovat profil', 'Rename profile'),
         scrollable: false,
         insetPadding: _dialogInsetPadding(),
         title: Semantics(
@@ -10123,8 +10134,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     final name = _displayProfileName(profile);
     showAppDialog<void>(
       context: context,
-      routeSettings: const RouteSettings(name: 'Smazat profil'),
+      dialogLabel: _s('Smazat profil', 'Delete profile'),
       builder: (ctx) => AlertDialog(
+        semanticLabel: _s('Smazat profil', 'Delete profile'),
         insetPadding: _dialogInsetPadding(),
         title: Semantics(
           header: true,
@@ -10226,11 +10238,28 @@ class _CalculatorScreenState extends State<CalculatorScreen>
 
   Future<T?> showAppDialog<T>({
     required BuildContext context,
+    /// Přístupný název dialogu – jediný zdroj pro název trasy, sémantiku
+    /// dialogového uzlu a fallbackové oznámení na Windows. Má přednost
+    /// před `routeSettings.name`; při současném uvedení obou se musí
+    /// shodovat (hlídá assert níže).
+    String? dialogLabel,
     bool barrierDismissible = true,
     RouteSettings? routeSettings,
     bool announceRouteNameOnWindows = true,
     required WidgetBuilder builder,
   }) {
+    // Jediný zdroj názvu: dialogLabel, jinak jméno trasy.
+    final String? settingsName = routeSettings?.name;
+    assert(
+      dialogLabel == null ||
+          settingsName == null ||
+          dialogLabel == settingsName,
+      'showAppDialog: dialogLabel ($dialogLabel) se neshoduje '
+      's routeSettings.name ($settingsName).',
+    );
+    final String? label = dialogLabel ?? settingsName;
+    final RouteSettings? effectiveRouteSettings =
+        routeSettings ?? (label == null ? null : RouteSettings(name: label));
     // Z1: otevření dialogu vypíná režim ovládání výrazu (jediný škrticí
     // bod všech dialogů). Návrat fokusu po zavření jej zpětně nezapíná —
     // vyžaduje se výslovná aktivace displeje nebo reaktivace šipkou až po
@@ -10240,7 +10269,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     _expressionControlActive = false;
     _expressionControlOffReason = _ExpressionControlOffReason.dialog;
     _dialogDepth++;
-    final routeName = routeSettings?.name;
+    final routeName = label;
     // Windows/NVDA někdy při vstupu do AlertDialog přečte pouze jeho roli
     // („Upozornění“) a ignoruje namesRoute/semanticLabel. Ve výchozím stavu
     // proto název trasy posíláme ještě explicitním kanálem jako fallback;
@@ -10266,7 +10295,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       // (viewInsets + insetPadding). Aplikační kód viewInsets nikdy
       // znovu neodečítá, aby nedošlo k dvojímu zmenšení dialogu
       // a jeho „vystřelení" k hornímu okraji.
-      routeSettings: routeSettings,
+      routeSettings: effectiveRouteSettings,
       builder: (dialogContext) {
         final dialog = _wrapWithDialogFontScale(
           dialogContext,
@@ -10639,10 +10668,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         if (mounted) {
           await showAppDialog<void>(
             context: context,
-            routeSettings: RouteSettings(
-              name: _s('Neplatná konfigurace', 'Invalid configuration'),
-            ),
+            dialogLabel: _s('Neplatná konfigurace', 'Invalid configuration'),
             builder: (ctx) => AlertDialog(
+              semanticLabel: _s('Neplatná konfigurace', 'Invalid configuration'),
               insetPadding: _dialogInsetPadding(),
               title: Semantics(
                 header: true,
@@ -10679,10 +10707,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
             .join('\n');
         final proceed = await showAppDialog<bool>(
           context: context,
-          routeSettings: RouteSettings(
-            name: _s('Varování při importu', 'Import warning'),
-          ),
+          dialogLabel: _s('Varování při importu', 'Import warning'),
           builder: (ctx) => AlertDialog(
+            semanticLabel: _s('Varování při importu', 'Import warning'),
             insetPadding: _dialogInsetPadding(),
             title: Semantics(
               header: true,
@@ -11108,7 +11135,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   void _showStatsVisibilityDialog() {
     showAppDialog(
       context: context,
-      routeSettings: const RouteSettings(name: 'Nastavení statistik'),
+      dialogLabel: _s('Nastavení statistik', 'Statistics settings'),
       builder: (context) => _StatsVisibilityDialog(parent: this),
     );
   }
@@ -11116,7 +11143,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   void _showAccessibilityDialog() {
     showAppDialog(
       context: context,
-      routeSettings: const RouteSettings(name: 'Nastavení přístupnosti'),
+      dialogLabel: _l10n.accessibilitySettings,
       announceRouteNameOnWindows: false,
       builder: (context) => _AccessibilityDialog(parent: this),
     );
@@ -11125,9 +11152,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   void _showStatsSummaryReadingOrderDialog() {
     showAppDialog(
       context: context,
-      routeSettings: const RouteSettings(
-        name: 'Pořadí čtení statistického souhrnu',
-      ),
+      dialogLabel: _s('Pořadí čtení statistického souhrnu', 'Statistics summary reading order'),
       builder: (context) => _StatsSummaryReadingOrderDialog(parent: this),
     );
   }
@@ -11184,7 +11209,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   void _showDevPinCreateDialog() {
     showAppDialog<void>(
       context: context,
-      routeSettings: const RouteSettings(name: 'Nastavit PIN'),
+      dialogLabel: _s('Nastavit PIN', 'Set PIN'),
       barrierDismissible: false,
       builder: (ctx) => _DevPinDialog(
         parent: this,
@@ -11199,7 +11224,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   void _showDevPinVerifyDialog({VoidCallback? onSuccess}) {
     showAppDialog<void>(
       context: context,
-      routeSettings: const RouteSettings(name: 'Zadejte PIN'),
+      dialogLabel: _s('Zadejte PIN', 'Enter PIN'),
       barrierDismissible: false,
       builder: (ctx) => _DevPinDialog(
         parent: this,
@@ -11216,7 +11241,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     }
     showAppDialog<void>(
       context: context,
-      routeSettings: const RouteSettings(name: 'Změnit PIN'),
+      dialogLabel: _s('Změnit PIN', 'Change PIN'),
       barrierDismissible: false,
       builder: (ctx) => _DevPinDialog(parent: this, mode: _DevPinMode.change),
     );
@@ -11225,8 +11250,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   void _confirmDeactivateDevMode() {
     showAppDialog<void>(
       context: context,
-      routeSettings: const RouteSettings(name: 'Deaktivovat vývojářský režim'),
+      dialogLabel: _s('Deaktivovat vývojářský režim', 'Deactivate developer mode'),
       builder: (ctx) => AlertDialog(
+        semanticLabel: _s('Deaktivovat vývojářský režim', 'Deactivate developer mode'),
         insetPadding: _dialogInsetPadding(),
         title: Semantics(
           header: true,
@@ -11286,7 +11312,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   void _showDevModeDialog() {
     showAppDialog<void>(
       context: context,
-      routeSettings: const RouteSettings(name: 'Vývojářský režim'),
+      dialogLabel: _s('Vývojářský režim', 'Developer mode'),
       builder: (ctx) => _DevModeDialog(parent: this),
     );
   }
@@ -11294,7 +11320,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   void _runDisplayDiagnostics() {
     showAppDialog<void>(
       context: context,
-      routeSettings: const RouteSettings(name: 'Autodiagnostika displejů'),
+      dialogLabel: _s('Autodiagnostika displejů', 'Display diagnostics'),
       barrierDismissible: false,
       builder: (ctx) => _DisplayDiagnosticsDialog(parent: this),
     );
@@ -11303,7 +11329,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   void _showVoiceTestDialog() {
     showAppDialog<void>(
       context: context,
-      routeSettings: const RouteSettings(name: 'Test hlasu'),
+      dialogLabel: _s('Test hlasu', 'Voice test'),
       builder: (ctx) => _VoiceTestDialog(parent: this),
     );
   }
@@ -11311,7 +11337,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   void _showPrefsDumpDialog() {
     showAppDialog<void>(
       context: context,
-      routeSettings: const RouteSettings(name: 'Uložená data'),
+      dialogLabel: _s('Uložená data', 'Stored data'),
       builder: (ctx) => _PrefsDumpDialog(parent: this),
     );
   }
@@ -11335,8 +11361,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       if (!mounted) return;
       showAppDialog(
         context: context,
-        routeSettings: const RouteSettings(name: 'Chyba'),
+        dialogLabel: _s('Chyba', 'Error'),
         builder: (context) => AlertDialog(
+          semanticLabel: _s('Chyba', 'Error'),
           insetPadding: _dialogInsetPadding(),
           title: Semantics(header: true, child: Text(_s('Chyba', 'Error'))),
           content: Text(
@@ -11361,8 +11388,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       if (!mounted) return;
       showAppDialog(
         context: context,
-        routeSettings: const RouteSettings(name: 'Info'),
+        dialogLabel: _s('Info', 'Info'),
         builder: (context) => AlertDialog(
+          semanticLabel: _s('Info', 'Info'),
           insetPadding: _dialogInsetPadding(),
           title: Semantics(header: true, child: Text(_s('Info', 'Info'))),
           content: Text(
@@ -11387,8 +11415,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
 
       showAppDialog(
         context: context,
-        routeSettings: const RouteSettings(name: 'Vybrat TTS engine'),
+        dialogLabel: _s('Vybrat TTS engine', 'Select TTS engine'),
         builder: (context) => AlertDialog(
+          semanticLabel: _s('Vybrat TTS engine', 'Select TTS engine'),
           insetPadding: _dialogInsetPadding(),
           title: Semantics(
             header: true,
@@ -11440,8 +11469,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       if (!mounted) return;
       showAppDialog(
         context: context,
-        routeSettings: const RouteSettings(name: 'Chyba'),
+        dialogLabel: _s('Chyba', 'Error'),
         builder: (context) => AlertDialog(
+          semanticLabel: _s('Chyba', 'Error'),
           insetPadding: _dialogInsetPadding(),
           title: Semantics(header: true, child: Text(_s('Chyba', 'Error'))),
           content: Text(
@@ -11470,8 +11500,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         if (!mounted) return;
         showAppDialog(
           context: context,
-          routeSettings: const RouteSettings(name: 'Info'),
+          dialogLabel: _s('Info', 'Info'),
           builder: (context) => AlertDialog(
+            semanticLabel: _s('Info', 'Info'),
             insetPadding: _dialogInsetPadding(),
             title: Semantics(header: true, child: Text(_s('Info', 'Info'))),
             content: Text(
@@ -11501,8 +11532,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         if (!mounted) return;
         showAppDialog(
           context: context,
-          routeSettings: const RouteSettings(name: 'Info'),
+          dialogLabel: _s('Info', 'Info'),
           builder: (context) => AlertDialog(
+            semanticLabel: _s('Info', 'Info'),
             insetPadding: _dialogInsetPadding(),
             title: Semantics(header: true, child: Text(_s('Info', 'Info'))),
             content: Text(
@@ -11524,8 +11556,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
 
       showAppDialog(
         context: context,
-        routeSettings: const RouteSettings(name: 'Vybrat hlas'),
+        dialogLabel: _s('Vybrat hlas', 'Select voice'),
         builder: (context) => AlertDialog(
+          semanticLabel: _s('Vybrat hlas', 'Select voice'),
           insetPadding: _dialogInsetPadding(),
           title: Semantics(
             header: true,
@@ -11630,8 +11663,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       if (!mounted) return;
       showAppDialog(
         context: context,
-        routeSettings: const RouteSettings(name: 'Chyba'),
+        dialogLabel: _s('Chyba', 'Error'),
         builder: (context) => AlertDialog(
+          semanticLabel: _s('Chyba', 'Error'),
           insetPadding: _dialogInsetPadding(),
           title: Semantics(header: true, child: Text(_s('Chyba', 'Error'))),
           content: Text(
@@ -11674,7 +11708,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     ];
     showAppDialog(
       context: context,
-      routeSettings: RouteSettings(name: l10n.helpTitle),
+      dialogLabel: l10n.helpTitle,
       builder: (context) =>
           _TutorialDialog(tabs: tabs, parent: this, l10n: l10n),
     );
@@ -11714,8 +11748,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
 
     showAppDialog(
       context: context,
-      routeSettings: RouteSettings(name: l10n.statsHelpTitle),
+      dialogLabel: l10n.statsHelpTitle,
       builder: (context) => AlertDialog(
+        semanticLabel: l10n.statsHelpTitle,
         insetPadding: _dialogInsetPadding(),
         title: Semantics(header: true, child: Text(l10n.statsHelpTitle)),
         content: SingleChildScrollView(
@@ -11776,8 +11811,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   void _showPrecisionDialog(DisplayFormat format) {
     showAppDialog(
       context: context,
-      routeSettings: const RouteSettings(name: 'Nastavení přesnosti'),
+      dialogLabel: _l10n.precisionTitle,
       builder: (context) => AlertDialog(
+        semanticLabel: _l10n.precisionTitle,
         insetPadding: _dialogInsetPadding(),
         title: Semantics(header: true, child: Text(_l10n.precisionTitle)),
         content: Wrap(
@@ -13713,7 +13749,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   void _showQuickAccessDialog() {
     showAppDialog<void>(
       context: context,
-      routeSettings: RouteSettings(name: _s('Rychlý přístup', 'Quick access')),
+      dialogLabel: _s('Rychlý přístup', 'Quick access'),
       builder: (dialogContext) => AlertDialog(
         semanticLabel: _s('Rychlý přístup', 'Quick access'),
         insetPadding: _dialogInsetPadding(),
@@ -13866,7 +13902,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   void _showAdvancedFunctionsDialog() {
     showAppDialog(
       context: context,
-      routeSettings: const RouteSettings(name: 'Pokročilé funkce'),
+      dialogLabel: _s('Pokročilé funkce', 'Advanced functions'),
       builder: (context) => _AdvancedFunctionsDialog(parent: this),
     );
   }
@@ -13875,7 +13911,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     showAppDialog(
       context: context,
       // Z2: lokalizovaný název routy (dříve natvrdo česky).
-      routeSettings: RouteSettings(name: _s('Rychlá paměť', 'Quick memory')),
+      dialogLabel: _s('Rychlá paměť', 'Quick memory'),
       builder: (context) => _QuickMemoryDialog(parent: this),
     ).then((_) => _returnFocusToKeyboard());
   }
@@ -13966,11 +14002,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
 
     final dialogFuture = showAppDialog<void>(
       context: dialogContext,
-      routeSettings: RouteSettings(
-        name: _s(
-          'Upravit záznam ${recordIndex + 1}',
-          'Edit record ${recordIndex + 1}',
-        ),
+      dialogLabel: _s(
+        'Upravit záznam ${recordIndex + 1}',
+        'Edit record ${recordIndex + 1}',
       ),
       builder: (ctx) {
         return StatefulBuilder(
@@ -13978,6 +14012,10 @@ class _CalculatorScreenState extends State<CalculatorScreen>
             return AlertDialog(
               scrollable: false,
               insetPadding: _dialogInsetPadding(),
+              semanticLabel: _s(
+                'Upravit záznam ${recordIndex + 1}',
+                'Edit record ${recordIndex + 1}',
+              ),
               title: Semantics(
                 header: true,
                 child: Text(
@@ -14154,7 +14192,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
 
     showAppDialog<void>(
       context: context,
-      routeSettings: RouteSettings(name: _l10n.statsMemoryTitle),
+      dialogLabel: _l10n.statsMemoryTitle,
       builder: (dialogContext) {
         return StatefulBuilder(
           builder: (context, setStateDialog) {
@@ -14242,7 +14280,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
 
             return AlertDialog(
               insetPadding: _dialogInsetPadding(),
-              semanticLabel: l10n.numberInfo,
+              // Přístupný název musí souhlasit s nadpisem a názvem trasy
+              // (dříve sem byl omylem zkopírován popisek „Info o čísle“).
+              semanticLabel: l10n.statsMemoryTitle,
               title: Semantics(
                 header: true,
                 child: Text(l10n.statsMemoryTitle),
@@ -15130,7 +15170,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     }
     showAppDialog<void>(
       context: context,
-      routeSettings: RouteSettings(name: _l10n.statsSummaryTitle),
+      dialogLabel: _l10n.statsSummaryTitle,
       builder: (dialogContext) => _StatsSummaryDialog(parent: this),
     );
   }
@@ -15138,7 +15178,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   void _showStatsSetsDialog() {
     showAppDialog<void>(
       context: context,
-      routeSettings: RouteSettings(name: _l10n.statsSetsTitle),
+      dialogLabel: _l10n.statsSetsTitle,
       builder: (dialogContext) => _StatsSetsDialog(parent: this),
     );
   }
@@ -15153,9 +15193,10 @@ class _CalculatorScreenState extends State<CalculatorScreen>
 
     showAppDialog<void>(
       context: context,
-      routeSettings: RouteSettings(name: l10n.statsSetsRename),
+      dialogLabel: l10n.statsSetsRename,
       builder: (ctx) {
         return AlertDialog(
+          semanticLabel: l10n.statsSetsRename,
           insetPadding: _dialogInsetPadding(),
           title: Semantics(header: true, child: Text(l10n.statsSetsRename)),
           // Odsazení od klávesnice řeší DialogRoute/AlertDialog.
@@ -15333,7 +15374,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     showAppDialog<void>(
       context: context,
       barrierDismissible: false,
-      routeSettings: RouteSettings(name: _s('Upravit pole', 'Edit fields')),
+      dialogLabel: _s('Upravit pole', 'Edit fields'),
       builder: (dialogContext) {
         return StatefulBuilder(
           builder: (dialogContext, setDialogState) {
@@ -15344,6 +15385,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                 handleCancel(dialogContext);
               },
               child: AlertDialog(
+                semanticLabel: _s('Upravit pole', 'Edit fields'),
                 scrollable: false,
                 insetPadding: _dialogInsetPadding(),
                 title: Semantics(
@@ -15554,11 +15596,12 @@ class _CalculatorScreenState extends State<CalculatorScreen>
 
     showAppDialog<void>(
       context: context,
-      routeSettings: RouteSettings(name: l10n.statsSetsCreate),
+      dialogLabel: l10n.statsSetsCreate,
       builder: (ctx) {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
+              semanticLabel: l10n.statsSetsCreate,
               scrollable: false,
               insetPadding: _dialogInsetPadding(),
               title: Semantics(header: true, child: Text(l10n.statsSetsCreate)),
@@ -15872,11 +15915,12 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     String? selectedFolderId = set.folderId;
     showAppDialog<void>(
       context: context,
-      routeSettings: RouteSettings(name: _s('Přesunout sadu', 'Move set')),
+      dialogLabel: _s('Přesunout sadu', 'Move set'),
       builder: (ctx) {
         return StatefulBuilder(
           builder: (ctx, setDlg) {
             return AlertDialog(
+              semanticLabel: _s('Přesunout sadu', 'Move set'),
               insetPadding: _dialogInsetPadding(),
               title: Semantics(
                 header: true,
@@ -15964,11 +16008,12 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     String? selectedFolderId = set.folderId;
     showAppDialog<void>(
       context: context,
-      routeSettings: RouteSettings(name: _s('Kopírovat sadu', 'Copy set')),
+      dialogLabel: _s('Kopírovat sadu', 'Copy set'),
       builder: (ctx) {
         return StatefulBuilder(
           builder: (ctx, setDlg) {
             return AlertDialog(
+              semanticLabel: _s('Kopírovat sadu', 'Copy set'),
               insetPadding: _dialogInsetPadding(),
               title: Semantics(
                 header: true,
@@ -16079,11 +16124,12 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     String draftIcon = set.iconName;
     showAppDialog<void>(
       context: context,
-      routeSettings: RouteSettings(name: _s('Barva a ikona', 'Color and icon')),
+      dialogLabel: _s('Barva a ikona', 'Color and icon'),
       builder: (ctx) {
         return StatefulBuilder(
           builder: (ctx, setDlg) {
             return AlertDialog(
+              semanticLabel: _s('Barva a ikona', 'Color and icon'),
               insetPadding: _dialogInsetPadding(),
               title: Semantics(
                 header: true,
@@ -16234,11 +16280,12 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     String draftIcon = 'folder';
     showAppDialog<void>(
       context: context,
-      routeSettings: RouteSettings(name: _s('Nová složka', 'New folder')),
+      dialogLabel: _s('Nová složka', 'New folder'),
       builder: (ctx) {
         return StatefulBuilder(
           builder: (ctx, setDlg) {
             return AlertDialog(
+              semanticLabel: _s('Nová složka', 'New folder'),
               scrollable: false,
               insetPadding: _dialogInsetPadding(),
               title: Semantics(
@@ -16359,11 +16406,10 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     final controller = TextEditingController(text: folder.name);
     showAppDialog<void>(
       context: context,
-      routeSettings: RouteSettings(
-        name: _s('Přejmenovat složku', 'Rename folder'),
-      ),
+      dialogLabel: _s('Přejmenovat složku', 'Rename folder'),
       builder: (ctx) {
         return AlertDialog(
+          semanticLabel: _s('Přejmenovat složku', 'Rename folder'),
           scrollable: false,
           insetPadding: _dialogInsetPadding(),
           title: Semantics(
@@ -16415,11 +16461,12 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   void _showManageFoldersDialog(BuildContext context, VoidCallback onUpdated) {
     showAppDialog<void>(
       context: context,
-      routeSettings: RouteSettings(name: _s('Správa složek', 'Manage folders')),
+      dialogLabel: _s('Správa složek', 'Manage folders'),
       builder: (ctx) {
         return StatefulBuilder(
           builder: (ctx, setDlg) {
             return AlertDialog(
+              semanticLabel: _s('Správa složek', 'Manage folders'),
               insetPadding: _dialogInsetPadding(),
               title: Semantics(
                 header: true,
@@ -16465,11 +16512,10 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                                 String di = f.iconName;
                                 showAppDialog<void>(
                                   context: ctx,
-                                  routeSettings: RouteSettings(
-                                    name: _s('Barva a ikona', 'Color and icon'),
-                                  ),
+                                  dialogLabel: _s('Barva a ikona', 'Color and icon'),
                                   builder: (c2) => StatefulBuilder(
                                     builder: (c2, s2) => AlertDialog(
+                                      semanticLabel: _s('Barva a ikona', 'Color and icon'),
                                       title: Semantics(
                                         header: true,
                                         child: Text(
@@ -16537,13 +16583,15 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                               if (v == 'delete') {
                                 showAppDialog<void>(
                                   context: ctx,
-                                  routeSettings: RouteSettings(
-                                    name: _s(
+                                  dialogLabel: _s(
+                                    'Smazat složku?',
+                                    'Delete folder?',
+                                  ),
+                                  builder: (c2) => AlertDialog(
+                                    semanticLabel: _s(
                                       'Smazat složku?',
                                       'Delete folder?',
                                     ),
-                                  ),
-                                  builder: (c2) => AlertDialog(
                                     title: Semantics(
                                       header: true,
                                       child: Text(
@@ -16700,7 +16748,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     );
     return showAppDialog<void>(
       context: context,
-      routeSettings: const RouteSettings(name: 'Rychlé nastavení'),
+      dialogLabel: _s('Rychlé nastavení kalkulačky', 'Quick calculator setup'),
       builder: (dialogContext) => QuickSetupDialog(
         initialDraft: draft,
         availableVoices: Future.value(const <Map<String, String>>[]),
@@ -17040,7 +17088,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   Future<void> openEditorDialogForTest() {
     return showAppDialog<void>(
       context: context,
-      routeSettings: const RouteSettings(name: 'editor-test'),
+      dialogLabel: 'editor-test',
       builder: (ctx) => _AccessibilityProfileEditorDialog(parent: this),
     );
   }
@@ -17289,8 +17337,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     final name = _statsSets[index].name;
     showAppDialog<void>(
       context: context,
-      routeSettings: RouteSettings(name: _s('Smazat sadu?', 'Delete set?')),
+      dialogLabel: _s('Smazat sadu?', 'Delete set?'),
       builder: (ctx) => AlertDialog(
+        semanticLabel: _s('Smazat sadu?', 'Delete set?'),
         insetPadding: _dialogInsetPadding(),
         title: Semantics(
           header: true,
@@ -17587,7 +17636,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
 
     showAppDialog<void>(
       context: context,
-      routeSettings: RouteSettings(name: l10n.numberInfo),
+      dialogLabel: l10n.numberInfo,
       builder: (dialogContext) {
         DialogSize currentSize = _dialogSize;
         return StatefulBuilder(
@@ -17750,7 +17799,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     _globalAnnouncementController.clear();
     showAppDialog(
       context: context,
-      routeSettings: const RouteSettings(name: 'Historie výpočtů'),
+      dialogLabel: _l10n.historyTitle,
       announceRouteNameOnWindows: false,
       builder: (context) => StatefulBuilder(
         builder: (context, setStateDialog) {
@@ -17934,8 +17983,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     String question = _l10n.deleteConfirmation;
     showAppDialog(
       context: context,
-      routeSettings: const RouteSettings(name: 'Potvrzení'),
+      dialogLabel: _l10n.confirmationTitle,
       builder: (context) => AlertDialog(
+        semanticLabel: _l10n.confirmationTitle,
         insetPadding: _dialogInsetPadding(),
         title: Semantics(header: true, child: Text(_l10n.confirmationTitle)),
         content: Text(question),
@@ -18027,8 +18077,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     );
     showAppDialog<void>(
       context: context,
-      routeSettings: const RouteSettings(name: 'Potvrdit smazání paměti'),
+      dialogLabel: _l10n.confirmationTitle,
       builder: (ctx) => AlertDialog(
+        semanticLabel: _l10n.confirmationTitle,
         insetPadding: _dialogInsetPadding(),
         title: Semantics(header: true, child: Text(_l10n.confirmationTitle)),
         content: Text(question),
@@ -18149,9 +18200,10 @@ class _CalculatorScreenState extends State<CalculatorScreen>
 
     showAppDialog(
       context: context,
-      routeSettings: RouteSettings(name: l10n.statsReviewTitle),
+      dialogLabel: l10n.statsReviewTitle,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setStateDialog) => AlertDialog(
+          semanticLabel: l10n.statsReviewTitle,
           insetPadding: _dialogInsetPadding(),
           title: Semantics(header: true, child: Text(l10n.statsReviewTitle)),
           content: Semantics(
@@ -18296,10 +18348,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
 
     showAppDialog<void>(
       context: dialogContext,
-      routeSettings: RouteSettings(
-        name: _s('Upravit hodnotu ${index + 1}', 'Edit value ${index + 1}'),
-      ),
+      dialogLabel: _s('Upravit hodnotu ${index + 1}', 'Edit value ${index + 1}'),
       builder: (ctx) => AlertDialog(
+        semanticLabel: _s('Upravit hodnotu ${index + 1}', 'Edit value ${index + 1}'),
         scrollable: false,
         insetPadding: _dialogInsetPadding(),
         title: Semantics(
@@ -18393,10 +18444,11 @@ class _CalculatorScreenState extends State<CalculatorScreen>
 
     final dialogFuture = showAppDialog(
       context: context,
-      routeSettings: RouteSettings(name: l10n.statsRepeatTitle),
+      dialogLabel: l10n.statsRepeatTitle,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setStateDialog) {
           return AlertDialog(
+            semanticLabel: l10n.statsRepeatTitle,
             scrollable: false,
             insetPadding: _dialogInsetPadding(),
             title: Semantics(header: true, child: Text(l10n.statsRepeatTitle)),
@@ -18600,7 +18652,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     final l10n = _l10n;
     showAppDialog<void>(
       context: context,
-      routeSettings: RouteSettings(name: l10n.moreOptions),
+      dialogLabel: l10n.moreOptions,
       builder: (dialogContext) => AlertDialog(
         insetPadding: _dialogInsetPadding(),
         semanticLabel: l10n.moreOptions,
@@ -18774,9 +18826,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     if (skipIfEmpty && result.steps.isEmpty) return;
     final dialogFuture = showAppDialog<void>(
       context: context,
-      routeSettings: RouteSettings(
-        name: _s('Mezivýpočty', 'Intermediate steps'),
-      ),
+      dialogLabel: _s('Mezivýpočty', 'Intermediate steps'),
       builder: (_) => IntermediateStepsDialog(
         result: result,
         title: _s('Mezivýpočty', 'Intermediate steps'),
@@ -18834,9 +18884,17 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       _ => _s('Chyba poskytovatele dokumentů', 'Document provider error'),
     };
 
-    await showDialog<void>(
+    await showAppDialog<void>(
       context: context,
+      dialogLabel: _s(
+        'Diagnostika automatického importu',
+        'Automatic import diagnostics',
+      ),
       builder: (context) => AlertDialog(
+        semanticLabel: _s(
+          'Diagnostika automatického importu',
+          'Automatic import diagnostics',
+        ),
         title: Semantics(
           header: true,
           child: Text(
@@ -19041,8 +19099,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       if (hasExisting && mounted) {
         final proceed = await showAppDialog<bool>(
           context: context,
-          routeSettings: const RouteSettings(name: 'Automatický import'),
+          dialogLabel: _s('Nová konfigurace', 'New configuration'),
           builder: (ctx) => AlertDialog(
+            semanticLabel: _s('Nová konfigurace', 'New configuration'),
             title: Text(_s('Nová konfigurace', 'New configuration')),
             content: Text(
               _s(

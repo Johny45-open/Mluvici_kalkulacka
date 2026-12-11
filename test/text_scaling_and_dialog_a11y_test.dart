@@ -161,9 +161,15 @@ void main() {
       expect(find.textContaining('Matematika'), findsWidgets);
       // Žádné technické „Otázka/Question" seskupení mezi názvem a textem.
       expect(semanticsWithLabel(RegExp(r'^(Otázka|Question)$')), findsNothing);
-      // AlertDialog nesmí mít duplicitní semanticLabel potlačující strukturu.
+      // Přístupný název musí souhlasit s nadpisem (dříve tu byl výchozí
+      // „Upozornění"/„Alert", který konkuroval názvu trasy od showAppDialog).
       final dialog = tester.widget<AlertDialog>(find.byType(AlertDialog));
-      expect(dialog.semanticLabel, isNull);
+      expect(dialog.semanticLabel, anyOf('Smazat sadu?', 'Delete set?'));
+      expect(
+        semanticsWithLabel(RegExp(r'^(Upozornění|Alert)$')),
+        findsNothing,
+        reason: 'výchozí jméno dialogu nesmí přetékat do čtečky',
+      );
       // Obě tlačítka viditelná a klepnutelná (CS/EN podle locale).
       final cancelBtn = find.text('Zrušit').evaluate().isNotEmpty
           ? find.text('Zrušit')
@@ -188,8 +194,15 @@ void main() {
 
       expect(find.byType(AlertDialog), findsOneWidget);
       expect(semanticsWithLabel(RegExp(r'^(Otázka|Question)$')), findsNothing);
+      // Přístupný název musí souhlasit s nadpisem, ne s výchozím
+      // „Upozornění"/„Alert" (viz test výše u mazání sady).
       final dialog = tester.widget<AlertDialog>(find.byType(AlertDialog));
-      expect(dialog.semanticLabel, isNull);
+      expect(dialog.semanticLabel, anyOf('Potvrzení', 'Confirmation'));
+      expect(
+        semanticsWithLabel(RegExp(r'^(Upozornění|Alert)$')),
+        findsNothing,
+        reason: 'výchozí jméno dialogu nesmí přetékat do čtečky',
+      );
       // Tlačítka zůstanou ovladatelná (focus/akce) – klepnutí Ne ponechá.
       expect(find.byType(TextButton), findsWidgets);
       expect(tester.takeException(), isNull);

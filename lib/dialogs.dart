@@ -2184,9 +2184,7 @@ class _CurrencyManagerDialogState extends State<_CurrencyManagerDialog> {
                   onPressed: () async {
                     final code = await parent.showAppDialog<String>(
                       context: context,
-                      routeSettings: RouteSettings(
-                        name: parent._l10n.currencyAddTitle,
-                      ),
+                      dialogLabel: parent._l10n.currencyAddTitle,
                       builder: (dCtx) {
                         final ctrl = TextEditingController();
                         return AlertDialog(
@@ -2931,7 +2929,7 @@ class _AccessibilityDialogState extends State<_AccessibilityDialog> {
     widget.parent
         .showAppDialog<AccessibilityEditorResult>(
           context: context,
-          routeSettings: RouteSettings(name: routeName),
+          dialogLabel: routeName,
           announceRouteNameOnWindows: false,
           builder: (ctx) =>
               _AccessibilityProfileEditorDialog(parent: widget.parent),

@@ -911,20 +911,17 @@ class _StatsVisibilityDialogState extends State<_StatsVisibilityDialog> {
     final controller = TextEditingController(
       text: p._formatNumberSmart(percentile.p),
     );
+    // Jediný zdroj názvu: viditelný nadpis, přístupný název i název trasy.
+    final label = p._s(
+      'Vlastní percentil P${p._formatNumberSmart(percentile.p)}',
+      'Custom percentile P${p._formatNumberSmart(percentile.p)}',
+    );
     final action = await p.showAppDialog<String>(
       context: context,
-      routeSettings: const RouteSettings(name: 'Upravit vlastní percentil'),
+      dialogLabel: label,
       builder: (dialogContext) => AlertDialog(
-        semanticLabel: p._s(
-          'Vlastní percentil P${p._formatNumberSmart(percentile.p)}',
-          'Custom percentile P${p._formatNumberSmart(percentile.p)}',
-        ),
-        title: Text(
-          p._s(
-            'Vlastní percentil P${p._formatNumberSmart(percentile.p)}',
-            'Custom percentile P${p._formatNumberSmart(percentile.p)}',
-          ),
-        ),
+        semanticLabel: label,
+        title: Text(label),
         content: TextField(
           controller: controller,
           autofocus: true,
