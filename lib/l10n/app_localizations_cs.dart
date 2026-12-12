@@ -105,7 +105,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get tutorialStatistics => 'Režim Statistika – práce se sadami.\n\nTlačítka: SETS MC MR M+ STATS C DEL / 7 8 9 * 4 5 6 - 1 2 3 + 0 . ; =.\nSETS: správa sad a složek – viz záložka Sady & čtení.\nM+ krátce: uloží čísla z displeje (oddělovač ;) do aktivní sady. Vždy se zobrazí Kontrola dat před uložením s možností hodnoty zkontrolovat, upravit a uložit tlačítkem Uložit. M+ dlouze / Ctrl+M: zadá počet opakování pro hromadné vložení.\nMC: vymaže sadu. MR: přehled/editace dat (seskupené hodnoty s počtem výskytů, úprava hodnot i počtu výskytů, mazání záznamů).\nSTATS: souhrn pro vybrané pole – nahoře přepínač pole (je-li více polí), zaškrtávátko Číst hodnoty v paměti (skryje/přidá sekci Všechny hodnoty v paměti a ovlivní hlasové čtení), tabulka vypočtených statistik (N, MIN, MAX, SUM, MEAN, VAR, SD, MED, MODE, CV, WMEAN, WVAR, WSD, WCV) a tlačítko Pořadí čtení pro přizpůsobení čtení.\nPokročilé funkce: MEAN/SD/VAR/SUM/MED/MODE/CV/WMEAN/WVAR/WSD/WCV/MIN/MAX + čtení poslední dávky. Více polí: hodnoty zadávej jako např. 80;2 pro WMEAN (hodnota;váha). Jednotky polí lze nastavit při vytváření/editaci sady a zobrazují se v souhrnu.';
 
   @override
-  String get tutorialElectrician => 'Režim Elektro – Ohmův zákon, stejnosměrný výkon a reaktance.\n\nTlačítka: OHM_V (U) OHM_I (I) OHM_R (R) PWR_P (výkon) REACT_XC (kapacitní reaktance) REACT_XL (induktivní reaktance) C ; 7 8 9 / 4 5 6 * 1 2 3 - 0 . DEL + ANS =.\nNejprve zvolte co počítat (OHM_V/I/R/PWR_P/REACT_XC/REACT_XL, zvýrazní se), pak zadejte dvě hodnoty oddělené ; např. 12;4 a =.\nU = I×R, I = U/R, R = U/I. Výsledek se ohlásí s jednotkou a prefixem (mili/kilo/mega). Chyba dělení nulou se ohlásí.\nPWR_P – výkon: nejprve zvolte kombinaci známých veličin (napětí a proud P = U×I, proud a odpor P = I²×R, napětí a odpor P = U²/R), pak zadejte dvě hodnoty oddělené středníkem, např. 12;4 → 48 W. Výkon se zobrazuje ve wattech.\nREACT_XC – kapacitní reaktance Xc = 1/(2πfC): zadejte frekvenci v hertzech a kapacitu v mikrofaradech, např. 50;100 → 31,83 Ω. Kapacita v µF, výsledek v ohmech s prefixy.\nREACT_XL – induktivní reaktance XL = 2πfL: zadejte frekvenci v hertzech a indukčnost v milihenrych, např. 50;100 → 31,42 Ω. Indukčnost v mH, výsledek v ohmech s prefixy.';
+  String get tutorialElectrician => 'Režim Elektro – Ohmův zákon, stejnosměrný a střídavý výkon, reaktance.\n\nTlačítka: OHM_V (U) OHM_I (I) OHM_R (R) PWR_P (stejnosměrný výkon) AC_PWR (střídavý výkon) REACT_XC (kapacitní reaktance) REACT_XL (induktivní reaktance) C ; 7 8 9 / 4 5 6 * 1 2 3 - 0 . DEL + ANS =.\nNejprve zvolte co počítat, pak zadejte hodnoty oddělené ; a stiskněte =.\nU = I×R, I = U/R, R = U/I. Výsledek se ohlásí s jednotkou a prefixem (mili/kilo/mega). Chyba dělení nulou se ohlásí.\nPWR_P – stejnosměrný výkon: nejprve zvolte kombinaci známých veličin (napětí a proud P = U×I, proud a odpor P = I²×R, napětí a odpor P = U²/R), pak zadejte dvě hodnoty oddělené středníkem, např. 12;4 → 48 W.\nAC_PWR – jednofázový střídavý výkon (U a I jsou efektivní hodnoty RMS, úhel φ ve stupních):\n- Činný výkon P = U × I × cos φ [W]: zadejte U;I;φ, např. 230;2;30 → 398,37 W.\n- Zdánlivý výkon S = U × I [VA]: zadejte U;I, např. 230;2 → 460 VA.\n- Jalový výkon Q = U × I × sin φ [var]: zadejte U;I;φ, např. 230;2;30 → 230 var. Kladné φ znamená induktivní charakter (+Q), záporné φ kapacitní charakter (−Q).\nREACT_XC – kapacitní reaktance Xc = 1/(2πfC): zadejte frekvenci v hertzech a kapacitu v mikrofaradech, např. 50;100 → 31,83 Ω.\nREACT_XL – induktivní reaktance XL = 2πfL: zadejte frekvenci v hertzech a indukčnost v milihenrych, např. 50;100 → 31,42 Ω.';
 
   @override
   String get tutorialUnit => 'Režim Převody jednotek.\n\nKategorie: Délka, Hmotnost, Plocha, Objem, Tlak, Čas, Napětí, Proud, Odpor, Výkon.\nNa hlavní obrazovce vyberte kategorii, jednotku Z a Na (např. m → km), zadejte číslo a stiskněte PŘEVÉST nebo =. Výsledek se ohlásí i zapíše do historie (\"Převedeno z … na …\").\nKlávesnice v tomto režimu jen číselná (C 0-9 . DEL =).';
@@ -1599,4 +1599,55 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get decimalComma => 'Desetinná čárka';
+
+  @override
+  String get acPowerSelectionTitle => 'Vyberte druh střídavého výkonu';
+
+  @override
+  String get acPowerLabelActive => 'Činný výkon P';
+
+  @override
+  String get acPowerLabelApparent => 'Zdánlivý výkon S';
+
+  @override
+  String get acPowerLabelReactive => 'Jalový výkon Q';
+
+  @override
+  String get acPowerFormulaActive => 'P = U × I × cos φ [W]';
+
+  @override
+  String get acPowerFormulaApparent => 'S = U × I [VA]';
+
+  @override
+  String get acPowerFormulaReactive => 'Q = U × I × sin φ [var]';
+
+  @override
+  String get acPowerInstructionActive => 'Činný výkon P. Zadejte efektivní napětí ve voltech, proud v ampérech a úhel fí ve stupních, oddělené středníkem.';
+
+  @override
+  String get acPowerInstructionApparent => 'Zdánlivý výkon S. Zadejte efektivní napětí ve voltech a proud v ampérech, oddělené středníkem.';
+
+  @override
+  String get acPowerInstructionReactive => 'Jalový výkon Q. Zadejte efektivní napětí ve voltech, proud v ampérech a úhel fí ve stupních, oddělené středníkem.';
+
+  @override
+  String get calcNameAcActivePower => 'Činný výkon';
+
+  @override
+  String get calcNameAcApparentPower => 'Zdánlivý výkon';
+
+  @override
+  String get calcNameAcReactivePower => 'Jalový výkon';
+
+  @override
+  String get calcInputAcActivePower => 'napětí ve voltech, proud v ampérech a úhel fí ve stupních';
+
+  @override
+  String get calcInputAcApparentPower => 'napětí ve voltech a proud v ampérech';
+
+  @override
+  String get calcInputAcReactivePower => 'napětí ve voltech, proud v ampérech a úhel fí ve stupních';
+
+  @override
+  String get elecThreeValuesError => 'Zadejte prosím přesně tři hodnoty oddělené středníkem (;).';
 }

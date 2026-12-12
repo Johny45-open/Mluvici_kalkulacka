@@ -24,6 +24,36 @@ void main() {
     test('S', () => expect(apparentPower(10, 2), 20));
     test('P', () => expect(activePower(10, 2, 60), closeTo(10, 1e-9)));
     test('Q', () => expect(reactivePower(10, 2, 30), closeTo(10, 1e-9)));
+    test('P = 398.37 W for 230 V, 2 A, 30 deg', () {
+      expect(activePower(230, 2, 30), closeTo(398.3716857, 1e-2));
+    });
+    test('S = 460 VA for 230 V, 2 A', () {
+      expect(apparentPower(230, 2), 460.0);
+    });
+    test('Q = 230 var for 230 V, 2 A, 30 deg', () {
+      expect(reactivePower(230, 2, 30), closeTo(230.0, 1e-9));
+    });
+    test('Q = -230 var for 230 V, 2 A, -30 deg', () {
+      expect(reactivePower(230, 2, -30), closeTo(-230.0, 1e-9));
+    });
+    test('phi = 0 deg', () {
+      expect(activePower(230, 2, 0), 460.0);
+      expect(reactivePower(230, 2, 0), 0.0);
+    });
+    test('zero RMS values allowed', () {
+      expect(activePower(0, 2, 30), 0.0);
+      expect(apparentPower(230, 0), 0.0);
+      expect(reactivePower(0, 0, 30), 0.0);
+    });
+    test('negative RMS values throw', () {
+      expect(() => activePower(-230, 2, 30), throwsA(isA<ElectricianInputException>()));
+      expect(() => apparentPower(230, -2), throwsA(isA<ElectricianInputException>()));
+      expect(() => reactivePower(-230, 2, 30), throwsA(isA<ElectricianInputException>()));
+    });
+    test('phi out of range throws', () {
+      expect(() => activePower(230, 2, 181), throwsA(isA<ElectricianInputException>()));
+      expect(() => reactivePower(230, 2, -181), throwsA(isA<ElectricianInputException>()));
+    });
   });
   group('Wire', () {
     test('R', () => expect(wireResistance(0.0175, 100, 2.5), closeTo(0.7, 1e-9)));

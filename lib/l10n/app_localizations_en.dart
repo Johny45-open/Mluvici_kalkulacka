@@ -105,7 +105,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tutorialStatistics => 'Statistics mode – data sets.\n\nButtons: SETS MC MR M+ STATS C DEL / 7 8 9 * 4 5 6 - 1 2 3 + 0 . ; =.\nSETS: manage sets and folders – see Sets & Reading tab.\nM+ short: stores display numbers (separator ;) to the active set. A Review before saving dialog always appears, letting you check, edit and save the values with the Save button. M+ long / Ctrl+M: enter a repeat count for bulk insertion.\nMC: clear set. MR: view/edit data (grouped values with occurrence counts, edit values and occurrence counts, delete records).\nSTATS: summary for selected field – field switcher at top (if multiple fields), checkbox Read values in memory (hides/shows All values section and affects speech), table of computed statistics (N, MIN, MAX, SUM, MEAN, VAR, SD, MED, MODE, CV, WMEAN, WVAR, WSD, WCV) and Reading order button for customization.\nAdvanced: MEAN/SD/VAR/SUM/MED/MODE/CV/WMEAN/WVAR/WSD/WCV/MIN/MAX + read last batch. Multiple fields: enter as e.g. 80;2 for WMEAN (value;weight). Field units can be set when creating/editing a set and appear in the summary.';
 
   @override
-  String get tutorialElectrician => 'Electrical mode – Ohm\'s law, DC power, and reactance.\n\nButtons: OHM_V (U) OHM_I (I) OHM_R (R) PWR_P (power) REACT_XC (capacitive reactance) REACT_XL (inductive reactance) C ; 7 8 9 / 4 5 6 * 1 2 3 - 0 . DEL + ANS =.\nFirst choose what to calculate (OHM_V/I/R/PWR_P/REACT_XC/REACT_XL, highlighted), then enter two values separated by ; e.g. 12;4 and =.\nU = I×R, I = U/R, R = U/I. Result is announced with unit and prefix (milli/kilo/mega). Division by zero is announced.\nPWR_P – power: first choose the known quantities (voltage & current P = U×I, current & resistance P = I²×R, voltage & resistance P = U²/R), then enter two values separated by ; e.g. 12;4 → 48 W. Power is shown in watts.\nREACT_XC – capacitive reactance Xc = 1/(2πfC): enter frequency in hertz and capacitance in microfarads, e.g. 50;100 → 31.83 Ω. Capacitance in µF, result in ohms with prefixes.\nREACT_XL – inductive reactance XL = 2πfL: enter frequency in hertz and inductance in millihenries, e.g. 50;100 → 31.42 Ω. Inductance in mH, result in ohms with prefixes.';
+  String get tutorialElectrician => 'Electrical mode – Ohm\'s law, DC and AC power, and reactance.\n\nButtons: OHM_V (U) OHM_I (I) OHM_R (R) PWR_P (DC power) AC_PWR (AC power) REACT_XC (capacitive reactance) REACT_XL (inductive reactance) C ; 7 8 9 / 4 5 6 * 1 2 3 - 0 . DEL + ANS =.\nFirst choose what to calculate, then enter values separated by ; and press =.\nU = I×R, I = U/R, R = U/I. Result is announced with unit and prefix (milli/kilo/mega). Division by zero is announced.\nPWR_P – DC power: first choose the known quantities (voltage & current P = U×I, current & resistance P = I²×R, voltage & resistance P = U²/R), then enter two values separated by ; e.g. 12;4 → 48 W.\nAC_PWR – single-phase AC power (U and I are RMS values, angle φ in degrees):\n- Active power P = U × I × cos φ [W]: enter U;I;φ, e.g. 230;2;30 → 398.37 W.\n- Apparent power S = U × I [VA]: enter U;I, e.g. 230;2 → 460 VA.\n- Reactive power Q = U × I × sin φ [var]: enter U;I;φ, e.g. 230;2;30 → 230 var. Positive φ means inductive (+Q), negative φ means capacitive (−Q).\nREACT_XC – capacitive reactance Xc = 1/(2πfC): enter frequency in hertz and capacitance in microfarads, e.g. 50;100 → 31.83 Ω.\nREACT_XL – inductive reactance XL = 2πfL: enter frequency in hertz and inductance in millihenries, e.g. 50;100 → 31.42 Ω.';
 
   @override
   String get tutorialUnit => 'Unit conversion mode.\n\nCategories: Length, Mass, Area, Volume, Pressure, Time, Voltage, Current, Resistance, Power.\nOn the main screen pick category, From and To units (e.g. m → km), enter a number and press CONVERT or =. Result is announced and added to history (\"Converted from … to …\").\nKeyboard is numeric only (C 0-9 . DEL =).';
@@ -1599,4 +1599,55 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get decimalComma => 'Decimal comma';
+
+  @override
+  String get acPowerSelectionTitle => 'Select AC power type';
+
+  @override
+  String get acPowerLabelActive => 'Active power P';
+
+  @override
+  String get acPowerLabelApparent => 'Apparent power S';
+
+  @override
+  String get acPowerLabelReactive => 'Reactive power Q';
+
+  @override
+  String get acPowerFormulaActive => 'P = U × I × cos φ [W]';
+
+  @override
+  String get acPowerFormulaApparent => 'S = U × I [VA]';
+
+  @override
+  String get acPowerFormulaReactive => 'Q = U × I × sin φ [var]';
+
+  @override
+  String get acPowerInstructionActive => 'Active power P. Enter RMS voltage in volts, current in amperes, and angle phi in degrees, separated by semicolons.';
+
+  @override
+  String get acPowerInstructionApparent => 'Apparent power S. Enter RMS voltage in volts and current in amperes, separated by a semicolon.';
+
+  @override
+  String get acPowerInstructionReactive => 'Reactive power Q. Enter RMS voltage in volts, current in amperes, and angle phi in degrees, separated by semicolons.';
+
+  @override
+  String get calcNameAcActivePower => 'Active power';
+
+  @override
+  String get calcNameAcApparentPower => 'Apparent power';
+
+  @override
+  String get calcNameAcReactivePower => 'Reactive power';
+
+  @override
+  String get calcInputAcActivePower => 'voltage in volts, current in amperes, and angle phi in degrees';
+
+  @override
+  String get calcInputAcApparentPower => 'voltage in volts and current in amperes';
+
+  @override
+  String get calcInputAcReactivePower => 'voltage in volts, current in amperes, and angle phi in degrees';
+
+  @override
+  String get elecThreeValuesError => 'Please enter exactly three values separated by semicolons (;).';
 }

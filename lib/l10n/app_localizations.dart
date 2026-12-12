@@ -287,7 +287,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutorialElectrician.
   ///
   /// In en, this message translates to:
-  /// **'Electrical mode – Ohm\'s law, DC power, and reactance.\n\nButtons: OHM_V (U) OHM_I (I) OHM_R (R) PWR_P (power) REACT_XC (capacitive reactance) REACT_XL (inductive reactance) C ; 7 8 9 / 4 5 6 * 1 2 3 - 0 . DEL + ANS =.\nFirst choose what to calculate (OHM_V/I/R/PWR_P/REACT_XC/REACT_XL, highlighted), then enter two values separated by ; e.g. 12;4 and =.\nU = I×R, I = U/R, R = U/I. Result is announced with unit and prefix (milli/kilo/mega). Division by zero is announced.\nPWR_P – power: first choose the known quantities (voltage & current P = U×I, current & resistance P = I²×R, voltage & resistance P = U²/R), then enter two values separated by ; e.g. 12;4 → 48 W. Power is shown in watts.\nREACT_XC – capacitive reactance Xc = 1/(2πfC): enter frequency in hertz and capacitance in microfarads, e.g. 50;100 → 31.83 Ω. Capacitance in µF, result in ohms with prefixes.\nREACT_XL – inductive reactance XL = 2πfL: enter frequency in hertz and inductance in millihenries, e.g. 50;100 → 31.42 Ω. Inductance in mH, result in ohms with prefixes.'**
+  /// **'Electrical mode – Ohm\'s law, DC and AC power, and reactance.\n\nButtons: OHM_V (U) OHM_I (I) OHM_R (R) PWR_P (DC power) AC_PWR (AC power) REACT_XC (capacitive reactance) REACT_XL (inductive reactance) C ; 7 8 9 / 4 5 6 * 1 2 3 - 0 . DEL + ANS =.\nFirst choose what to calculate, then enter values separated by ; and press =.\nU = I×R, I = U/R, R = U/I. Result is announced with unit and prefix (milli/kilo/mega). Division by zero is announced.\nPWR_P – DC power: first choose the known quantities (voltage & current P = U×I, current & resistance P = I²×R, voltage & resistance P = U²/R), then enter two values separated by ; e.g. 12;4 → 48 W.\nAC_PWR – single-phase AC power (U and I are RMS values, angle φ in degrees):\n- Active power P = U × I × cos φ [W]: enter U;I;φ, e.g. 230;2;30 → 398.37 W.\n- Apparent power S = U × I [VA]: enter U;I, e.g. 230;2 → 460 VA.\n- Reactive power Q = U × I × sin φ [var]: enter U;I;φ, e.g. 230;2;30 → 230 var. Positive φ means inductive (+Q), negative φ means capacitive (−Q).\nREACT_XC – capacitive reactance Xc = 1/(2πfC): enter frequency in hertz and capacitance in microfarads, e.g. 50;100 → 31.83 Ω.\nREACT_XL – inductive reactance XL = 2πfL: enter frequency in hertz and inductance in millihenries, e.g. 50;100 → 31.42 Ω.'**
   String get tutorialElectrician;
 
   /// No description provided for @tutorialUnit.
@@ -2959,6 +2959,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Decimal comma'**
   String get decimalComma;
+
+  /// No description provided for @acPowerSelectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Select AC power type'**
+  String get acPowerSelectionTitle;
+
+  /// No description provided for @acPowerLabelActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active power P'**
+  String get acPowerLabelActive;
+
+  /// No description provided for @acPowerLabelApparent.
+  ///
+  /// In en, this message translates to:
+  /// **'Apparent power S'**
+  String get acPowerLabelApparent;
+
+  /// No description provided for @acPowerLabelReactive.
+  ///
+  /// In en, this message translates to:
+  /// **'Reactive power Q'**
+  String get acPowerLabelReactive;
+
+  /// No description provided for @acPowerFormulaActive.
+  ///
+  /// In en, this message translates to:
+  /// **'P = U × I × cos φ [W]'**
+  String get acPowerFormulaActive;
+
+  /// No description provided for @acPowerFormulaApparent.
+  ///
+  /// In en, this message translates to:
+  /// **'S = U × I [VA]'**
+  String get acPowerFormulaApparent;
+
+  /// No description provided for @acPowerFormulaReactive.
+  ///
+  /// In en, this message translates to:
+  /// **'Q = U × I × sin φ [var]'**
+  String get acPowerFormulaReactive;
+
+  /// No description provided for @acPowerInstructionActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active power P. Enter RMS voltage in volts, current in amperes, and angle phi in degrees, separated by semicolons.'**
+  String get acPowerInstructionActive;
+
+  /// No description provided for @acPowerInstructionApparent.
+  ///
+  /// In en, this message translates to:
+  /// **'Apparent power S. Enter RMS voltage in volts and current in amperes, separated by a semicolon.'**
+  String get acPowerInstructionApparent;
+
+  /// No description provided for @acPowerInstructionReactive.
+  ///
+  /// In en, this message translates to:
+  /// **'Reactive power Q. Enter RMS voltage in volts, current in amperes, and angle phi in degrees, separated by semicolons.'**
+  String get acPowerInstructionReactive;
+
+  /// No description provided for @calcNameAcActivePower.
+  ///
+  /// In en, this message translates to:
+  /// **'Active power'**
+  String get calcNameAcActivePower;
+
+  /// No description provided for @calcNameAcApparentPower.
+  ///
+  /// In en, this message translates to:
+  /// **'Apparent power'**
+  String get calcNameAcApparentPower;
+
+  /// No description provided for @calcNameAcReactivePower.
+  ///
+  /// In en, this message translates to:
+  /// **'Reactive power'**
+  String get calcNameAcReactivePower;
+
+  /// No description provided for @calcInputAcActivePower.
+  ///
+  /// In en, this message translates to:
+  /// **'voltage in volts, current in amperes, and angle phi in degrees'**
+  String get calcInputAcActivePower;
+
+  /// No description provided for @calcInputAcApparentPower.
+  ///
+  /// In en, this message translates to:
+  /// **'voltage in volts and current in amperes'**
+  String get calcInputAcApparentPower;
+
+  /// No description provided for @calcInputAcReactivePower.
+  ///
+  /// In en, this message translates to:
+  /// **'voltage in volts, current in amperes, and angle phi in degrees'**
+  String get calcInputAcReactivePower;
+
+  /// No description provided for @elecThreeValuesError.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter exactly three values separated by semicolons (;).'**
+  String get elecThreeValuesError;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

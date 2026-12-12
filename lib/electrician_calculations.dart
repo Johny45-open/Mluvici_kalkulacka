@@ -76,23 +76,37 @@ double reactanceInductive(double frequency, double inductanceMilliHenries) {
 
 double _degToRad(double deg) => deg * pi / 180.0;
 
-double activePower(double voltage, double current, double phiDegrees) {
-  _requireFinite(voltage, 'voltage');
-  _requireFinite(current, 'current');
+double _requireNonNegative(double v, String name) {
+  _requireFinite(v, name);
+  if (v < 0) throw ElectricianInputException('$name must not be negative');
+  return v;
+}
+
+double _requirePhiRange(double phiDegrees) {
   _requireFinite(phiDegrees, 'phi');
+  if (phiDegrees < -180 || phiDegrees > 180) {
+    throw const ElectricianInputException('phi must be between -180 and 180 degrees');
+  }
+  return phiDegrees;
+}
+
+double activePower(double voltage, double current, double phiDegrees) {
+  _requireNonNegative(voltage, 'voltage');
+  _requireNonNegative(current, 'current');
+  _requirePhiRange(phiDegrees);
   return voltage * current * cos(_degToRad(phiDegrees));
 }
 
 double apparentPower(double voltage, double current) {
-  _requireFinite(voltage, 'voltage');
-  _requireFinite(current, 'current');
+  _requireNonNegative(voltage, 'voltage');
+  _requireNonNegative(current, 'current');
   return voltage * current;
 }
 
 double reactivePower(double voltage, double current, double phiDegrees) {
-  _requireFinite(voltage, 'voltage');
-  _requireFinite(current, 'current');
-  _requireFinite(phiDegrees, 'phi');
+  _requireNonNegative(voltage, 'voltage');
+  _requireNonNegative(current, 'current');
+  _requirePhiRange(phiDegrees);
   return voltage * current * sin(_degToRad(phiDegrees));
 }
 

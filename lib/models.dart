@@ -591,7 +591,15 @@ List<CalculationHistoryEntry> parseHistoryStrings(List<String> raw) {
 
 enum DisplayFormat { standard, fix, sci, eng }
 
-enum ElectricianCalculation { voltage, current, resistance, power, reactanceCapacitive, reactanceInductive }
+enum ElectricianCalculation {
+  voltage,
+  current,
+  resistance,
+  power,
+  acPower,
+  reactanceCapacitive,
+  reactanceInductive,
+}
 
 enum ScreenReaderMode { auto, on, off }
 

@@ -164,6 +164,13 @@ enum _ElectricianPowerCombination {
   voltageResistance, // P = U² / R (zadáno: napětí;odpor)
 }
 
+/// Druh jednofázového střídavého výkonu (AC_PWR).
+enum _ElectricianAcPowerType {
+  active, // P = U × I × cos φ [W] (zadáno: U;I;φ)
+  apparent, // S = U × I [VA] (zadáno: U;I)
+  reactive, // Q = U × I × sin φ [var] (zadáno: U;I;φ)
+}
+
 class _CalculatorScreenState extends State<CalculatorScreen>
     with WidgetsBindingObserver {
   static const int _kKeypadColumns = 4;
@@ -1144,6 +1151,10 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   /// kombinaci nezmění; null dokud kombinaci ještě nevybral.
   _ElectricianPowerCombination? _electricianPowerCombination;
 
+  /// Vybraný druh střídavého výkonu (AC_PWR).
+  /// Platí dokud uživatel druh nezmění; null dokud jej ještě nevybral.
+  _ElectricianAcPowerType? _electricianAcPowerType;
+
   // --- Měnový režim ---
   Map<String, double> _currencyRates = {
     'CZK': 1.0,
@@ -1914,6 +1925,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     'OHM_I': ['Proud', 'Current'],
     'OHM_R': ['Odpor', 'Resistance'],
     'PWR_P': ['Výkon', 'Power'],
+    'AC_PWR': ['Střídavý výkon', 'AC power'],
     'REACT_XC': ['Kapacitní reaktance', 'Capacitive reactance'],
     'REACT_XL': ['Induktivní reaktance', 'Inductive reactance'],
     'PAR': ['Paralelně', 'In parallel'],
@@ -2647,6 +2659,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         return ElectricianCalculation.resistance;
       case 'PWR_P':
         return ElectricianCalculation.power;
+      case 'AC_PWR':
+        return ElectricianCalculation.acPower;
       case 'REACT_XC':
         return ElectricianCalculation.reactanceCapacitive;
       case 'REACT_XL':
@@ -2666,6 +2680,17 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         return _l10n.calcNameResistance;
       case ElectricianCalculation.power:
         return _l10n.calcNamePower;
+      case ElectricianCalculation.acPower:
+        switch (_electricianAcPowerType) {
+          case _ElectricianAcPowerType.active:
+            return _l10n.calcNameAcActivePower;
+          case _ElectricianAcPowerType.apparent:
+            return _l10n.calcNameAcApparentPower;
+          case _ElectricianAcPowerType.reactive:
+            return _l10n.calcNameAcReactivePower;
+          case null:
+            return _getButtonName('AC_PWR');
+        }
       case ElectricianCalculation.reactanceCapacitive:
         return _l10n.calcNameReactanceCapacitive;
       case ElectricianCalculation.reactanceInductive:
@@ -2683,6 +2708,17 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         return 'OHM_R';
       case ElectricianCalculation.power:
         return 'PWR_P';
+      case ElectricianCalculation.acPower:
+        switch (_electricianAcPowerType) {
+          case _ElectricianAcPowerType.active:
+            return 'AC_P';
+          case _ElectricianAcPowerType.apparent:
+            return 'AC_S';
+          case _ElectricianAcPowerType.reactive:
+            return 'AC_Q';
+          case null:
+            return 'AC_PWR';
+        }
       case ElectricianCalculation.reactanceCapacitive:
         return 'REACT_XC';
       case ElectricianCalculation.reactanceInductive:
@@ -2708,6 +2744,17 @@ class _CalculatorScreenState extends State<CalculatorScreen>
             return _l10n.calcInputPowerVoltageResistance;
           case null:
             return _l10n.calcInputPowerVoltageCurrent;
+        }
+      case ElectricianCalculation.acPower:
+        switch (_electricianAcPowerType) {
+          case _ElectricianAcPowerType.active:
+            return _l10n.calcInputAcActivePower;
+          case _ElectricianAcPowerType.apparent:
+            return _l10n.calcInputAcApparentPower;
+          case _ElectricianAcPowerType.reactive:
+            return _l10n.calcInputAcReactivePower;
+          case null:
+            return _l10n.calcInputAcActivePower;
         }
       case ElectricianCalculation.reactanceCapacitive:
         return _l10n.calcInputReactanceCapacitive;
@@ -2741,6 +2788,20 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           break;
         case ElectricianCalculation.power:
           unit = 'watt';
+          break;
+        case ElectricianCalculation.acPower:
+          switch (_electricianAcPowerType) {
+            case _ElectricianAcPowerType.apparent:
+              unit = 'volt-ampere';
+              break;
+            case _ElectricianAcPowerType.reactive:
+              unit = 'var';
+              break;
+            case _ElectricianAcPowerType.active:
+            case null:
+              unit = 'watt';
+              break;
+          }
           break;
         case ElectricianCalculation.reactanceCapacitive:
         case ElectricianCalculation.reactanceInductive:
@@ -2789,6 +2850,20 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         break;
       case ElectricianCalculation.power:
         unit = 'watt';
+        break;
+      case ElectricianCalculation.acPower:
+        switch (_electricianAcPowerType) {
+          case _ElectricianAcPowerType.apparent:
+            unit = 'voltampér';
+            break;
+          case _ElectricianAcPowerType.reactive:
+            unit = 'var';
+            break;
+          case _ElectricianAcPowerType.active:
+          case null:
+            unit = 'watt';
+            break;
+        }
         break;
       case ElectricianCalculation.reactanceCapacitive:
       case ElectricianCalculation.reactanceInductive:
@@ -2842,15 +2917,27 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       unawaited(_showPowerCombinationDialog());
       return;
     }
+    if (calculation == ElectricianCalculation.acPower) {
+      unawaited(_showAcPowerTypeDialog());
+      return;
+    }
     final calculationName = _getElectricianCalculationName(calculation);
     final inputDescription = _getElectricianInputDescription(calculation);
     say(_l10n.calcIntro(calculationName, inputDescription));
   }
 
-  List<double> _parseElectricianInputValues(String input) {
+  List<double> _parseElectricianInputValues(
+    String input, {
+    int expectedCount = 2,
+  }) {
     final parts = input.split(';');
-    if (parts.length != 2 || parts.any((part) => part.trim().isEmpty)) {
-      throw _ElectricianInputException(_l10n.elecTwoValuesError);
+    if (parts.length != expectedCount ||
+        parts.any((part) => part.trim().isEmpty)) {
+      throw _ElectricianInputException(
+        expectedCount == 3
+            ? _l10n.elecThreeValuesError
+            : _l10n.elecTwoValuesError,
+      );
     }
 
     try {
@@ -2861,11 +2948,38 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   }
 
   double _calculateElectricianResult(String input) {
+    if (_selectedElectricianCalculation == ElectricianCalculation.acPower) {
+      final acType = _electricianAcPowerType;
+      if (acType == null) {
+        throw _ElectricianInputException(_l10n.acPowerSelectionTitle);
+      }
+      final expectedCount =
+          acType == _ElectricianAcPowerType.apparent ? 2 : 3;
+      final values = _parseElectricianInputValues(
+        input,
+        expectedCount: expectedCount,
+      );
+      try {
+        switch (acType) {
+          case _ElectricianAcPowerType.active:
+            return activePower(values[0], values[1], values[2]);
+          case _ElectricianAcPowerType.apparent:
+            return apparentPower(values[0], values[1]);
+          case _ElectricianAcPowerType.reactive:
+            return reactivePower(values[0], values[1], values[2]);
+        }
+      } on ElectricianInputException catch (e) {
+        throw _ElectricianInputException(e.message);
+      }
+    }
+
     final values = _parseElectricianInputValues(input);
     final first = values[0];
     final second = values[1];
 
     switch (_selectedElectricianCalculation) {
+      case ElectricianCalculation.acPower:
+        throw StateError('acPower is handled above');
       case ElectricianCalculation.voltage:
         return first * second;
       case ElectricianCalculation.current:
@@ -3030,6 +3144,91 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         return _l10n.powerInstructionCurrentResistance;
       case _ElectricianPowerCombination.voltageResistance:
         return _l10n.powerInstructionVoltageResistance;
+    }
+  }
+
+  /// Dialog s výběrem druhu jednofázového střídavého výkonu (AC_PWR).
+  Future<void> _showAcPowerTypeDialog() async {
+    await showAppDialog<void>(
+      context: context,
+      dialogLabel: _l10n.acPowerSelectionTitle,
+      announceRouteNameOnWindows: false,
+      builder: (dialogContext) => AlertDialog(
+        semanticLabel: _l10n.acPowerSelectionTitle,
+        title: Semantics(
+          header: true,
+          child: Text(_l10n.acPowerSelectionTitle),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            const SizedBox(height: 16),
+            for (final type in _ElectricianAcPowerType.values)
+              RadioListTile<_ElectricianAcPowerType>(
+                title: Text(_acPowerTypeLabel(type)),
+                subtitle: Text(_acPowerTypeFormula(type)),
+                value: type,
+                groupValue: _electricianAcPowerType,
+                controlAffinity: ListTileControlAffinity.leading,
+                onChanged: (v) {
+                  if (v == null) return;
+                  final previous = _electricianAcPowerType;
+                  setState(() {
+                    _electricianAcPowerType = v;
+                    if (previous != null &&
+                        previous != v &&
+                        display.isNotEmpty) {
+                      display = '';
+                      _cursorPosition = 0;
+                    }
+                  });
+                  Navigator.of(dialogContext).pop();
+                  say(_acPowerTypeInstruction(v));
+                },
+              ),
+          ],
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(_s('Zavřít', 'Close')),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _acPowerTypeLabel(_ElectricianAcPowerType type) {
+    switch (type) {
+      case _ElectricianAcPowerType.active:
+        return _l10n.acPowerLabelActive;
+      case _ElectricianAcPowerType.apparent:
+        return _l10n.acPowerLabelApparent;
+      case _ElectricianAcPowerType.reactive:
+        return _l10n.acPowerLabelReactive;
+    }
+  }
+
+  String _acPowerTypeFormula(_ElectricianAcPowerType type) {
+    switch (type) {
+      case _ElectricianAcPowerType.active:
+        return _l10n.acPowerFormulaActive;
+      case _ElectricianAcPowerType.apparent:
+        return _l10n.acPowerFormulaApparent;
+      case _ElectricianAcPowerType.reactive:
+        return _l10n.acPowerFormulaReactive;
+    }
+  }
+
+  String _acPowerTypeInstruction(_ElectricianAcPowerType type) {
+    switch (type) {
+      case _ElectricianAcPowerType.active:
+        return _l10n.acPowerInstructionActive;
+      case _ElectricianAcPowerType.apparent:
+        return _l10n.acPowerInstructionApparent;
+      case _ElectricianAcPowerType.reactive:
+        return _l10n.acPowerInstructionReactive;
     }
   }
 
@@ -6225,6 +6424,20 @@ class _CalculatorScreenState extends State<CalculatorScreen>
             break; // Omega symbol
           case ElectricianCalculation.power:
             unit = 'W';
+            break;
+          case ElectricianCalculation.acPower:
+            switch (_electricianAcPowerType) {
+              case _ElectricianAcPowerType.apparent:
+                unit = 'VA';
+                break;
+              case _ElectricianAcPowerType.reactive:
+                unit = 'var';
+                break;
+              case _ElectricianAcPowerType.active:
+              case null:
+                unit = 'W';
+                break;
+            }
             break;
           case ElectricianCalculation.reactanceCapacitive:
           case ElectricianCalculation.reactanceInductive:
@@ -13490,8 +13703,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           'OHM_V',
           'OHM_I',
           'OHM_R',
-           'PWR_P',
-           'REACT_XC',
+          'PWR_P',
+          'AC_PWR',
+          'REACT_XC',
            'REACT_XL',
            'C',
            ';',
