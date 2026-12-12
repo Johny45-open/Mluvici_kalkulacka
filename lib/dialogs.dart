@@ -2924,6 +2924,14 @@ class _AccessibilityDialogState extends State<_AccessibilityDialog> {
       (p) => p.id == editingId,
       orElse: () => widget.parent._getActiveAccessibilityProfile(),
     );
+    // Název trasy NESMÍ obsahovat dvojtečku: Navigator parsuje
+    // routeSettings.name přes Uri.parse (SystemNavigator
+    // .routeInformationUpdated) a „Upravit profil: X“ by spadlo
+    // s FormatException (dvojtečka + mezera = neplatné URI schéma).
+    // Přístupný název dialogu drží semanticLabel v
+    // _AccessibilityProfileEditorDialog (s dvojtečkou); fallback na
+    // Windows je u tohoto dialogu vypnutý, aby se jméno neoznamovalo
+    // dvakrát.
     final routeName =
         'Upravit profil ${widget.parent._displayProfileName(profileForName)}';
     widget.parent

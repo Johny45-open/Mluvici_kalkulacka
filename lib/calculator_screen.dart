@@ -16501,6 +16501,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                             ),
                           ),
                           trailing: PopupMenuButton<String>(
+                            // Popisný název pro čtečku (TalkBack/NVDA) –
+                            // bez tooltipu by tlačítko nemělo žádný label.
+                            tooltip: _s('Možnosti složky', 'Folder options'),
                             onSelected: (v) {
                               if (v == 'rename')
                                 _showRenameStatsFolderDialog(ctx, f, () {
