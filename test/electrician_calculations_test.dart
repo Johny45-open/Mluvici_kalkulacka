@@ -59,6 +59,27 @@ void main() {
     test('R', () => expect(wireResistance(0.0175, 100, 2.5), closeTo(0.7, 1e-9)));
     test('zero section throws', () => expect(() => wireResistance(0.0175, 100, 0), throwsA(isA<ElectricianInputException>())));
     test('negative throws', () => expect(() => wireResistance(-1, 100, 2.5), throwsA(isA<ElectricianInputException>())));
+    test('other section', () => expect(wireResistance(0.0175, 100, 1.5), closeTo(0.0175 * 100 / 1.5, 1e-9)));
+    test('other length', () => expect(wireResistance(0.028, 250, 4), closeTo(1.75, 1e-9)));
+    test('zero rho yields zero', () => expect(wireResistance(0, 100, 2.5), 0.0));
+    test('zero length yields zero', () => expect(wireResistance(0.0175, 0, 2.5), 0.0));
+    test('negative length throws', () => expect(() => wireResistance(0.0175, -100, 2.5), throwsA(isA<ElectricianInputException>())));
+    test('negative section throws', () => expect(() => wireResistance(0.0175, 100, -2.5), throwsA(isA<ElectricianInputException>())));
+    test('negative zero section throws', () => expect(() => wireResistance(0.0175, 100, -0.0), throwsA(isA<ElectricianInputException>())));
+    test('NaN in each parameter throws', () {
+      expect(() => wireResistance(double.nan, 100, 2.5), throwsA(isA<ElectricianInputException>()));
+      expect(() => wireResistance(0.0175, double.nan, 2.5), throwsA(isA<ElectricianInputException>()));
+      expect(() => wireResistance(0.0175, 100, double.nan), throwsA(isA<ElectricianInputException>()));
+    });
+    test('infinity in each parameter throws', () {
+      expect(() => wireResistance(double.infinity, 100, 2.5), throwsA(isA<ElectricianInputException>()));
+      expect(() => wireResistance(0.0175, double.negativeInfinity, 2.5), throwsA(isA<ElectricianInputException>()));
+      expect(() => wireResistance(0.0175, 100, double.infinity), throwsA(isA<ElectricianInputException>()));
+    });
+    test('overflow result throws', () => expect(() => wireResistance(1e308, 10, 1), throwsA(isA<ElectricianInputException>())));
+    test('tiny section overflow throws', () => expect(() => wireResistance(0.0175, 100, 1e-310), throwsA(isA<ElectricianInputException>())));
+    test('underflow to zero is finite', () => expect(wireResistance(1e-300, 1e-300, 1), 0.0));
+    test('large finite result', () => expect(wireResistance(0.0175, 1e6, 0.01), closeTo(1.75e6, 1e-3)));
   });
   group('Finite', () {
     test('NaN throws', () => expect(() => voltage(double.nan, 1), throwsA(isA<ElectricianInputException>())));

@@ -110,6 +110,9 @@ double reactivePower(double voltage, double current, double phiDegrees) {
   return voltage * current * sin(_degToRad(phiDegrees));
 }
 
+/// Odpor vodiče R = ρ × l / S.
+/// [rho] měrný elektrický odpor v Ω·mm²/m, [length] délka v metrech,
+/// [section] průřez v mm². Výsledek je v ohmech.
 double wireResistance(double rho, double length, double section) {
   _requireFinite(rho, 'rho');
   _requireFinite(length, 'length');
@@ -117,5 +120,9 @@ double wireResistance(double rho, double length, double section) {
   if (rho < 0) throw const ElectricianInputException('rho must not be negative');
   if (length < 0) throw const ElectricianInputException('length must not be negative');
   if (section < 0) throw const ElectricianInputException('section must not be negative');
-  return rho * length / section;
+  final result = rho * length / section;
+  if (!result.isFinite) {
+    throw const ElectricianInputException('result must be finite');
+  }
+  return result;
 }

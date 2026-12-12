@@ -601,8 +601,9 @@ void main() {
       expect(state.lastResultForTest, '3 A');
       expect(state.lastNumericForTest, 3.0);
 
-      // OHM_R
+      // OHM_R (po stisku se zvolí způsob výpočtu odporu)
       await tapButton(tester, 'OHM_R');
+      await tapButton(tester, 'Odpor z napětí a proudu (R = U/I)');
       await tester.pumpAndSettle();
       ttsLog.clear();
       await calculate(tester, state, '12;4');

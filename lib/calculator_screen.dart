@@ -171,6 +171,12 @@ enum _ElectricianAcPowerType {
   reactive, // Q = U × I × sin φ [var] (zadáno: U;I;φ)
 }
 
+/// Způsob výpočtu odporu (OHM_R).
+enum _ElectricianResistanceType {
+  ohmLaw, // R = U / I [Ω] (zadáno: U;I)
+  wire, // R = ρ × l / S [Ω] (zadáno: ρ;l;S)
+}
+
 class _CalculatorScreenState extends State<CalculatorScreen>
     with WidgetsBindingObserver {
   static const int _kKeypadColumns = 4;
@@ -1154,6 +1160,12 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   /// Vybraný druh střídavého výkonu (AC_PWR).
   /// Platí dokud uživatel druh nezmění; null dokud jej ještě nevybral.
   _ElectricianAcPowerType? _electricianAcPowerType;
+
+  /// Vybraný způsob výpočtu odporu (OHM_R): z Ohmova zákona, nebo odpor
+  /// vodiče. Null dokud uživatel způsob nevybral – pak platí Ohmův zákon
+  /// (dosavadní chování OHM_R). Nullable (jako u výkonu) je nutné, aby
+  /// první klepnutí na volbu dialog skutečně potvrdilo.
+  _ElectricianResistanceType? _electricianResistanceType;
 
   // --- Měnový režim ---
   Map<String, double> _currencyRates = {
@@ -2677,7 +2689,13 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       case ElectricianCalculation.current:
         return _l10n.calcNameCurrent;
       case ElectricianCalculation.resistance:
-        return _l10n.calcNameResistance;
+        switch (_electricianResistanceType) {
+          case _ElectricianResistanceType.wire:
+            return _l10n.calcNameWireResistance;
+          case _ElectricianResistanceType.ohmLaw:
+          case null:
+            return _l10n.calcNameResistance;
+        }
       case ElectricianCalculation.power:
         return _l10n.calcNamePower;
       case ElectricianCalculation.acPower:
@@ -2705,7 +2723,13 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       case ElectricianCalculation.current:
         return 'OHM_I';
       case ElectricianCalculation.resistance:
-        return 'OHM_R';
+        switch (_electricianResistanceType) {
+          case _ElectricianResistanceType.wire:
+            return 'WIRE_R';
+          case _ElectricianResistanceType.ohmLaw:
+          case null:
+            return 'OHM_R';
+        }
       case ElectricianCalculation.power:
         return 'PWR_P';
       case ElectricianCalculation.acPower:
@@ -2733,7 +2757,13 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       case ElectricianCalculation.current:
         return _l10n.calcInputCurrent;
       case ElectricianCalculation.resistance:
-        return _l10n.calcInputResistance;
+        switch (_electricianResistanceType) {
+          case _ElectricianResistanceType.wire:
+            return _l10n.calcInputWireResistance;
+          case _ElectricianResistanceType.ohmLaw:
+          case null:
+            return _l10n.calcInputResistance;
+        }
       case ElectricianCalculation.power:
         switch (_electricianPowerCombination) {
           case _ElectricianPowerCombination.voltageCurrent:
@@ -2921,6 +2951,10 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       unawaited(_showAcPowerTypeDialog());
       return;
     }
+    if (calculation == ElectricianCalculation.resistance) {
+      unawaited(_showResistanceTypeDialog());
+      return;
+    }
     final calculationName = _getElectricianCalculationName(calculation);
     final inputDescription = _getElectricianInputDescription(calculation);
     say(_l10n.calcIntro(calculationName, inputDescription));
@@ -2970,6 +3004,28 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         }
       } on ElectricianInputException catch (e) {
         throw _ElectricianInputException(e.message);
+      }
+    }
+
+    if (_selectedElectricianCalculation == ElectricianCalculation.resistance &&
+        _electricianResistanceType == _ElectricianResistanceType.wire) {
+      final values = _parseElectricianInputValues(input, expectedCount: 3);
+      // Doménové chyby se hlásí lokalizovaně ze skutečných hodnot; služba
+      // zůstává autoritativní validace pro přímé volání. Do catch níže pak
+      // smí spadnout už jen přetečení výsledku z konečných vstupů.
+      if (values.any((v) => !v.isFinite)) {
+        throw _ElectricianInputException(_l10n.elecFormatError);
+      }
+      if (values[2] == 0) {
+        throw _ElectricianInputException(_l10n.elecSectionZeroError);
+      }
+      if (values.any((v) => v < 0)) {
+        throw _ElectricianInputException(_l10n.elecWireNegativeError);
+      }
+      try {
+        return wireResistance(values[0], values[1], values[2]);
+      } on ElectricianInputException catch (_) {
+        throw _ElectricianInputException(_l10n.elecInvalidResult);
       }
     }
 
@@ -3229,6 +3285,87 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         return _l10n.acPowerInstructionApparent;
       case _ElectricianAcPowerType.reactive:
         return _l10n.acPowerInstructionReactive;
+    }
+  }
+
+  /// Dialog s výběrem způsobu výpočtu odporu (OHM_R): z Ohmova zákona,
+  /// nebo odpor vodiče. Stejný vzor jako dialogy výkonu – po volbě se
+  /// dialog zavře, zazní instrukce a fokus se vrátí kalkulačce.
+  Future<void> _showResistanceTypeDialog() async {
+    await showAppDialog<void>(
+      context: context,
+      dialogLabel: _l10n.resistanceSelectionTitle,
+      announceRouteNameOnWindows: false,
+      builder: (dialogContext) => AlertDialog(
+        semanticLabel: _l10n.resistanceSelectionTitle,
+        title: Semantics(
+          header: true,
+          child: Text(_l10n.resistanceSelectionTitle),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            const SizedBox(height: 16),
+            for (final type in _ElectricianResistanceType.values)
+              RadioListTile<_ElectricianResistanceType>(
+                title: Text(_resistanceTypeLabel(type)),
+                subtitle: Text(_resistanceTypeFormula(type)),
+                value: type,
+                groupValue: _electricianResistanceType,
+                controlAffinity: ListTileControlAffinity.leading,
+                onChanged: (v) {
+                  if (v == null) return;
+                  final previous = _electricianResistanceType;
+                  setState(() {
+                    _electricianResistanceType = v;
+                    if (previous != null &&
+                        previous != v &&
+                        display.isNotEmpty) {
+                      display = '';
+                      _cursorPosition = 0;
+                    }
+                  });
+                  Navigator.of(dialogContext).pop();
+                  say(_resistanceInstruction(v));
+                },
+              ),
+          ],
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(_s('Zavřít', 'Close')),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _resistanceTypeLabel(_ElectricianResistanceType type) {
+    switch (type) {
+      case _ElectricianResistanceType.ohmLaw:
+        return _l10n.resistanceLabelOhmLaw;
+      case _ElectricianResistanceType.wire:
+        return _l10n.resistanceLabelWire;
+    }
+  }
+
+  String _resistanceTypeFormula(_ElectricianResistanceType type) {
+    switch (type) {
+      case _ElectricianResistanceType.ohmLaw:
+        return _l10n.resistanceFormulaOhmLaw;
+      case _ElectricianResistanceType.wire:
+        return _l10n.resistanceFormulaWire;
+    }
+  }
+
+  String _resistanceInstruction(_ElectricianResistanceType type) {
+    switch (type) {
+      case _ElectricianResistanceType.ohmLaw:
+        return _l10n.resistanceInstructionOhmLaw;
+      case _ElectricianResistanceType.wire:
+        return _l10n.resistanceInstructionWire;
     }
   }
 

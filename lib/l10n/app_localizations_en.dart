@@ -105,7 +105,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tutorialStatistics => 'Statistics mode – data sets.\n\nButtons: SETS MC MR M+ STATS C DEL / 7 8 9 * 4 5 6 - 1 2 3 + 0 . ; =.\nSETS: manage sets and folders – see Sets & Reading tab.\nM+ short: stores display numbers (separator ;) to the active set. A Review before saving dialog always appears, letting you check, edit and save the values with the Save button. M+ long / Ctrl+M: enter a repeat count for bulk insertion.\nMC: clear set. MR: view/edit data (grouped values with occurrence counts, edit values and occurrence counts, delete records).\nSTATS: summary for selected field – field switcher at top (if multiple fields), checkbox Read values in memory (hides/shows All values section and affects speech), table of computed statistics (N, MIN, MAX, SUM, MEAN, VAR, SD, MED, MODE, CV, WMEAN, WVAR, WSD, WCV) and Reading order button for customization.\nAdvanced: MEAN/SD/VAR/SUM/MED/MODE/CV/WMEAN/WVAR/WSD/WCV/MIN/MAX + read last batch. Multiple fields: enter as e.g. 80;2 for WMEAN (value;weight). Field units can be set when creating/editing a set and appear in the summary.';
 
   @override
-  String get tutorialElectrician => 'Electrical mode – Ohm\'s law, DC and AC power, and reactance.\n\nButtons: OHM_V (U) OHM_I (I) OHM_R (R) PWR_P (DC power) AC_PWR (AC power) REACT_XC (capacitive reactance) REACT_XL (inductive reactance) C ; 7 8 9 / 4 5 6 * 1 2 3 - 0 . DEL + ANS =.\nFirst choose what to calculate, then enter values separated by ; and press =.\nU = I×R, I = U/R, R = U/I. Result is announced with unit and prefix (milli/kilo/mega). Division by zero is announced.\nPWR_P – DC power: first choose the known quantities (voltage & current P = U×I, current & resistance P = I²×R, voltage & resistance P = U²/R), then enter two values separated by ; e.g. 12;4 → 48 W.\nAC_PWR – single-phase AC power (U and I are RMS values, angle φ in degrees):\n- Active power P = U × I × cos φ [W]: enter U;I;φ, e.g. 230;2;30 → 398.37 W.\n- Apparent power S = U × I [VA]: enter U;I, e.g. 230;2 → 460 VA.\n- Reactive power Q = U × I × sin φ [var]: enter U;I;φ, e.g. 230;2;30 → 230 var. Positive φ means inductive (+Q), negative φ means capacitive (−Q).\nREACT_XC – capacitive reactance Xc = 1/(2πfC): enter frequency in hertz and capacitance in microfarads, e.g. 50;100 → 31.83 Ω.\nREACT_XL – inductive reactance XL = 2πfL: enter frequency in hertz and inductance in millihenries, e.g. 50;100 → 31.42 Ω.';
+  String get tutorialElectrician => 'Electrical mode – Ohm\'s law, DC and AC power, reactance, and wire resistance.\n\nButtons: OHM_V (U) OHM_I (I) OHM_R (resistance – choose the calculation method after pressing) PWR_P (DC power) AC_PWR (AC power) REACT_XC (capacitive reactance) REACT_XL (inductive reactance) C ; 7 8 9 / 4 5 6 * 1 2 3 - 0 . DEL + ANS =.\nFirst choose what to calculate, then enter values separated by ; and press =.\nU = I×R, I = U/R, R = U/I. Result is announced with unit and prefix (milli/kilo/mega). Division by zero is announced.\nOHM_R – wire resistance R = ρ × l / S: after pressing OHM_R, first choose “Wire resistance”, then enter resistivity ρ in Ω·mm²/m, conductor length l in metres, and conductor cross-section S in mm², separated by semicolons in the order ρ;l;S, e.g. 0.0175;100;2.5 → 0.7 Ω. Cross-section S must be greater than zero; resistivity and length must not be negative. The user enters resistivity; the app does not list material tables (copper, aluminium).\nPWR_P – DC power: first choose the known quantities (voltage & current P = U×I, current & resistance P = I²×R, voltage & resistance P = U²/R), then enter two values separated by ; e.g. 12;4 → 48 W.\nAC_PWR – single-phase AC power (U and I are RMS values, angle φ in degrees):\n- Active power P = U × I × cos φ [W]: enter U;I;φ, e.g. 230;2;30 → 398.37 W.\n- Apparent power S = U × I [VA]: enter U;I, e.g. 230;2 → 460 VA.\n- Reactive power Q = U × I × sin φ [var]: enter U;I;φ, e.g. 230;2;30 → 230 var. Positive φ means inductive (+Q), negative φ means capacitive (−Q).\nREACT_XC – capacitive reactance Xc = 1/(2πfC): enter frequency in hertz and capacitance in microfarads, e.g. 50;100 → 31.83 Ω.\nREACT_XL – inductive reactance XL = 2πfL: enter frequency in hertz and inductance in millihenries, e.g. 50;100 → 31.42 Ω.';
 
   @override
   String get tutorialUnit => 'Unit conversion mode.\n\nCategories: Length, Mass, Area, Volume, Pressure, Time, Voltage, Current, Resistance, Power.\nOn the main screen pick category, From and To units (e.g. m → km), enter a number and press CONVERT or =. Result is announced and added to history (\"Converted from … to …\").\nKeyboard is numeric only (C 0-9 . DEL =).';
@@ -1650,4 +1650,37 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get elecThreeValuesError => 'Please enter exactly three values separated by semicolons (;).';
+
+  @override
+  String get resistanceSelectionTitle => 'Resistance calculation';
+
+  @override
+  String get resistanceLabelOhmLaw => 'Resistance from voltage and current (R = U/I)';
+
+  @override
+  String get resistanceLabelWire => 'Wire resistance (R = ρ·l/S)';
+
+  @override
+  String get resistanceFormulaOhmLaw => 'R = U / I [Ω]';
+
+  @override
+  String get resistanceFormulaWire => 'R = ρ × l / S [Ω]';
+
+  @override
+  String get resistanceInstructionOhmLaw => 'Resistance from Ohm\'s law. Enter voltage in volts and current in amperes separated by a semicolon.';
+
+  @override
+  String get resistanceInstructionWire => 'Wire resistance. Enter resistivity ρ in Ω·mm²/m, conductor length l in metres, and conductor cross-section S in mm², separated by semicolons, in the order ρ;l;S.';
+
+  @override
+  String get calcNameWireResistance => 'wire resistance';
+
+  @override
+  String get calcInputWireResistance => 'resistivity ρ in Ω·mm²/m, length l in metres, and cross-section S in mm²';
+
+  @override
+  String get elecSectionZeroError => 'Cross-section S must not be zero.';
+
+  @override
+  String get elecWireNegativeError => 'Resistivity, length, and cross-section must not be negative.';
 }

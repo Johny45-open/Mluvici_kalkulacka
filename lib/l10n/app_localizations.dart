@@ -287,7 +287,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutorialElectrician.
   ///
   /// In en, this message translates to:
-  /// **'Electrical mode – Ohm\'s law, DC and AC power, and reactance.\n\nButtons: OHM_V (U) OHM_I (I) OHM_R (R) PWR_P (DC power) AC_PWR (AC power) REACT_XC (capacitive reactance) REACT_XL (inductive reactance) C ; 7 8 9 / 4 5 6 * 1 2 3 - 0 . DEL + ANS =.\nFirst choose what to calculate, then enter values separated by ; and press =.\nU = I×R, I = U/R, R = U/I. Result is announced with unit and prefix (milli/kilo/mega). Division by zero is announced.\nPWR_P – DC power: first choose the known quantities (voltage & current P = U×I, current & resistance P = I²×R, voltage & resistance P = U²/R), then enter two values separated by ; e.g. 12;4 → 48 W.\nAC_PWR – single-phase AC power (U and I are RMS values, angle φ in degrees):\n- Active power P = U × I × cos φ [W]: enter U;I;φ, e.g. 230;2;30 → 398.37 W.\n- Apparent power S = U × I [VA]: enter U;I, e.g. 230;2 → 460 VA.\n- Reactive power Q = U × I × sin φ [var]: enter U;I;φ, e.g. 230;2;30 → 230 var. Positive φ means inductive (+Q), negative φ means capacitive (−Q).\nREACT_XC – capacitive reactance Xc = 1/(2πfC): enter frequency in hertz and capacitance in microfarads, e.g. 50;100 → 31.83 Ω.\nREACT_XL – inductive reactance XL = 2πfL: enter frequency in hertz and inductance in millihenries, e.g. 50;100 → 31.42 Ω.'**
+  /// **'Electrical mode – Ohm\'s law, DC and AC power, reactance, and wire resistance.\n\nButtons: OHM_V (U) OHM_I (I) OHM_R (resistance – choose the calculation method after pressing) PWR_P (DC power) AC_PWR (AC power) REACT_XC (capacitive reactance) REACT_XL (inductive reactance) C ; 7 8 9 / 4 5 6 * 1 2 3 - 0 . DEL + ANS =.\nFirst choose what to calculate, then enter values separated by ; and press =.\nU = I×R, I = U/R, R = U/I. Result is announced with unit and prefix (milli/kilo/mega). Division by zero is announced.\nOHM_R – wire resistance R = ρ × l / S: after pressing OHM_R, first choose “Wire resistance”, then enter resistivity ρ in Ω·mm²/m, conductor length l in metres, and conductor cross-section S in mm², separated by semicolons in the order ρ;l;S, e.g. 0.0175;100;2.5 → 0.7 Ω. Cross-section S must be greater than zero; resistivity and length must not be negative. The user enters resistivity; the app does not list material tables (copper, aluminium).\nPWR_P – DC power: first choose the known quantities (voltage & current P = U×I, current & resistance P = I²×R, voltage & resistance P = U²/R), then enter two values separated by ; e.g. 12;4 → 48 W.\nAC_PWR – single-phase AC power (U and I are RMS values, angle φ in degrees):\n- Active power P = U × I × cos φ [W]: enter U;I;φ, e.g. 230;2;30 → 398.37 W.\n- Apparent power S = U × I [VA]: enter U;I, e.g. 230;2 → 460 VA.\n- Reactive power Q = U × I × sin φ [var]: enter U;I;φ, e.g. 230;2;30 → 230 var. Positive φ means inductive (+Q), negative φ means capacitive (−Q).\nREACT_XC – capacitive reactance Xc = 1/(2πfC): enter frequency in hertz and capacitance in microfarads, e.g. 50;100 → 31.83 Ω.\nREACT_XL – inductive reactance XL = 2πfL: enter frequency in hertz and inductance in millihenries, e.g. 50;100 → 31.42 Ω.'**
   String get tutorialElectrician;
 
   /// No description provided for @tutorialUnit.
@@ -3061,6 +3061,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Please enter exactly three values separated by semicolons (;).'**
   String get elecThreeValuesError;
+
+  /// No description provided for @resistanceSelectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Resistance calculation'**
+  String get resistanceSelectionTitle;
+
+  /// No description provided for @resistanceLabelOhmLaw.
+  ///
+  /// In en, this message translates to:
+  /// **'Resistance from voltage and current (R = U/I)'**
+  String get resistanceLabelOhmLaw;
+
+  /// No description provided for @resistanceLabelWire.
+  ///
+  /// In en, this message translates to:
+  /// **'Wire resistance (R = ρ·l/S)'**
+  String get resistanceLabelWire;
+
+  /// No description provided for @resistanceFormulaOhmLaw.
+  ///
+  /// In en, this message translates to:
+  /// **'R = U / I [Ω]'**
+  String get resistanceFormulaOhmLaw;
+
+  /// No description provided for @resistanceFormulaWire.
+  ///
+  /// In en, this message translates to:
+  /// **'R = ρ × l / S [Ω]'**
+  String get resistanceFormulaWire;
+
+  /// No description provided for @resistanceInstructionOhmLaw.
+  ///
+  /// In en, this message translates to:
+  /// **'Resistance from Ohm\'s law. Enter voltage in volts and current in amperes separated by a semicolon.'**
+  String get resistanceInstructionOhmLaw;
+
+  /// No description provided for @resistanceInstructionWire.
+  ///
+  /// In en, this message translates to:
+  /// **'Wire resistance. Enter resistivity ρ in Ω·mm²/m, conductor length l in metres, and conductor cross-section S in mm², separated by semicolons, in the order ρ;l;S.'**
+  String get resistanceInstructionWire;
+
+  /// No description provided for @calcNameWireResistance.
+  ///
+  /// In en, this message translates to:
+  /// **'wire resistance'**
+  String get calcNameWireResistance;
+
+  /// No description provided for @calcInputWireResistance.
+  ///
+  /// In en, this message translates to:
+  /// **'resistivity ρ in Ω·mm²/m, length l in metres, and cross-section S in mm²'**
+  String get calcInputWireResistance;
+
+  /// No description provided for @elecSectionZeroError.
+  ///
+  /// In en, this message translates to:
+  /// **'Cross-section S must not be zero.'**
+  String get elecSectionZeroError;
+
+  /// No description provided for @elecWireNegativeError.
+  ///
+  /// In en, this message translates to:
+  /// **'Resistivity, length, and cross-section must not be negative.'**
+  String get elecWireNegativeError;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
