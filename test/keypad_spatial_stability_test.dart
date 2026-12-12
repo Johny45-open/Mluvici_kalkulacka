@@ -154,6 +154,7 @@ void main() {
       '+',
       'ANS',
       '=',
+      'AC_PWR',
     ],
     CalculatorMode.unitConversion: [
       'C',

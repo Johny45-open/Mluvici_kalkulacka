@@ -13704,7 +13704,6 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           'OHM_I',
           'OHM_R',
           'PWR_P',
-          'AC_PWR',
           'REACT_XC',
            'REACT_XL',
            'C',
@@ -13728,6 +13727,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           '+',
           'ANS',
           '=',
+          'AC_PWR',
         ];
         break;
       case CalculatorMode.unitConversion:
