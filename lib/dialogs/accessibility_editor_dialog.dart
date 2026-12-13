@@ -213,6 +213,39 @@ class _AccessibilityProfileEditorDialogState
     );
   }
 
+  String _dialogSizeName(DialogSize d) {
+    switch (d) {
+      case DialogSize.compact:
+        return parent._l10n.dialogSizeCompact;
+      case DialogSize.wide:
+        return parent._l10n.dialogSizeWide;
+      case DialogSize.fullscreen:
+        return parent._l10n.dialogSizeFullscreen;
+    }
+  }
+
+  String _thousandGapName(ThousandGroupGap g) {
+    switch (g) {
+      case ThousandGroupGap.small:
+        return parent._l10n.thousandGapSmall;
+      case ThousandGroupGap.medium:
+        return parent._l10n.thousandGapMedium;
+      case ThousandGroupGap.large:
+        return parent._l10n.thousandGapLarge;
+    }
+  }
+
+  String _accessibilityTypeName(AccessibilityType t) {
+    switch (t) {
+      case AccessibilityType.none:
+        return parent._l10n.profileStandard;
+      case AccessibilityType.blind:
+        return parent._l10n.profileBlind;
+      case AccessibilityType.visuallyImpaired:
+        return parent._l10n.profileLowVision;
+    }
+  }
+
   List<String> _collectChanges() {
     final draft = editingSettings;
     AccessibilitySettings? orig;
@@ -265,8 +298,8 @@ class _AccessibilityProfileEditorDialogState
     if (draft.dialogSize != orig.dialogSize)
       out.add(
         parent._s(
-          'Velikost dialogů: ${draft.dialogSize.name}',
-          'Dialog size: ${draft.dialogSize.name}',
+          'Velikost dialogů: ${_dialogSizeName(draft.dialogSize)}',
+          'Dialog size: ${_dialogSizeName(draft.dialogSize)}',
         ),
       );
     if ((draft.fontSizeMultiplier - orig.fontSizeMultiplier).abs() > 0.001)
@@ -308,8 +341,8 @@ class _AccessibilityProfileEditorDialogState
     if (draft.thousandGroupGap != orig.thousandGroupGap)
       out.add(
         parent._s(
-          'Mezera skupin: ${draft.thousandGroupGap.name}',
-          'Group gap: ${draft.thousandGroupGap.name}',
+          'Mezera skupin: ${_thousandGapName(draft.thousandGroupGap)}',
+          'Group gap: ${_thousandGapName(draft.thousandGroupGap)}',
         ),
       );
     if (draft.alignInputLeft != orig.alignInputLeft)
@@ -322,15 +355,23 @@ class _AccessibilityProfileEditorDialogState
     if (draft.accessibilityType != orig.accessibilityType)
       out.add(
         parent._s(
-          'Typ přístupnosti: ${draft.accessibilityType.name}',
-          'Accessibility: ${draft.accessibilityType.name}',
+          'Typ přístupnosti: ${_accessibilityTypeName(draft.accessibilityType)}',
+          'Accessibility: ${_accessibilityTypeName(draft.accessibilityType)}',
         ),
       );
     if (draft.inverseFormatPreference != orig.inverseFormatPreference)
       out.add(
         parent._s(
-          'Formát úhlů: ${draft.inverseFormatPreference == 0 ? 'DMS' : 'Desetinné'}',
-          'Angle format: ${draft.inverseFormatPreference == 0 ? 'DMS' : 'Decimal'}',
+          'Formát úhlů: ${draft.inverseFormatPreference == null
+              ? 'Automaticky'
+              : draft.inverseFormatPreference == 0
+              ? 'DMS'
+              : 'Desetinné'}',
+          'Angle format: ${draft.inverseFormatPreference == null
+              ? 'Automatic'
+              : draft.inverseFormatPreference == 0
+              ? 'DMS'
+              : 'Decimal'}',
         ),
       );
     if (out.isEmpty) out.add(parent._s('Žádné změny', 'No changes'));
@@ -678,8 +719,8 @@ class _AccessibilityProfileEditorDialogState
                       unawaited(
                         parent.announceEvent(
                           parent._s(
-                            'Velikost dialogů: ${sel.first.name}',
-                            'Dialog size: ${sel.first.name}',
+                            'Velikost dialogů: ${_dialogSizeName(sel.first)}',
+                            'Dialog size: ${_dialogSizeName(sel.first)}',
                           ),
                           category: SpeechCategory.settings,
                           interruptCurrentSpeech: true,
@@ -914,8 +955,8 @@ class _AccessibilityProfileEditorDialogState
                       unawaited(
                         parent.announceEvent(
                           parent._s(
-                            'Mezera skupin: ${sel.first.name}',
-                            'Group gap: ${sel.first.name}',
+                            'Mezera skupin: ${_thousandGapName(sel.first)}',
+                            'Group gap: ${_thousandGapName(sel.first)}',
                           ),
                           category: SpeechCategory.settings,
                           interruptCurrentSpeech: true,

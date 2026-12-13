@@ -91,5 +91,89 @@ void main() {
       );
       expect(afterV2, beforeV2);
     });
+
+    testWidgets(
+      'souhrn změn editoru používá lokalizované názvy, ne enum.name',
+      (tester) async {
+        SharedPreferences.setMockInitialValues(<String, Object>{
+          'modeQuestionAsked': true,
+          'themeMode': ThemeMode.light.index,
+        });
+        mockChannels();
+        final spoken = <String>[];
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(const MethodChannel('flutter_tts'), (
+              call,
+            ) async {
+              if (call.method == 'speak') {
+                // flutter_tts předává text jako prostý řetězec (ne mapu).
+                spoken.add(call.arguments?.toString() ?? '');
+              }
+              return 1;
+            });
+
+        dynamic state = await pumpApp(tester);
+        await tester.pumpAndSettle(const Duration(milliseconds: 500));
+        state.showAccessibilityDialogForTest();
+        await tester.pumpAndSettle();
+        final editButton = find.text('Upravit').evaluate().isNotEmpty
+            ? find.text('Upravit')
+            : find.text('Edit');
+        await tester.tap(editButton);
+        await tester.pumpAndSettle();
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pumpAndSettle();
+
+        // Okamžité hlášky segmentů editoru (souhrn při Uložit se nehlásí).
+        Future<void> tapSegment<T>(List<String> labels) async {
+          Finder? finder;
+          for (final label in labels) {
+            final candidate = find.descendant(
+              of: find.byType(SegmentedButton<T>),
+              matching: find.text(label),
+            );
+            if (candidate.evaluate().isNotEmpty) {
+              finder = candidate;
+              break;
+            }
+          }
+          expect(finder, isNotNull, reason: 'Segment $T nebyl nalezen');
+          await tester.scrollUntilVisible(
+            finder!,
+            250,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(finder);
+          await tester.pumpAndSettle();
+        }
+
+        spoken.clear();
+        await tapSegment<DialogSize>(['Široký', 'Wide']);
+        await tapSegment<ThousandGroupGap>(['Velká', 'Large']);
+        await tester.pumpAndSettle();
+
+        final allSpoken = spoken.join('\n');
+        // Lokalita aplikace závisí na platformě testu – akceptujeme CS i EN
+        // lokalizované názvy, technické názvy enumů nikdy.
+        expect(allSpoken, anyOf(contains('Široký'), contains('Wide')));
+        expect(allSpoken, anyOf(contains('Velká'), contains('Large')));
+        for (final technical in [
+          'wide',
+          'large',
+          'visuallyImpaired',
+          'compact',
+          'fullscreen',
+        ]) {
+          expect(
+            allSpoken.contains(technical),
+            isFalse,
+            reason:
+                'Technický název enumu "$technical" se nesmí hlásit: $spoken',
+          );
+        }
+        state.discardEditingForTest();
+      },
+    );
   });
 }

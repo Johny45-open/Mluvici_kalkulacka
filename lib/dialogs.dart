@@ -9,33 +9,27 @@ class _ResultDisplayModePicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      label: parent._s(
-        'Vzhled výsledkového displeje, globální nastavení nezávislé na profilu',
-        'Result display appearance, global setting independent of profile',
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final m in ResultDisplayMode.values)
-            RadioListTile<ResultDisplayMode>(
-              title: Text(parent._resultDisplayModeName(m)),
-              value: m,
-              groupValue: parent._globalResultDisplayMode,
-              onChanged: (v) {
-                if (v == null) return;
-                parent.setGlobalResultDisplayMode(v);
-                parent.say(
-                  parent._s(
-                    'Vzhled výsledku: ${parent._resultDisplayModeName(v)}',
-                    'Result display: ${parent._resultDisplayModeName(v)}',
-                  ),
-                );
-                onChanged?.call();
-              },
-            ),
-        ],
-      ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final m in ResultDisplayMode.values)
+          RadioListTile<ResultDisplayMode>(
+            title: Text(parent._resultDisplayModeName(m)),
+            value: m,
+            groupValue: parent._globalResultDisplayMode,
+            onChanged: (v) {
+              if (v == null) return;
+              parent.setGlobalResultDisplayMode(v);
+              parent.say(
+                parent._s(
+                  'Vzhled výsledku: ${parent._resultDisplayModeName(v)}',
+                  'Result display: ${parent._resultDisplayModeName(v)}',
+                ),
+              );
+              onChanged?.call();
+            },
+          ),
+      ],
     );
   }
 }
@@ -48,33 +42,27 @@ class _ResultNotationPreferencePicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      label: parent._s(
-        'Výchozí tvar výsledku, globální nastavení nezávislé na profilu',
-        'Default result notation, global setting independent of profile',
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final p in ResultNotationPreference.values)
-            RadioListTile<ResultNotationPreference>(
-              title: Text(parent._resultNotationPreferenceName(p)),
-              value: p,
-              groupValue: parent._resultNotationPreference,
-              onChanged: (v) {
-                if (v == null) return;
-                parent.setGlobalResultNotationPreference(v);
-                parent.say(
-                  parent._s(
-                    'Výchozí tvar výsledku: ${parent._resultNotationPreferenceName(v)}',
-                    'Default result notation: ${parent._resultNotationPreferenceName(v)}',
-                  ),
-                );
-                onChanged?.call();
-              },
-            ),
-        ],
-      ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final p in ResultNotationPreference.values)
+          RadioListTile<ResultNotationPreference>(
+            title: Text(parent._resultNotationPreferenceName(p)),
+            value: p,
+            groupValue: parent._resultNotationPreference,
+            onChanged: (v) {
+              if (v == null) return;
+              parent.setGlobalResultNotationPreference(v);
+              parent.say(
+                parent._s(
+                  'Výchozí tvar výsledku: ${parent._resultNotationPreferenceName(v)}',
+                  'Default result notation: ${parent._resultNotationPreferenceName(v)}',
+                ),
+              );
+              onChanged?.call();
+            },
+          ),
+      ],
     );
   }
 }
@@ -116,30 +104,27 @@ class _ResultDisplayAppearanceSection extends StatelessWidget {
             style: const TextStyle(fontWeight: FontWeight.bold),
           ),
         ),
-        Semantics(
-          label: parent._l10n.historyExactResultFormatGlobal,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final f in HistoryExactFormat.values)
-                RadioListTile<HistoryExactFormat>(
-                  title: Text(parent._historyExactFormatName(f)),
-                  value: f,
-                  groupValue: parent._historyExactFormat,
-                  onChanged: (v) {
-                    if (v == null) return;
-                    parent.setHistoryExactFormat(v);
-                    parent.say(
-                      parent._s(
-                        'Formát historie: ${parent._historyExactFormatName(v)}',
-                        'History format: ${parent._historyExactFormatName(v)}',
-                      ),
-                    );
-                    onChanged?.call();
-                  },
-                ),
-            ],
-          ),
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final f in HistoryExactFormat.values)
+              RadioListTile<HistoryExactFormat>(
+                title: Text(parent._historyExactFormatName(f)),
+                value: f,
+                groupValue: parent._historyExactFormat,
+                onChanged: (v) {
+                  if (v == null) return;
+                  parent.setHistoryExactFormat(v);
+                  parent.say(
+                    parent._s(
+                      'Formát historie: ${parent._historyExactFormatName(v)}',
+                      'History format: ${parent._historyExactFormatName(v)}',
+                    ),
+                  );
+                  onChanged?.call();
+                },
+              ),
+          ],
         ),
         const Divider(),
         Semantics(
@@ -182,8 +167,11 @@ class _GlobalSettingsControls extends StatelessWidget {
     required this.onChanged,
   });
 
-  Future<void> _update(GlobalSettings next, String announcement) async {
-    if (await parent._updateGlobalSettings(next)) {
+  Future<void> _update(
+    GlobalSettings Function(GlobalSettings current) update,
+    String announcement,
+  ) async {
+    if (await parent._updateGlobalSettingsWith(update)) {
       onChanged();
       unawaited(
         parent.announceEvent(
@@ -193,6 +181,20 @@ class _GlobalSettingsControls extends StatelessWidget {
         ),
       );
     }
+    // Při neúspěchu ukládání už chybovou hlášku publikuje
+    // _updateGlobalSettings (rollback) – zde nic dalšího nehlásíme,
+    // aby nevznikla duplicitní oznámení.
+  }
+
+  String _screenReaderModeName(ScreenReaderMode mode) {
+    switch (mode) {
+      case ScreenReaderMode.auto:
+        return parent._l10n.screenReaderAutoLabel;
+      case ScreenReaderMode.on:
+        return parent._l10n.screenReaderOnLabel;
+      case ScreenReaderMode.off:
+        return parent._l10n.screenReaderOffLabel;
+    }
   }
 
   Widget _stepper(
@@ -201,21 +203,19 @@ class _GlobalSettingsControls extends StatelessWidget {
     required double value,
     required String decreaseLabel,
     required String increaseLabel,
-    required double min,
-    required double max,
-    required ValueChanged<double> onValue,
+    required ValueChanged<double> onDelta,
   }) {
     return Row(
       children: [
         Expanded(child: Text('$label: ${(value * 100).round()}%')),
         IconButton(
           tooltip: decreaseLabel,
-          onPressed: () => onValue((value - 0.1).clamp(min, max)),
+          onPressed: () => onDelta(-0.1),
           icon: const Icon(Icons.remove),
         ),
         IconButton(
           tooltip: increaseLabel,
-          onPressed: () => onValue((value + 0.1).clamp(min, max)),
+          onPressed: () => onDelta(0.1),
           icon: const Icon(Icons.add),
         ),
       ],
@@ -246,8 +246,12 @@ class _GlobalSettingsControls extends StatelessWidget {
           selected: {settings.themeMode},
           showSelectedIcon: false,
           onSelectionChanged: (selected) => _update(
-            settings.copyWith(themeMode: selected.first),
-            parent._s('Motiv změněn', 'Theme changed'),
+            (s) => s.copyWith(themeMode: selected.first),
+            parent._l10n.themeSet(
+              selected.first == ThemeMode.dark
+                  ? parent._l10n.themeDark
+                  : parent._l10n.themeLight,
+            ),
           ),
         ),
         const SizedBox(height: 12),
@@ -302,65 +306,53 @@ class _GlobalSettingsControls extends StatelessWidget {
           selected: {settings.screenReaderMode},
           showSelectedIcon: false,
           onSelectionChanged: (selected) => _update(
-            settings.copyWith(screenReaderMode: selected.first),
+            (s) => s.copyWith(screenReaderMode: selected.first),
             parent._s(
-              'Režim čtečky: ${selected.first.name}',
-              'Screen reader mode: ${selected.first.name}',
+              'Režim čtečky: ${_screenReaderModeName(selected.first)}',
+              'Screen reader mode: ${_screenReaderModeName(selected.first)}',
             ),
           ),
         ),
         const Divider(),
-        Semantics(
-          label: parent._l10n.voiceOutput(
-            settings.ttsEnabled
-                ? parent._s('Zapnuto', 'On')
-                : parent._s('Vypnuto', 'Off'),
-          ),
-          child: SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(parent._l10n.voiceOutputTitle),
-            value: settings.ttsEnabled,
-            onChanged: (enabled) async {
-              if (!enabled) {
-                await parent.announceEvent(
-                  parent._l10n.voiceOff,
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(parent._l10n.voiceOutputTitle),
+          value: settings.ttsEnabled,
+          onChanged: (enabled) async {
+            if (!enabled) {
+              await parent.announceEvent(
+                parent._l10n.voiceOff,
+                category: SpeechCategory.settings,
+                interruptCurrentSpeech: true,
+              );
+            }
+            final saved = await parent._updateGlobalSettingsWith(
+              (s) => s.copyWith(ttsEnabled: enabled),
+            );
+            if (!saved) return;
+            onChanged();
+            if (enabled) {
+              unawaited(
+                parent.announceEvent(
+                  parent._l10n.voiceOn,
                   category: SpeechCategory.settings,
                   interruptCurrentSpeech: true,
-                );
-              }
-              final saved = await parent._updateGlobalSettings(
-                settings.copyWith(ttsEnabled: enabled),
+                ),
               );
-              if (!saved) return;
-              onChanged();
-              if (enabled) {
-                unawaited(
-                  parent.announceEvent(
-                    parent._l10n.voiceOn,
-                    category: SpeechCategory.settings,
-                    interruptCurrentSpeech: true,
-                  ),
-                );
-              }
-            },
-          ),
+            }
+          },
         ),
-        Semantics(
-          label: parent._l10n.automaticIntermediateSteps(
-            settings.showIntermediateStepsAutomatically
-                ? parent._s('Zapnuto', 'On')
-                : parent._s('Vypnuto', 'Off'),
-          ),
-          child: SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(parent._l10n.automaticIntermediateStepsTitle),
-            subtitle: Text(parent._l10n.automaticIntermediateStepsDescription),
-            value: settings.showIntermediateStepsAutomatically,
-            onChanged: (enabled) => _update(
-              settings.copyWith(showIntermediateStepsAutomatically: enabled),
-              parent._l10n.automaticIntermediateSteps(
-                enabled ? 'Zapnuto' : 'Vypnuto',
-              ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(parent._l10n.automaticIntermediateStepsTitle),
+          subtitle: Text(parent._l10n.automaticIntermediateStepsDescription),
+          value: settings.showIntermediateStepsAutomatically,
+          onChanged: (enabled) => _update(
+            (s) => s.copyWith(showIntermediateStepsAutomatically: enabled),
+            parent._l10n.automaticIntermediateSteps(
+              enabled
+                  ? parent._s('Zapnuto', 'On')
+                  : parent._s('Vypnuto', 'Off'),
             ),
           ),
         ),
@@ -398,12 +390,16 @@ class _GlobalSettingsControls extends StatelessWidget {
           value: settings.speechRate,
           decreaseLabel: parent._l10n.decreaseSpeechRate,
           increaseLabel: parent._l10n.increaseSpeechRate,
-          min: 0.1,
-          max: 1.0,
-          onValue: (value) => _update(
-            settings.copyWith(speechRate: value),
-            parent._l10n.speechRatePct((value * 100).round()),
-          ),
+          onDelta: (delta) {
+            final nv = (parent._globalSettings.speechRate + delta).clamp(
+              0.1,
+              1.0,
+            );
+            _update(
+              (s) => s.copyWith(speechRate: nv),
+              parent._l10n.speechRatePct((nv * 100).round()),
+            );
+          },
         ),
         _stepper(
           context,
@@ -411,12 +407,16 @@ class _GlobalSettingsControls extends StatelessWidget {
           value: settings.speechVolume,
           decreaseLabel: parent._l10n.decreaseVolume,
           increaseLabel: parent._l10n.increaseVolume,
-          min: 0.0,
-          max: 1.0,
-          onValue: (value) => _update(
-            settings.copyWith(speechVolume: value),
-            parent._l10n.volumePct((value * 100).round()),
-          ),
+          onDelta: (delta) {
+            final nv = (parent._globalSettings.speechVolume + delta).clamp(
+              0.0,
+              1.0,
+            );
+            _update(
+              (s) => s.copyWith(speechVolume: nv),
+              parent._l10n.volumePct((nv * 100).round()),
+            );
+          },
         ),
       ],
     );
@@ -1939,48 +1939,43 @@ class _QuickMemoryDialogState extends State<_QuickMemoryDialog> {
   /// čtečka oznámí stav i pořadí. Výběr pouze přepíná obsah dialogu —
   /// nikdy sám neukládá, nevyvolává ani nevkládá. Výchozí je vložení symbolu.
   Widget _modeSwitch(_CalculatorScreenState parent) {
-    return Semantics(
-      label: parent._s('Operace s pamětí', 'Memory operation'),
-      container: true,
-      explicitChildNodes: true,
-      child: SegmentedButton<_QuickMemAction>(
-        segments: [
-          ButtonSegment(
-            value: _QuickMemAction.insert,
-            label: Text(parent._l10n.memoryInsertAction),
-          ),
-          ButtonSegment(
-            value: _QuickMemAction.store,
-            label: Text(parent._l10n.memoryStoreAction),
-          ),
-          ButtonSegment(
-            value: _QuickMemAction.recall,
-            label: Text(parent._l10n.memoryRecallAction),
-          ),
-        ],
-        selected: {_action},
-        showSelectedIcon: false,
-        onSelectionChanged: (sel) {
-          if (sel.isEmpty) return;
-          final next = sel.first;
-          // Opakovaný tap aktivního segmentu: žádná změna, žádné oznámení.
-          if (next == _action) return;
-          setState(() {
-            _action = next;
-          });
-          // Z2-oznámení: změnu režimu slyší jen uživatel bez aktivní čtečky
-          // (vlastní TTS jedním kanálem). Při aktivní čtečce mlčíme — ta sama
-          // oznámí vybraný segment (viz selected sémantika). Text = existující
-          // nadpis režimu, žádné nové lokalizační řetězce.
-          if (parent._isScreenReaderActive != true) {
-            parent.announceEvent(switch (next) {
-              _QuickMemAction.insert => parent._l10n.quickMemoryInsertTitle,
-              _QuickMemAction.store => parent._l10n.quickMemorySaveTo,
-              _QuickMemAction.recall => parent._l10n.quickMemoryRecallTitle,
-            }, category: SpeechCategory.actionConfirm);
-          }
-        },
-      ),
+    return SegmentedButton<_QuickMemAction>(
+      segments: [
+        ButtonSegment(
+          value: _QuickMemAction.insert,
+          label: Text(parent._l10n.memoryInsertAction),
+        ),
+        ButtonSegment(
+          value: _QuickMemAction.store,
+          label: Text(parent._l10n.memoryStoreAction),
+        ),
+        ButtonSegment(
+          value: _QuickMemAction.recall,
+          label: Text(parent._l10n.memoryRecallAction),
+        ),
+      ],
+      selected: {_action},
+      showSelectedIcon: false,
+      onSelectionChanged: (sel) {
+        if (sel.isEmpty) return;
+        final next = sel.first;
+        // Opakovaný tap aktivního segmentu: žádná změna, žádné oznámení.
+        if (next == _action) return;
+        setState(() {
+          _action = next;
+        });
+        // Z2-oznámení: změnu režimu slyší jen uživatel bez aktivní čtečky
+        // (vlastní TTS jedním kanálem). Při aktivní čtečce mlčíme — ta sama
+        // oznámí vybraný segment (viz selected sémantika). Text = existující
+        // nadpis režimu, žádné nové lokalizační řetězce.
+        if (parent._isScreenReaderActive != true) {
+          parent.announceEvent(switch (next) {
+            _QuickMemAction.insert => parent._l10n.quickMemoryInsertTitle,
+            _QuickMemAction.store => parent._l10n.quickMemorySaveTo,
+            _QuickMemAction.recall => parent._l10n.quickMemoryRecallTitle,
+          }, category: SpeechCategory.actionConfirm);
+        }
+      },
     );
   }
 

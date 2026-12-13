@@ -188,46 +188,44 @@ class _QuickSetupDialogState extends State<QuickSetupDialog> {
           final effectiveKey = keys.contains(currentKey)
               ? currentKey
               : defaultKey;
-          return Semantics(
-            label: _t('Výběr hlasu zařízení', 'Device voice selection'),
-            child: DropdownButtonFormField<String>(
-              decoration: InputDecoration(labelText: _t('Hlas', 'Voice')),
-              value: effectiveKey,
-              items: [
+          return DropdownButtonFormField<String>(
+            decoration: InputDecoration(labelText: _t('Hlas', 'Voice')),
+            value: effectiveKey,
+            items: [
+              DropdownMenuItem(
+                value: defaultKey,
+                child: Text(_t('Výchozí hlas', 'Default voice')),
+              ),
+              for (final v in voices)
                 DropdownMenuItem(
-                  value: defaultKey,
-                  child: Text(_t('Výchozí hlas', 'Default voice')),
+                  value: '${v['name']}|${v['locale']}',
+                  child: Text('${v['name']} (${v['locale']})'),
                 ),
-                for (final v in voices)
-                  DropdownMenuItem(
-                    value: '${v['name']}|${v['locale']}',
-                    child: Text('${v['name']} (${v['locale']})'),
+            ],
+            onChanged: (key) {
+              if (key == null || key == defaultKey) {
+                _updateGlobal(
+                  (x) =>
+                      x.copyWith(clearTtsVoice: true, clearTtsVoiceName: true),
+                  _t('Hlas změněn na výchozí', 'Voice changed to default'),
+                );
+              } else {
+                final v = voices.firstWhere(
+                  (e) => '${e['name']}|${e['locale']}' == key,
+                  orElse: () => voices.first,
+                );
+                _updateGlobal(
+                  (x) => x.copyWith(
+                    ttsVoice: {'name': v['name']!, 'locale': v['locale']!},
+                    ttsVoiceName: v['name'],
                   ),
-              ],
-              onChanged: (key) {
-                if (key == null || key == defaultKey) {
-                  _updateGlobal(
-                    (x) => x.copyWith(
-                      clearTtsVoice: true,
-                      clearTtsVoiceName: true,
-                    ),
-                    _t('Výchozí hlas', 'Default voice'),
-                  );
-                } else {
-                  final v = voices.firstWhere(
-                    (e) => '${e['name']}|${e['locale']}' == key,
-                    orElse: () => voices.first,
-                  );
-                  _updateGlobal(
-                    (x) => x.copyWith(
-                      ttsVoice: {'name': v['name']!, 'locale': v['locale']!},
-                      ttsVoiceName: v['name'],
-                    ),
-                    _t('Hlas ${v['name']}', 'Voice ${v['name']}'),
-                  );
-                }
-              },
-            ),
+                  _t(
+                    'Hlas změněn na ${v['name']}',
+                    'Voice changed to ${v['name']}',
+                  ),
+                );
+              }
+            },
           );
         },
       ),
@@ -284,65 +282,73 @@ class _QuickSetupDialogState extends State<QuickSetupDialog> {
         },
       ),
       _sectionTitle(_t('Přístupnost', 'Accessibility')),
-      Semantics(
-        label: _t('Typ přístupnosti', 'Accessibility type'),
-        container: true,
-        explicitChildNodes: true,
-        child: SegmentedButton<AccessibilityType>(
-          segments: [
-            ButtonSegment(
-              value: AccessibilityType.none,
-              label: Text(_t('Standardní', 'Standard')),
-            ),
-            ButtonSegment(
-              value: AccessibilityType.blind,
-              label: Text(_t('Nevidomý', 'Blind')),
-            ),
-            ButtonSegment(
-              value: AccessibilityType.visuallyImpaired,
-              label: Text(_t('Slabozraký', 'Low vision')),
-            ),
-          ],
-          selected: {s.accessibilityType},
-          showSelectedIcon: false,
-          onSelectionChanged: (sel) => _updateSettings(
-            (x) => x.copyWith(accessibilityType: sel.first),
-            _t(
-              'Typ přístupnosti: ${_accessibilityTypeName(sel.first)}',
-              'Accessibility type: ${_accessibilityTypeName(sel.first)}',
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _sectionTitle(_t('Typ přístupnosti', 'Accessibility type')),
+          SegmentedButton<AccessibilityType>(
+            segments: [
+              ButtonSegment(
+                value: AccessibilityType.none,
+                label: Text(_t('Standardní', 'Standard')),
+              ),
+              ButtonSegment(
+                value: AccessibilityType.blind,
+                label: Text(_t('Nevidomý', 'Blind')),
+              ),
+              ButtonSegment(
+                value: AccessibilityType.visuallyImpaired,
+                label: Text(_t('Slabozraký', 'Low vision')),
+              ),
+            ],
+            selected: {s.accessibilityType},
+            showSelectedIcon: false,
+            onSelectionChanged: (sel) => _updateSettings(
+              (x) => x.copyWith(accessibilityType: sel.first),
+              _t(
+                'Typ přístupnosti: ${_accessibilityTypeName(sel.first)}',
+                'Accessibility type: ${_accessibilityTypeName(sel.first)}',
+              ),
             ),
           ),
-        ),
+        ],
       ),
-      Semantics(
-        label: _t('Režim čtečky obrazovky', 'Screen reader mode'),
-        container: true,
-        explicitChildNodes: true,
-        child: SegmentedButton<ScreenReaderMode>(
-          segments: [
-            ButtonSegment(
-              value: ScreenReaderMode.auto,
-              label: Text(_t('Auto', 'Auto')),
-            ),
-            ButtonSegment(
-              value: ScreenReaderMode.on,
-              label: Text(_t('Zapnuto', 'On')),
-            ),
-            ButtonSegment(
-              value: ScreenReaderMode.off,
-              label: Text(_t('Vypnuto', 'Off')),
-            ),
-          ],
-          selected: {g.screenReaderMode},
-          showSelectedIcon: false,
-          onSelectionChanged: (sel) => _updateGlobal(
-            (x) => x.copyWith(screenReaderMode: sel.first),
-            _t(
-              'Režim čtečky: ${_screenReaderModeName(sel.first)}',
-              'Screen reader mode: ${_screenReaderModeName(sel.first)}',
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _sectionTitle(_t('Režim čtečky obrazovky', 'Screen reader mode')),
+          SegmentedButton<ScreenReaderMode>(
+            segments: [
+              ButtonSegment(
+                value: ScreenReaderMode.auto,
+                label: Text(
+                  _t('Auto', 'Auto'),
+                  semanticsLabel: _t(
+                    'Automaticky podle čtečky',
+                    'Automatic based on screen reader',
+                  ),
+                ),
+              ),
+              ButtonSegment(
+                value: ScreenReaderMode.on,
+                label: Text(_t('Zapnuto', 'On')),
+              ),
+              ButtonSegment(
+                value: ScreenReaderMode.off,
+                label: Text(_t('Vypnuto', 'Off')),
+              ),
+            ],
+            selected: {g.screenReaderMode},
+            showSelectedIcon: false,
+            onSelectionChanged: (sel) => _updateGlobal(
+              (x) => x.copyWith(screenReaderMode: sel.first),
+              _t(
+                'Režim čtečky: ${_screenReaderModeName(sel.first)}',
+                'Screen reader mode: ${_screenReaderModeName(sel.first)}',
+              ),
             ),
           ),
-        ),
+        ],
       ),
       _sectionTitle(_t('Písmo a zoom', 'Fonts and zoom')),
       _stepperRow(
@@ -423,35 +429,36 @@ class _QuickSetupDialogState extends State<QuickSetupDialog> {
           );
         },
       ),
-      Semantics(
-        label: _t('Velikost dialogů', 'Dialog size'),
-        container: true,
-        explicitChildNodes: true,
-        child: SegmentedButton<DialogSize>(
-          segments: [
-            ButtonSegment(
-              value: DialogSize.compact,
-              label: Text(_t('Kompaktní', 'Compact')),
-            ),
-            ButtonSegment(
-              value: DialogSize.wide,
-              label: Text(_t('Široký', 'Wide')),
-            ),
-            ButtonSegment(
-              value: DialogSize.fullscreen,
-              label: Text(_t('Celý', 'Full')),
-            ),
-          ],
-          selected: {s.dialogSize},
-          showSelectedIcon: false,
-          onSelectionChanged: (sel) => _updateSettings(
-            (x) => x.copyWith(dialogSize: sel.first),
-            _t(
-              'Velikost dialogů: ${_dialogSizeName(sel.first)}',
-              'Dialog size: ${_dialogSizeName(sel.first)}',
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _sectionTitle(_t('Velikost dialogů', 'Dialog size')),
+          SegmentedButton<DialogSize>(
+            segments: [
+              ButtonSegment(
+                value: DialogSize.compact,
+                label: Text(_t('Kompaktní', 'Compact')),
+              ),
+              ButtonSegment(
+                value: DialogSize.wide,
+                label: Text(_t('Široký', 'Wide')),
+              ),
+              ButtonSegment(
+                value: DialogSize.fullscreen,
+                label: Text(_t('Celý', 'Full')),
+              ),
+            ],
+            selected: {s.dialogSize},
+            showSelectedIcon: false,
+            onSelectionChanged: (sel) => _updateSettings(
+              (x) => x.copyWith(dialogSize: sel.first),
+              _t(
+                'Velikost dialogů: ${_dialogSizeName(sel.first)}',
+                'Dialog size: ${_dialogSizeName(sel.first)}',
+              ),
             ),
           ),
-        ),
+        ],
       ),
       _sectionTitle(_t('Displeje', 'Displays')),
       SwitchListTile(
@@ -474,133 +481,123 @@ class _QuickSetupDialogState extends State<QuickSetupDialog> {
               : _t('Periodický zápis vypnut', 'Repeating notation off'),
         ),
       ),
-      Semantics(
-        label: _t('Formát inverzních funkcí', 'Inverse functions format'),
-        container: true,
-        explicitChildNodes: true,
-        child: SegmentedButton<int?>(
-          segments: [
-            ButtonSegment<int?>(value: null, label: Text(_t('Auto', 'Auto'))),
-            ButtonSegment<int?>(value: 0, label: const Text('DMS')),
-            ButtonSegment<int?>(
-              value: 1,
-              label: Text(_t('Desetinný', 'Decimal')),
-            ),
-          ],
-          selected: {s.inverseFormatPreference},
-          showSelectedIcon: false,
-          onSelectionChanged: (sel) => _updateSettings(
-            (x) => x.copyWith(
-              inverseFormatPreference: sel.first,
-              clearInverseFormatPreference: sel.first == null,
-            ),
-            _t(
-              'Formát inverzních funkcí: ${_inverseFormatName(sel.first)}',
-              'Inverse format: ${_inverseFormatName(sel.first)}',
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _sectionTitle(
+            _t('Formát inverzních funkcí', 'Inverse functions format'),
+          ),
+          SegmentedButton<int?>(
+            segments: [
+              ButtonSegment<int?>(
+                value: null,
+                label: Text(
+                  _t('Auto', 'Auto'),
+                  semanticsLabel: _t('Automaticky', 'Auto'),
+                ),
+              ),
+              ButtonSegment<int?>(value: 0, label: const Text('DMS')),
+              ButtonSegment<int?>(
+                value: 1,
+                label: Text(_t('Desetinný', 'Decimal')),
+              ),
+            ],
+            selected: {s.inverseFormatPreference},
+            showSelectedIcon: false,
+            onSelectionChanged: (sel) => _updateSettings(
+              (x) => x.copyWith(
+                inverseFormatPreference: sel.first,
+                clearInverseFormatPreference: sel.first == null,
+              ),
+              _t(
+                'Formát inverzních funkcí: ${_inverseFormatName(sel.first)}',
+                'Inverse format: ${_inverseFormatName(sel.first)}',
+              ),
             ),
           ),
-        ),
+        ],
       ),
       _sectionTitle(_t('Úhly', 'Angles')),
-      Semantics(
-        label: _t('Režim úhlů', 'Angle mode'),
-        container: true,
-        explicitChildNodes: true,
-        child: SegmentedButton<bool>(
-          segments: [
-            ButtonSegment(value: true, label: Text(_t('Stupně', 'Degrees'))),
-            ButtonSegment(value: false, label: Text(_t('Radiány', 'Radians'))),
-          ],
-          selected: {_draft.isDegreeMode},
-          showSelectedIcon: false,
-          onSelectionChanged: (sel) => _update(
-            _draft.copyWith(isDegreeMode: sel.first),
-            sel.first ? _t('Stupně', 'Degrees') : _t('Radiány', 'Radians'),
-          ),
+      SegmentedButton<bool>(
+        segments: [
+          ButtonSegment(value: true, label: Text(_t('Stupně', 'Degrees'))),
+          ButtonSegment(value: false, label: Text(_t('Radiány', 'Radians'))),
+        ],
+        selected: {_draft.isDegreeMode},
+        showSelectedIcon: false,
+        onSelectionChanged: (sel) => _update(
+          _draft.copyWith(isDegreeMode: sel.first),
+          sel.first
+              ? _t('Režim úhlů: Stupně', 'Angle mode: Degrees')
+              : _t('Režim úhlů: Radiány', 'Angle mode: Radians'),
         ),
       ),
       _sectionTitle(_t('Výsledky', 'Results')),
-      Semantics(
-        label: _t(
-          'Režim zobrazení výsledku, globální nastavení',
-          'Result display mode, global setting',
-        ),
-        container: true,
-        explicitChildNodes: true,
-        child: SegmentedButton<ResultDisplayMode>(
-          segments: [
-            ButtonSegment(
-              value: ResultDisplayMode.segment,
-              label: Text(_t('Segment', 'Segment')),
+      SegmentedButton<ResultDisplayMode>(
+        segments: [
+          ButtonSegment(
+            value: ResultDisplayMode.segment,
+            label: Text(_t('Segment', 'Segment')),
+          ),
+          ButtonSegment(
+            value: ResultDisplayMode.text,
+            label: Text(_t('Text', 'Text')),
+          ),
+          ButtonSegment(
+            value: ResultDisplayMode.auto,
+            label: Text(
+              _t('Auto', 'Auto'),
+              semanticsLabel: _t('Automaticky', 'Auto'),
             ),
-            ButtonSegment(
-              value: ResultDisplayMode.text,
-              label: Text(_t('Text', 'Text')),
-            ),
-            ButtonSegment(
-              value: ResultDisplayMode.auto,
-              label: Text(_t('Auto', 'Auto')),
-            ),
-          ],
-          selected: {_draft.resultDisplayMode},
-          showSelectedIcon: false,
-          onSelectionChanged: (sel) => _update(
-            _draft.copyWith(resultDisplayMode: sel.first),
-            _t(
-              'Zobrazení výsledku: ${_resultDisplayModeName(sel.first)}',
-              'Result display: ${_resultDisplayModeName(sel.first)}',
-            ),
+          ),
+        ],
+        selected: {_draft.resultDisplayMode},
+        showSelectedIcon: false,
+        onSelectionChanged: (sel) => _update(
+          _draft.copyWith(resultDisplayMode: sel.first),
+          _t(
+            'Zobrazení výsledku: ${_resultDisplayModeName(sel.first)}',
+            'Result display: ${_resultDisplayModeName(sel.first)}',
           ),
         ),
       ),
       _sectionTitle(_t('Výchozí režim', 'Default mode')),
-      Semantics(
-        label: _t('Výchozí režim kalkulačky', 'Default calculator mode'),
-        child: DropdownButtonFormField<CalculatorMode>(
-          decoration: InputDecoration(
-            labelText: _t('Výchozí režim', 'Default mode'),
-          ),
-          value: _draft.defaultMode,
-          items: [
-            for (final m in CalculatorMode.values)
-              DropdownMenuItem(value: m, child: Text(_modeName(m))),
-          ],
-          onChanged: (m) {
-            if (m == null) return;
-            _update(
-              _draft.copyWith(defaultMode: m),
-              _t(
-                'Výchozí režim ${_modeName(m)}',
-                'Default mode ${_modeName(m)}',
-              ),
-            );
-          },
+      DropdownButtonFormField<CalculatorMode>(
+        decoration: InputDecoration(
+          labelText: _t('Výchozí režim', 'Default mode'),
         ),
+        value: _draft.defaultMode,
+        items: [
+          for (final m in CalculatorMode.values)
+            DropdownMenuItem(value: m, child: Text(_modeName(m))),
+        ],
+        onChanged: (m) {
+          if (m == null) return;
+          _update(
+            _draft.copyWith(defaultMode: m),
+            _t('Výchozí režim ${_modeName(m)}', 'Default mode ${_modeName(m)}'),
+          );
+        },
       ),
       _sectionTitle(_t('Téma', 'Theme')),
-      Semantics(
-        label: _t('Barevné téma', 'Color theme'),
-        container: true,
-        explicitChildNodes: true,
-        child: SegmentedButton<ThemeMode>(
-          segments: [
-            ButtonSegment(
-              value: ThemeMode.light,
-              label: Text(_t('Světlé', 'Light')),
-            ),
-            ButtonSegment(
-              value: ThemeMode.dark,
-              label: Text(_t('Tmavé', 'Dark')),
-            ),
-          ],
-          selected: {_draft.themeMode},
-          showSelectedIcon: false,
-          onSelectionChanged: (sel) => _update(
-            _draft.copyWith(themeMode: sel.first),
-            sel.first == ThemeMode.dark
-                ? _t('Tmavé téma', 'Dark theme')
-                : _t('Světlé téma', 'Light theme'),
+      SegmentedButton<ThemeMode>(
+        segments: [
+          ButtonSegment(
+            value: ThemeMode.light,
+            label: Text(_t('Světlé', 'Light')),
           ),
+          ButtonSegment(
+            value: ThemeMode.dark,
+            label: Text(_t('Tmavé', 'Dark')),
+          ),
+        ],
+        selected: {_draft.themeMode},
+        showSelectedIcon: false,
+        onSelectionChanged: (sel) => _update(
+          _draft.copyWith(themeMode: sel.first),
+          sel.first == ThemeMode.dark
+              ? _t('Motiv změněn na tmavý.', 'Theme changed to dark.')
+              : _t('Motiv změněn na světlý.', 'Theme changed to light.'),
         ),
       ),
     ];
@@ -638,52 +635,47 @@ class _QuickSetupDialogState extends State<QuickSetupDialog> {
                   ),
                 ],
                 _sectionTitle(_t('Předvolba', 'Preset')),
-                Semantics(
-                  label: _t('Předvolba nastavení', 'Settings preset'),
-                  container: true,
-                  explicitChildNodes: true,
-                  child: Focus(
-                    focusNode: _presetFocusNode,
-                    includeSemantics: false,
-                    child: SegmentedButton<QuickSetupPreset>(
-                      segments: [
-                        ButtonSegment(
-                          value: QuickSetupPreset.standard,
-                          label: Text(_t('Standardní', 'Standard')),
+                Focus(
+                  focusNode: _presetFocusNode,
+                  includeSemantics: false,
+                  child: SegmentedButton<QuickSetupPreset>(
+                    segments: [
+                      ButtonSegment(
+                        value: QuickSetupPreset.standard,
+                        label: Text(_t('Standardní', 'Standard')),
+                      ),
+                      ButtonSegment(
+                        value: QuickSetupPreset.blind,
+                        label: Text(_t('Nevidomý', 'Blind')),
+                      ),
+                      ButtonSegment(
+                        value: QuickSetupPreset.lowVision,
+                        label: Text(_t('Slabozraký', 'Low vision')),
+                      ),
+                      ButtonSegment(
+                        value: QuickSetupPreset.custom,
+                        label: Text(_t('Vlastní', 'Custom')),
+                        enabled:
+                            _draft.detectedPreset == QuickSetupPreset.custom,
+                      ),
+                    ],
+                    selected: {
+                      _draft.detectedPreset == QuickSetupPreset.custom
+                          ? QuickSetupPreset.custom
+                          : _draft.detectedPreset,
+                    },
+                    showSelectedIcon: false,
+                    onSelectionChanged: (sel) {
+                      final p = sel.first;
+                      if (p == QuickSetupPreset.custom) return;
+                      _update(
+                        _draft.applyPreset(p),
+                        _t(
+                          'Předvolba: ${_presetName(p)}',
+                          'Preset: ${_presetName(p)}',
                         ),
-                        ButtonSegment(
-                          value: QuickSetupPreset.blind,
-                          label: Text(_t('Nevidomý', 'Blind')),
-                        ),
-                        ButtonSegment(
-                          value: QuickSetupPreset.lowVision,
-                          label: Text(_t('Slabozraký', 'Low vision')),
-                        ),
-                        ButtonSegment(
-                          value: QuickSetupPreset.custom,
-                          label: Text(_t('Vlastní', 'Custom')),
-                          enabled:
-                              _draft.detectedPreset == QuickSetupPreset.custom,
-                        ),
-                      ],
-                      selected: {
-                        _draft.detectedPreset == QuickSetupPreset.custom
-                            ? QuickSetupPreset.custom
-                            : _draft.detectedPreset,
-                      },
-                      showSelectedIcon: false,
-                      onSelectionChanged: (sel) {
-                        final p = sel.first;
-                        if (p == QuickSetupPreset.custom) return;
-                        _update(
-                          _draft.applyPreset(p),
-                          _t(
-                            'Předvolba: ${_presetName(p)}',
-                            'Preset: ${_presetName(p)}',
-                          ),
-                        );
-                      },
-                    ),
+                      );
+                    },
                   ),
                 ),
                 if (widget.isFirstRun) ...[
@@ -764,7 +756,10 @@ class _QuickSetupDialogState extends State<QuickSetupDialog> {
   String _screenReaderModeName(ScreenReaderMode m) {
     switch (m) {
       case ScreenReaderMode.auto:
-        return _t('Automaticky', 'Auto');
+        return _t(
+          'Automaticky podle čtečky',
+          'Automatic based on screen reader',
+        );
       case ScreenReaderMode.on:
         return _t('Zapnuto', 'On');
       case ScreenReaderMode.off:

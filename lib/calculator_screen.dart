@@ -486,6 +486,13 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   GlobalSettings _globalSettings = GlobalSettings.defaults();
   bool _globalSettingsReady = false;
 
+  // Serializace zápisů globálního nastavení: každý zápis čeká na předchozí,
+  // takže starší snapshot nikdy nepřepíše novější volbu. Revize roste při
+  // každé optimistické aktualizaci a umožňuje rollback pouze tehdy, když
+  // selhávající změna nebyla mezitím předběhnuta novější volbou.
+  Future<void> _globalPersistTail = Future.value();
+  int _globalSettingsRevision = 0;
+
   ResultDisplayMode get _globalResultDisplayMode =>
       _globalSettings.resultDisplayMode;
   bool get _globalAnnounceFractionAvailability =>
@@ -496,8 +503,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   void setGlobalAnnounceFractionAvailability(bool v) {
     if (_globalSettings.announceFractionAvailability == v) return;
     unawaited(
-      _updateGlobalSettings(
-        _globalSettings.copyWith(announceFractionAvailability: v),
+      _updateGlobalSettingsWith(
+        (s) => s.copyWith(announceFractionAvailability: v),
       ),
     );
   }
@@ -604,30 +611,84 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     return prefs.setString('globalSettingsV3', jsonEncode(json));
   }
 
+  /// Zařadí zápis snapshotu na konec fronty. Ve frontě se zapíše nejprve
+  /// `globalSettingsV3` a teprve poté (pokud se motiv změnil oproti
+  /// `previous`) samostatný klíč motivu přes callback – obě části jsou
+  /// serializované vůči ostatním zápisům, takže pořadí dokončení odpovídá
+  /// pořadí volání.
+  Future<bool> _enqueueGlobalSettingsWrite(
+    GlobalSettings snapshot,
+    GlobalSettings previous,
+  ) {
+    final task = _globalPersistTail.then((_) async {
+      if (!await _persistGlobalSettings(snapshot)) return false;
+      if (snapshot.themeMode != previous.themeMode) {
+        await widget.onThemeModeChanged(snapshot.themeMode);
+      }
+      return true;
+    });
+    _globalPersistTail = task.then((_) {}, onError: (_) {});
+    return task;
+  }
+
   Future<bool> _updateGlobalSettings(GlobalSettings updated) async {
     if (!_globalSettingsReady || !_isValidGlobalSettings(updated)) return false;
     final previous = _globalSettings;
+    final revision = ++_globalSettingsRevision;
+    // Optimistická aktualizace: UI (i runtime TTS) reflektuje volbu ihned,
+    // bez čekání na SharedPreferences. Persist běží serializovaně ve frontě.
+    if (mounted) {
+      setState(() => _globalSettings = updated);
+    } else {
+      _globalSettings = updated;
+    }
+    _applyGlobalSettingsToRuntime(updated, previous: previous);
     try {
-      if (!await _persistGlobalSettings(updated)) {
+      if (!await _enqueueGlobalSettingsWrite(updated, previous)) {
         throw StateError('Unable to persist global settings.');
       }
-      if (updated.themeMode != previous.themeMode) {
-        await widget.onThemeModeChanged(updated.themeMode);
-      }
+      return true;
     } catch (error) {
+      debugPrint('Global settings save failed: $error');
+      if (revision != _globalSettingsRevision) {
+        // Novější volba už mezitím převzala stav i frontu – její zápis
+        // dokončí uložení správné hodnoty. Rollback by ji přepsal starou.
+        return true;
+      }
+      // Vrátíme poslední úspěšně známý stav (paměť, runtime i úložiště)
+      // a chyba se ohlásí uživateli právě jednou (centrální kanál).
+      if (mounted) {
+        setState(() => _globalSettings = previous);
+      } else {
+        _globalSettings = previous;
+      }
+      _applyGlobalSettingsToRuntime(previous, previous: updated);
       try {
-        await _persistGlobalSettings(previous);
+        await _enqueueGlobalSettingsWrite(previous, updated);
       } catch (rollbackError) {
         debugPrint('Global settings rollback failed: $rollbackError');
       }
-      debugPrint('Global settings save failed: $error');
+      unawaited(
+        announceEvent(
+          _s(
+            'Nastavení se nepodařilo uložit. Změna byla vrácena zpět.',
+            'Settings could not be saved. The change was reverted.',
+          ),
+          category: SpeechCategory.settings,
+          interruptCurrentSpeech: true,
+        ),
+      );
       return false;
     }
-    if (!mounted) return false;
-    setState(() => _globalSettings = updated);
-    _applyGlobalSettingsToRuntime(updated, previous: previous);
-    return true;
   }
+
+  /// Updater-forma: nová hodnota se spočítá z **aktuálního** stavu
+  /// v okamžiku volání (včetně předchozí optimistické změny), takže dvě
+  /// rychlé změny různých polí se nesmažou navzájem ze zastaralého
+  /// snapshotu zachyceného při build.
+  Future<bool> _updateGlobalSettingsWith(
+    GlobalSettings Function(GlobalSettings current) update,
+  ) => _updateGlobalSettings(update(_globalSettings));
 
   bool _isValidGlobalSettings(GlobalSettings settings) =>
       settings.speechRate.isFinite &&
@@ -894,7 +955,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   void setGlobalResultDisplayMode(ResultDisplayMode m) {
     if (_globalSettings.resultDisplayMode == m) return;
     unawaited(
-      _updateGlobalSettings(_globalSettings.copyWith(resultDisplayMode: m)),
+      _updateGlobalSettingsWith((s) => s.copyWith(resultDisplayMode: m)),
     );
   }
 
@@ -1096,12 +1157,15 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       activeAccessibilitySettings.usePeriodicNotation;
   int _precision = 2;
   double? _lastNumericValue;
+
   /// Průběžný výsledek aktuálního (nepotvrzeného) výrazu zobrazený na
   /// dolním displeji bez stisku „=“. Nikdy nepřepíše _lastResult, ANS ani
   /// exaktní metadata. null = žádný platný průběžný výsledek.
   String? _pendingResultString;
+
   /// Mluvená podoba [_pendingResultString] pro Semantics.value výsledku.
   String? _pendingResultSpeech;
+
   /// Naposledy úspěšně vypočtený průběžný výsledek. Používá se jako fallback,
   /// když je výraz dočasně neúplný (např. „2+“), aby dolní řádek neskočil zpět
   /// k _lastResult (např. „0.“) uprostřed psaní.
@@ -2076,11 +2140,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     tts.setLanguage(lang);
     if (_ttsVoice != null) {
       unawaited(
-        _updateGlobalSettings(
-          _globalSettings.copyWith(
-            clearTtsVoice: true,
-            clearTtsVoiceName: true,
-          ),
+        _updateGlobalSettingsWith(
+          (s) => s.copyWith(clearTtsVoice: true, clearTtsVoiceName: true),
         ),
       );
     }
@@ -2987,8 +3048,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       if (acType == null) {
         throw _ElectricianInputException(_l10n.acPowerSelectionTitle);
       }
-      final expectedCount =
-          acType == _ElectricianAcPowerType.apparent ? 2 : 3;
+      final expectedCount = acType == _ElectricianAcPowerType.apparent ? 2 : 3;
       final values = _parseElectricianInputValues(
         input,
         expectedCount: expectedCount,
@@ -3124,10 +3184,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       announceRouteNameOnWindows: false,
       builder: (dialogContext) => AlertDialog(
         semanticLabel: _l10n.powerSelectionTitle,
-        title: Semantics(
-          header: true,
-          child: Text(_l10n.powerSelectionTitle),
-        ),
+        title: Semantics(header: true, child: Text(_l10n.powerSelectionTitle)),
         // Nadpis i obsah se scrollovají společně, tlačítka zůstanou dole.
         // S výchozím `scrollable: false` má obsah jen zbytek výšky
         // obrazovky a při velkém písma (čtečka, škála písma dialogů) by
@@ -3154,7 +3211,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                     _electricianPowerCombination = v;
                     // Již zadané hodnoty se při změně kombinace tiše
                     // nepřepočítávají na jiné veličiny.
-                    if (previous != null && previous != v &&
+                    if (previous != null &&
+                        previous != v &&
                         display.isNotEmpty) {
                       display = '';
                       _cursorPosition = 0;
@@ -6393,7 +6451,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     _pendingResultString = null;
     _pendingResultSpeech = null;
     if (_currentMode != CalculatorMode.basic &&
-        _currentMode != CalculatorMode.scientific) return;
+        _currentMode != CalculatorMode.scientific)
+      return;
     if (display.isEmpty) return;
     try {
       final val = _evaluateExpression(display);
@@ -6416,13 +6475,14 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       final mode = _globalResultDisplayMode;
       final useExact =
           mode == ResultDisplayMode.text ||
-          (mode == ResultDisplayMode.auto && (surd != null || rational != null));
+          (mode == ResultDisplayMode.auto &&
+              (surd != null || rational != null));
       final disp = useExact
           ? (surd != null
-              ? formatSurd(surd)
-              : (rational != null
-                  ? rational.toDisplayString()
-                  : _formatNumber(val)))
+                ? formatSurd(surd)
+                : (rational != null
+                      ? rational.toDisplayString()
+                      : _formatNumber(val)))
           : _formatNumber(val);
       _pendingResultString = disp;
       _pendingResultSpeech = _spokenForDisplay(disp);
@@ -9626,9 +9686,13 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   }
 
   Future<void> _saveGlobalSettings() async {
+    // Snapshot zachycený synchronně při vstupu; zápis globalSettingsV3 jde
+    // přes stejnou serializační frontu jako _updateGlobalSettings, aby se
+    // souběžné zápisy nemohly proplétat ani přepsat novější volbu starší.
+    final globalSnapshot = _globalSettings;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('isDegreeMode', _isDegreeMode);
-    await _persistGlobalSettings(_globalSettings);
+    await _enqueueGlobalSettingsWrite(globalSnapshot, globalSnapshot);
     await prefs.setString(
       'resultNotationPreference',
       _resultNotationPreferenceToString(_globalResultNotationPreference),
@@ -10598,6 +10662,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
 
   Future<T?> showAppDialog<T>({
     required BuildContext context,
+
     /// Přístupný název dialogu – jediný zdroj pro název trasy, sémantiku
     /// dialogového uzlu a fallbackové oznámení na Windows. Má přednost
     /// před `routeSettings.name`; při současném uvedení obou se musí
@@ -10697,8 +10762,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         interruptCurrentSpeech: true,
       );
     }
-    if (await _updateGlobalSettings(
-      _globalSettings.copyWith(ttsEnabled: newVal),
+    if (await _updateGlobalSettingsWith(
+      (s) => s.copyWith(ttsEnabled: newVal),
     )) {
       if (newVal) {
         await announceEvent(
@@ -11030,7 +11095,10 @@ class _CalculatorScreenState extends State<CalculatorScreen>
             context: context,
             dialogLabel: _s('Neplatná konfigurace', 'Invalid configuration'),
             builder: (ctx) => AlertDialog(
-              semanticLabel: _s('Neplatná konfigurace', 'Invalid configuration'),
+              semanticLabel: _s(
+                'Neplatná konfigurace',
+                'Invalid configuration',
+              ),
               insetPadding: _dialogInsetPadding(),
               title: Semantics(
                 header: true,
@@ -11512,7 +11580,10 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   void _showStatsSummaryReadingOrderDialog() {
     showAppDialog(
       context: context,
-      dialogLabel: _s('Pořadí čtení statistického souhrnu', 'Statistics summary reading order'),
+      dialogLabel: _s(
+        'Pořadí čtení statistického souhrnu',
+        'Statistics summary reading order',
+      ),
       builder: (context) => _StatsSummaryReadingOrderDialog(parent: this),
     );
   }
@@ -11610,9 +11681,15 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   void _confirmDeactivateDevMode() {
     showAppDialog<void>(
       context: context,
-      dialogLabel: _s('Deaktivovat vývojářský režim', 'Deactivate developer mode'),
+      dialogLabel: _s(
+        'Deaktivovat vývojářský režim',
+        'Deactivate developer mode',
+      ),
       builder: (ctx) => AlertDialog(
-        semanticLabel: _s('Deaktivovat vývojářský režim', 'Deactivate developer mode'),
+        semanticLabel: _s(
+          'Deaktivovat vývojářský režim',
+          'Deactivate developer mode',
+        ),
         insetPadding: _dialogInsetPadding(),
         title: Semantics(
           header: true,
@@ -11792,7 +11869,6 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                 final engine = engines[index].toString();
                 final isSelected = _ttsEngine == engine;
                 return Semantics(
-                  container: true,
                   label:
                       '${_s("Engine", "Engine")}: $engine${isSelected ? _s(", vybráno", ", selected") : ""}',
                   selected: isSelected,
@@ -11801,8 +11877,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                     selected: isSelected,
                     onTap: () {
                       unawaited(
-                        _updateGlobalSettings(
-                          _globalSettings.copyWith(ttsEngine: engine),
+                        _updateGlobalSettingsWith(
+                          (s) => s.copyWith(ttsEngine: engine),
                         ),
                       );
                       unawaited(
@@ -11933,7 +12009,6 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                 if (index == 0) {
                   final isSelected = _ttsVoice == null;
                   return Semantics(
-                    container: true,
                     label:
                         '${_s("Výchozí hlas", "Default voice")}${isSelected ? _s(", vybráno", ", selected") : ""}',
                     selected: isSelected,
@@ -11942,8 +12017,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                       selected: isSelected,
                       onTap: () {
                         unawaited(
-                          _updateGlobalSettings(
-                            _globalSettings.copyWith(
+                          _updateGlobalSettingsWith(
+                            (s) => s.copyWith(
                               clearTtsVoice: true,
                               clearTtsVoiceName: true,
                             ),
@@ -11982,7 +12057,6 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                     _ttsVoice?['name'] == name &&
                     _ttsVoice?['locale'] == voice['locale'];
                 return Semantics(
-                  container: true,
                   label:
                       '${_s("Hlas", "Voice")}: $label${isSelected ? _s(", vybráno", ", selected") : ""}',
                   selected: isSelected,
@@ -11995,8 +12069,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                         'locale': voice['locale']?.toString() ?? '',
                       };
                       unawaited(
-                        _updateGlobalSettings(
-                          _globalSettings.copyWith(
+                        _updateGlobalSettingsWith(
+                          (s) => s.copyWith(
                             ttsVoice: voiceMap,
                             ttsVoiceName: name,
                           ),
@@ -13617,8 +13691,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
             '∛',
             'ABS',
             'LOG',
-             'LN',
-             'ⁿ√',
+            'LN',
+            'ⁿ√',
             'π',
             'e',
             'ANS',
@@ -13852,9 +13926,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           'OHM_R',
           'PWR_P',
           'REACT_XC',
-           'REACT_XL',
-           'C',
-           ';',
+          'REACT_XL',
+          'C',
+          ';',
           '7',
           '8',
           '9',
@@ -16876,10 +16950,16 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                                 String di = f.iconName;
                                 showAppDialog<void>(
                                   context: ctx,
-                                  dialogLabel: _s('Barva a ikona', 'Color and icon'),
+                                  dialogLabel: _s(
+                                    'Barva a ikona',
+                                    'Color and icon',
+                                  ),
                                   builder: (c2) => StatefulBuilder(
                                     builder: (c2, s2) => AlertDialog(
-                                      semanticLabel: _s('Barva a ikona', 'Color and icon'),
+                                      semanticLabel: _s(
+                                        'Barva a ikona',
+                                        'Color and icon',
+                                      ),
                                       title: Semantics(
                                         header: true,
                                         child: Text(
@@ -17182,7 +17262,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   @visibleForTesting
   Future<bool> updateGlobalSettingsForTest(
     GlobalSettings Function(GlobalSettings) update,
-  ) => _updateGlobalSettings(update(_globalSettings));
+  ) => _updateGlobalSettingsWith(update);
 
   @visibleForTesting
   void createProfileForTest(String name, String baseId) {
@@ -18712,9 +18792,15 @@ class _CalculatorScreenState extends State<CalculatorScreen>
 
     showAppDialog<void>(
       context: dialogContext,
-      dialogLabel: _s('Upravit hodnotu ${index + 1}', 'Edit value ${index + 1}'),
+      dialogLabel: _s(
+        'Upravit hodnotu ${index + 1}',
+        'Edit value ${index + 1}',
+      ),
       builder: (ctx) => AlertDialog(
-        semanticLabel: _s('Upravit hodnotu ${index + 1}', 'Edit value ${index + 1}'),
+        semanticLabel: _s(
+          'Upravit hodnotu ${index + 1}',
+          'Edit value ${index + 1}',
+        ),
         scrollable: false,
         insetPadding: _dialogInsetPadding(),
         title: Semantics(
@@ -19230,21 +19316,21 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       'ok' => _s('Konfigurace nalezena', 'Configuration found'),
       'empty_directory' => _s('Složka je prázdná', 'Directory is empty'),
       'file_not_found' => _s(
-          'Konfigurační JSON nenalezen (očekáváno: mluvici_kalkulacka_config_v3.json, v2 nebo v1)',
-          'Configuration JSON not found (expected: mluvici_kalkulacka_config_v3.json, v2, or v1)',
-        ),
+        'Konfigurační JSON nenalezen (očekáváno: mluvici_kalkulacka_config_v3.json, v2 nebo v1)',
+        'Configuration JSON not found (expected: mluvici_kalkulacka_config_v3.json, v2, or v1)',
+      ),
       'directory_not_found' => _s(
-          'Složka neexistuje',
-          'Directory does not exist',
-        ),
+        'Složka neexistuje',
+        'Directory does not exist',
+      ),
       'permission_denied' => _s(
-          'Složka není přístupná (chybí oprávnění)',
-          'Directory is not accessible (permission denied)',
-        ),
+        'Složka není přístupná (chybí oprávnění)',
+        'Directory is not accessible (permission denied)',
+      ),
       'query_failed' => _s(
-          'Poskytovatel dokumentů nevrátil obsah složky',
-          'Document provider did not return directory contents',
-        ),
+        'Poskytovatel dokumentů nevrátil obsah složky',
+        'Document provider did not return directory contents',
+      ),
       _ => _s('Chyba poskytovatele dokumentů', 'Document provider error'),
     };
 
@@ -19276,8 +19362,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
               Text('${_s('Stav', 'Status')}: $statusLabel'),
               const SizedBox(height: 8),
               Text('${_s('Vybrané URI', 'Selected URI')}: ${diag.treeUri}'),
-              if (diag.authority != null)
-                Text('Authority: ${diag.authority}'),
+              if (diag.authority != null) Text('Authority: ${diag.authority}'),
               if (diag.treeDocumentId != null)
                 Text('Document ID: ${diag.treeDocumentId}'),
               if (diag.hasPersistedPermission != null)
@@ -19390,18 +19475,12 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         case AutoImportStatus.cancelled:
           if (mounted) {
             await announceEvent(
-              _s(
-                'Automatický import zrušen.',
-                'Automatic import cancelled.',
-              ),
+              _s('Automatický import zrušen.', 'Automatic import cancelled.'),
               category: SpeechCategory.actionConfirm,
               interruptCurrentSpeech: true,
             );
             _showAccessibleSnackBar(
-              _s(
-                'Automatický import zrušen.',
-                'Automatic import cancelled.',
-              ),
+              _s('Automatický import zrušen.', 'Automatic import cancelled.'),
               announce: false,
             );
           }
@@ -19488,18 +19567,12 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         if (proceed != true) {
           if (mounted) {
             await announceEvent(
-              _s(
-                'Automatický import zrušen.',
-                'Automatic import cancelled.',
-              ),
+              _s('Automatický import zrušen.', 'Automatic import cancelled.'),
               category: SpeechCategory.actionConfirm,
               interruptCurrentSpeech: true,
             );
             _showAccessibleSnackBar(
-              _s(
-                'Automatický import zrušen.',
-                'Automatic import cancelled.',
-              ),
+              _s('Automatický import zrušen.', 'Automatic import cancelled.'),
               announce: false,
             );
           }
@@ -19507,18 +19580,22 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         }
       }
       final parsed = parseContract(candidate.contract);
-      await _applyContract(parsed, candidate.contract, onBeforeRuntimeApply: () async {
-        if (mounted) {
-          await announceEvent(
-            _s(
-              'Konfigurace byla automaticky importována.',
-              'Configuration was imported automatically.',
-            ),
-            category: SpeechCategory.actionConfirm,
-            interruptCurrentSpeech: true,
-          );
-        }
-      });
+      await _applyContract(
+        parsed,
+        candidate.contract,
+        onBeforeRuntimeApply: () async {
+          if (mounted) {
+            await announceEvent(
+              _s(
+                'Konfigurace byla automaticky importována.',
+                'Configuration was imported automatically.',
+              ),
+              category: SpeechCategory.actionConfirm,
+              interruptCurrentSpeech: true,
+            );
+          }
+        },
+      );
       await prefs.setString('autoImportLastHash', candidate.hash);
       if (mounted) {
         _showAccessibleSnackBar(
@@ -20564,7 +20641,9 @@ class _TutorialDialogState extends State<_TutorialDialog>
                         actions: {
                           ActivateIntent: CallbackAction<ActivateIntent>(
                             onInvoke: (action) => _tabController.index > 0
-                                ? _tabController.animateTo(_tabController.index - 1)
+                                ? _tabController.animateTo(
+                                    _tabController.index - 1,
+                                  )
                                 : null,
                           ),
                         },
@@ -20577,17 +20656,21 @@ class _TutorialDialogState extends State<_TutorialDialog>
                           ),
                           enabled: _tabController.index > 0,
                           onTap: _tabController.index > 0
-                              ? () => _tabController.animateTo(_tabController.index - 1)
+                              ? () => _tabController.animateTo(
+                                  _tabController.index - 1,
+                                )
                               : null,
                           child: ExcludeSemantics(
                             child: TextButton(
                               focusNode: _prevButtonFocusNode,
                               onPressed: _tabController.index > 0
                                   ? () => _tabController.animateTo(
-                                        _tabController.index - 1,
-                                      )
+                                      _tabController.index - 1,
+                                    )
                                   : null,
-                              child: Text(widget.parent._s('Předchozí', 'Previous')),
+                              child: Text(
+                                widget.parent._s('Předchozí', 'Previous'),
+                              ),
                             ),
                           ),
                         ),
@@ -20603,8 +20686,11 @@ class _TutorialDialogState extends State<_TutorialDialog>
                       FocusableActionDetector(
                         actions: {
                           ActivateIntent: CallbackAction<ActivateIntent>(
-                            onInvoke: (action) => _tabController.index < widget.tabs.length - 1
-                                ? _tabController.animateTo(_tabController.index + 1)
+                            onInvoke: (action) =>
+                                _tabController.index < widget.tabs.length - 1
+                                ? _tabController.animateTo(
+                                    _tabController.index + 1,
+                                  )
                                 : null,
                           ),
                         },
@@ -20612,17 +20698,21 @@ class _TutorialDialogState extends State<_TutorialDialog>
                         child: Semantics(
                           button: true,
                           label: widget.parent._s('Další karta', 'Next tab'),
-                          enabled: _tabController.index < widget.tabs.length - 1,
+                          enabled:
+                              _tabController.index < widget.tabs.length - 1,
                           onTap: _tabController.index < widget.tabs.length - 1
-                              ? () => _tabController.animateTo(_tabController.index + 1)
+                              ? () => _tabController.animateTo(
+                                  _tabController.index + 1,
+                                )
                               : null,
                           child: ExcludeSemantics(
                             child: TextButton(
                               focusNode: _nextButtonFocusNode,
-                              onPressed: _tabController.index < widget.tabs.length - 1
+                              onPressed:
+                                  _tabController.index < widget.tabs.length - 1
                                   ? () => _tabController.animateTo(
-                                        _tabController.index + 1,
-                                      )
+                                      _tabController.index + 1,
+                                    )
                                   : null,
                               child: Text(widget.parent._s('Další', 'Next')),
                             ),
