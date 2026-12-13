@@ -1002,7 +1002,6 @@ class _StatsSummaryReadingOrderDialogState
         ),
       ),
       actions: [
-        _DialogAnnouncementRegion(parent: p),
         TextButton(
           onPressed: () => Navigator.pop(context),
           child: Text(p._l10n.done),

@@ -1154,6 +1154,7 @@
   "resistanceFormulaWire": "R = ρ × l / S [Ω]",
   "resistanceInstructionOhmLaw": "Odpor z Ohmova zákona. Zadejte napětí ve voltech a proud v ampérech oddělené středníkem.",
   "resistanceInstructionWire": "Odpor vodiče. Zadejte měrný elektrický odpor ρ v Ω·mm²/m, délku vodiče l v metrech a průřez vodiče S v mm², oddělené středníkem, v pořadí ρ;l;S.",
+  "resistanceInstructionWireNatural": "Odpor vodiče. Zadejte měrný elektrický odpor ró v jednotce ohm krát milimetr čtvereční na metr, délka vodiče el v metrech a průřez vodiče es v milimetrech čtverečních. Jednotlivé hodnoty oddělujte středníkem v pořadí měrný odpor, délka a průřez.",
   "calcNameWireResistance": "odpor vodiče",
   "calcInputWireResistance": "měrný odpor ρ v Ω·mm²/m, délku l v metrech a průřez S v mm²",
   "elecSectionZeroError": "Průřez S nesmí být nula.",

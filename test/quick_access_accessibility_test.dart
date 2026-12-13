@@ -113,21 +113,26 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    // Dialog musí mít vlastní oznamovací region v actions. Transientní
-    // Semantics uzel s klíčem dialogLiveRegionKey vzniká až při prvním
-    // publikování (prázdný controller renderuje jen SizedBox), proto zde
-    // ověřujeme přítomnost samotného regionu; uzel a jeho label ověřuje
+    // Každý dialog otevřený přes showAppDialog dostává oznamovací oblast
+    // automaticky (centrálně v showAppDialog), bez ručního vkládání do
+    // actions. Oblast je sourozenec AlertDialog (oba leží ve stavbě
+    // dialogové trasy), proto se počítá přes celý strom: tolik oblastí,
+    // kolik je otevřených dialogů. Transientní Semantics uzel s klíčem
+    // dialogLiveRegionKey vzniká až při prvním publikování (prázdný
+    // controller renderuje jen SizedBox), proto zde ověřujeme přítomnost
+    // samotných regionů; uzel a jeho label ověřuje
     // expectDialogLiveRegionMessage po konkrétní akci.
+    final dialogCount = find.byType(AlertDialog).evaluate().length;
+    expect(dialogCount, greaterThan(0), reason: 'musí být otevřený dialog');
     expect(
-      find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.byWidgetPredicate(
-          (widget) =>
-              widget.runtimeType.toString() == '_DialogAnnouncementRegion',
-        ),
+      find.byWidgetPredicate(
+        (widget) =>
+            widget.runtimeType.toString() == '_DialogAnnouncementRegion',
       ),
-      findsOneWidget,
-      reason: 'AlertDialog musí obsahovat _DialogAnnouncementRegion v actions',
+      findsNWidgets(dialogCount),
+      reason:
+          'každý otevřený dialog musí mít vlastní '
+          '_DialogAnnouncementRegion (centrálně ze showAppDialog)',
     );
     return state;
   }
@@ -159,10 +164,11 @@ void main() {
     expect(state.lastAnnouncementForTest as String, message);
   }
 
-  Finder dialogLiveRegion() => find.descendant(
-    of: find.byType(AlertDialog),
-    matching: find.byKey(dialogLiveRegionKey),
-  );
+  /// Oznamovací oblast dialogu. Oblast je sourozenec AlertDialog (centrálně
+  /// v trase showAppDialog), proto se hledá přes svůj klíč; jiný klíč než
+  /// dialogová oblast má jen globální oblast, takže v dialogovém kontextu
+  /// (žádný dialog není zavřený) jde vždy o oblast právě otevřeného dialogu.
+  Finder dialogLiveRegion() => find.byKey(dialogLiveRegionKey);
 
   void expectDialogLiveRegionMessage(WidgetTester tester, String message) {
     final finder = dialogLiveRegion();

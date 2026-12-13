@@ -114,15 +114,17 @@ Widget _buildTransientAnnouncementRegion(
 }
 
 class _DialogAnnouncementRegion extends StatefulWidget {
-  const _DialogAnnouncementRegion({
-    required this.parent,
-    this.semanticsKey = const ValueKey<String>(
-      'dialog_announcement_live_region',
-    ),
-  });
+  const _DialogAnnouncementRegion({required this.parent});
 
   final _CalculatorScreenState parent;
-  final Key semanticsKey;
+
+  /// Výchozí klíč živého uzlu oblasti. Centrálně ji přidává
+  /// `showAppDialog` do každé dialogové trasy, takže ho sdílí všechny
+  /// dialogy; při hledání v testech se proto musí omezit na kontext
+  /// konkrétního dialogu.
+  static const Key defaultSemanticsKey = ValueKey<String>(
+    'dialog_announcement_live_region',
+  );
 
   @override
   State<_DialogAnnouncementRegion> createState() =>
@@ -152,7 +154,7 @@ class _DialogAnnouncementRegionState extends State<_DialogAnnouncementRegion> {
   Widget build(BuildContext context) {
     return _buildTransientAnnouncementRegion(
       _announcementController,
-      semanticsKey: widget.semanticsKey,
+      semanticsKey: _DialogAnnouncementRegion.defaultSemanticsKey,
     );
   }
 }
@@ -1050,8 +1052,14 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   /// aplikace, nikoli skutečný počet vyslovení NVDA/TalkBack.
   int _publishedAnnouncementCount = 0;
 
-  Object? _dialogAnnouncementOwner;
-  void Function(String)? _dialogAnnouncementPublisher;
+  /// Zásobník oznamovacích oblastí právě otevřených dialogů.
+  /// Poslední prvek = nejvýše otevřený (aktivní) dialog. Otevření vnořeného
+  /// dialogu ho přidá na vrchol, jeho zavření ho podle identity odebere a
+  /// vrátí se rodičovský dialog; po zavření posledního dialogu je zásobník
+  /// prázdný a oznámení jde do globální oblasti (viz
+  /// [_publishSemanticsAnnouncement]).
+  final List<({Object owner, void Function(String) publish})>
+  _dialogAnnouncementStack = [];
 
   bool _scientificFunctionsPage = false;
   List<String> _quickAccessFunctions = ['SIN', 'x²', '√', 'π', 'e'];
@@ -2811,6 +2819,66 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     }
   }
 
+  RegExpMatch? _matchElectricianHistoryIdentifier(String expression) {
+    return RegExp(
+      r'^(OHM_V|OHM_I|OHM_R|WIRE_R|PWR_P|AC_P|AC_S|AC_Q|AC_PWR|REACT_XC|REACT_XL)\(',
+    ).firstMatch(expression);
+  }
+
+  String _electricianHistoryIdentifierToSpeechName(String identifier) {
+    switch (identifier) {
+      case 'OHM_V':
+        return _l10n.calcNameVoltage;
+      case 'OHM_I':
+        return _l10n.calcNameCurrent;
+      case 'OHM_R':
+        return _l10n.calcNameResistance;
+      case 'WIRE_R':
+        return _l10n.calcNameWireResistance;
+      case 'PWR_P':
+        return _l10n.calcNamePower;
+      case 'AC_P':
+        return _l10n.calcNameAcActivePower;
+      case 'AC_S':
+        return _l10n.calcNameAcApparentPower;
+      case 'AC_Q':
+        return _l10n.calcNameAcReactivePower;
+      case 'AC_PWR':
+        return _getButtonName('AC_PWR');
+      case 'REACT_XC':
+        return _l10n.calcNameReactanceCapacitive;
+      case 'REACT_XL':
+        return _l10n.calcNameReactanceInductive;
+      default:
+        return identifier;
+    }
+  }
+
+  String _electricianHistoryExpressionToSpeech(String expression) {
+    final identifierMatch = _matchElectricianHistoryIdentifier(expression);
+    if (identifierMatch == null) {
+      return _spokenForDisplay(expression);
+    }
+    final identifier = identifierMatch.group(1)!;
+    final name = _electricianHistoryIdentifierToSpeechName(identifier);
+    final openIndex = expression.indexOf('(');
+    final closeIndex = expression.lastIndexOf(')');
+    if (openIndex < 0 || closeIndex <= openIndex) {
+      return name;
+    }
+    final args = expression.substring(openIndex + 1, closeIndex);
+    final spokenArgs = <String>[];
+    for (final arg in args.split(';')) {
+      final trimmed = arg.trim();
+      if (RegExp(r'^\d').hasMatch(trimmed)) {
+        spokenArgs.add(_spokenForDisplay(trimmed));
+      } else {
+        spokenArgs.add(_expressionToSpeech(trimmed));
+      }
+    }
+    return '$name, ${spokenArgs.join(', ')}';
+  }
+
   String _getElectricianInputDescription(ElectricianCalculation calculation) {
     switch (calculation) {
       case ElectricianCalculation.voltage:
@@ -3433,7 +3501,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       case _ElectricianResistanceType.ohmLaw:
         return _l10n.resistanceInstructionOhmLaw;
       case _ElectricianResistanceType.wire:
-        return _l10n.resistanceInstructionWire;
+        return _l10n.resistanceInstructionWireNatural;
     }
   }
 
@@ -4017,8 +4085,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     FocusManager.instance.removeListener(_handlePrimaryFocusChanged);
-    _dialogAnnouncementOwner = null;
-    _dialogAnnouncementPublisher = null;
+    _dialogAnnouncementStack.clear();
     _globalAnnouncementController.dispose();
     _scientificAnnouncementController.dispose();
     final accessibilityEventsSubscription = _accessibilityEventsSubscription;
@@ -4869,11 +4936,13 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   }
 
   /// Publikace oznámení Semantics kanálem (při aktivní čtečce).
-  /// Pokud je registrován dialogový publisher (otevřený dialog s
-  /// [_DialogAnnouncementRegion]), použije se PŘEDNOSTNĚ na všech
-  /// platformách – oznámení jde do live regionu uvnitř dialogu –
-  /// a dál už nic nepublikuje (žádné dvojité oznámení).
-  /// Bez dialogového publisheru: Windows přednostně
+  /// Pokud je otevřený alespoň jeden dialog s vlastní oznamovací oblastí,
+  /// použije se PŘEDNOSTNĚ oblast nejvýše otevřeného dialogu na všech
+  /// platformách – oznámení jde do live regionu uvnitř aktuální dialogové
+  /// trasy (za její vlastní modální bariérou, která by jinak sémantiku
+  /// hlavní obrazovky zablokovala) – a dál už nic nepublikuje (žádné
+  /// dvojité oznámení).
+  /// Bez otevřeného dialogu: Windows přednostně
   /// SemanticsService.sendAnnouncement (jasný per-call event, NVDA ho
   /// vysloví i při opakování stejného textu), fallback globální
   /// liveRegion; Android/iOS globální liveRegion (doporučení Flutteru
@@ -4881,14 +4950,15 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   /// Nikdy současně s vlastním TTS stejné události.
   void _publishSemanticsAnnouncement(String formatted) {
     if (formatted.isEmpty || !mounted) return;
-    final dialogPublisher = _dialogAnnouncementPublisher;
+    final stack = _dialogAnnouncementStack;
     _lastPublishedAnnouncement = formatted;
     _publishedAnnouncementCount++;
-    if (dialogPublisher != null) {
-      // Dialog má vlastní live region – použít ho PŘEDNOSTNĚ na VŠECH
-      // platformách (včetně Windows), aby oznámení šlo do správné živé
-      // oblasti uvnitř dialogu. Žádné další publikování.
-      dialogPublisher(formatted);
+    if (stack.isNotEmpty) {
+      // Nejvýše otevřený dialog má vlastní live region – použít ho
+      // PŘEDNOSTNĚ na VŠECH platformách (včetně Windows), aby oznámení
+      // šlo do správné živé oblasti uvnitř dialogu. Žádné další
+      // publikování.
+      stack.last.publish(formatted);
       return;
     }
     // Žádný dialogový publisher – fallback podle platformy.
@@ -4926,14 +4996,21 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     Object owner,
     void Function(String) publisher,
   ) {
-    _dialogAnnouncementOwner = owner;
-    _dialogAnnouncementPublisher = publisher;
+    // Idempotentní: při opětovné registraci téhož ownera (přestavba
+    // dialogu za běhu) se jen přesune na vrchol, nikdy nepřibude dvakrát.
+    _dialogAnnouncementStack.removeWhere(
+      (slot) => identical(slot.owner, owner),
+    );
+    _dialogAnnouncementStack.add((owner: owner, publish: publisher));
   }
 
   void _unregisterDialogAnnouncementPublisher(Object owner) {
-    if (!identical(_dialogAnnouncementOwner, owner)) return;
-    _dialogAnnouncementOwner = null;
-    _dialogAnnouncementPublisher = null;
+    // Odebrání PODLE IDENTITY, nikdy „poslední prvek": zavřený dialog může
+    // být kdekoli ve stohu (vnořený se zavírá dřív než rodič) a nesmí
+    // smazat aktivní publisher dialogu, který zůstává otevřený.
+    _dialogAnnouncementStack.removeWhere(
+      (slot) => identical(slot.owner, owner),
+    );
   }
 
   Future<int?> speak(String text, {bool force = false}) async {
@@ -6387,7 +6464,6 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           ),
         ),
         actions: [
-          _DialogAnnouncementRegion(parent: this),
           TextButton(
             onPressed: () => Navigator.pop(ctx),
             child: Text(_l10n.cancel),
@@ -10726,7 +10802,25 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           dialogContext,
           builder(dialogContext),
         );
-        if (routeName == null || routeName.isEmpty) return dialog;
+        // Centrální oznamovací oblast: přidá se do KAŽDÉ dialogové trasy,
+        // bez zásahu do jednotlivých AlertDialogů. Obraz leží uvnitř trasy
+        // (nad její vlastní modální bariérou), takže oznámení je pro
+        // odečítač viditelné okamžitě – nikoli až po zavření dialogu.
+        // `passthrough` propustí kontrakt na AlertDialog beze změny,
+        // `Positioned` drží uzel 1×1 i při těsných kontrakcích trasy
+        // (bez něj by se při tight kontrakcích rozlezl na celou plochu).
+        final Widget content = Stack(
+          fit: StackFit.passthrough,
+          children: [
+            Positioned(
+              top: 0,
+              left: 0,
+              child: _DialogAnnouncementRegion(parent: this),
+            ),
+            dialog,
+          ],
+        );
+        if (routeName == null || routeName.isEmpty) return content;
         // AlertDialog má vlastní sémantickou roli, kterou některé čtečky
         // (zejména Windows/NVDA) přečtou pouze jako „Upozornění“. Název
         // celé dialogové trasy musí být proto uveden samostatně přes
@@ -10736,7 +10830,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           namesRoute: true,
           explicitChildNodes: true,
           label: routeName,
-          child: dialog,
+          child: content,
         );
       },
     ).whenComplete(() {
@@ -14353,10 +14447,14 @@ class _CalculatorScreenState extends State<CalculatorScreen>
 
   void _insertFromHistory(String value) {
     _insertAtCursor(value.replaceAll(',', '.'));
-    speak(
+    final identifierMatch = _matchElectricianHistoryIdentifier(value);
+    final spokenValue = identifierMatch != null
+        ? _electricianHistoryExpressionToSpeech(value)
+        : _expressionToSpeech(value);
+    say(
       _s(
-        'Vloženo ${_expressionToSpeech(value)}',
-        'Inserted ${_expressionToSpeech(value)}',
+        'Vloženo $spokenValue',
+        'Inserted $spokenValue',
       ),
     );
     Navigator.pop(context);
@@ -18291,8 +18389,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                             spokenResult = _spokenForDisplay(displayResult);
                           }
                           String semanticDescription = _s(
-                            "Výpočet: ${_spokenForDisplay(expression)}, výsledek: $spokenResult. Poklepáním vložíte výsledek, přidržením vložíte celý výpočet.",
-                            "Calculation: ${_spokenForDisplay(expression)}, result: $spokenResult. Tap to insert the result, hold to insert the whole calculation.",
+                            "Výpočet: ${_electricianHistoryExpressionToSpeech(expression)}, výsledek: $spokenResult. Poklepáním vložíte výsledek, přidržením vložíte celý výpočet.",
+                            "Calculation: ${_electricianHistoryExpressionToSpeech(expression)}, result: $spokenResult. Tap to insert the result, hold to insert the whole calculation.",
                           );
 
                           return Padding(
@@ -18353,10 +18451,22 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                                     'Delete record $expression',
                                   ),
                                   onPressed: () {
-                                    final spokenExpression =
-                                        _expressionToSpeech(
+                                    final identifierMatch =
+                                        _matchElectricianHistoryIdentifier(
                                           expression,
-                                        ).toLowerCase();
+                                        );
+                                    String spokenExpression;
+                                    if (identifierMatch != null) {
+                                      spokenExpression =
+                                          _electricianHistoryIdentifierToSpeechName(
+                                            identifierMatch.group(1)!,
+                                          );
+                                    } else {
+                                      spokenExpression =
+                                          _expressionToSpeech(
+                                            expression,
+                                          ).toLowerCase();
+                                    }
                                     setState(() {
                                       _history.removeAt(index);
                                       _saveHistory();
@@ -18387,12 +18497,6 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                     ),
             ),
             actions: [
-              _DialogAnnouncementRegion(
-                parent: this,
-                semanticsKey: const ValueKey<String>(
-                  'history_announcement_live_region',
-                ),
-              ),
               TextButton(
                 onPressed: historyEmpty
                     ? null
@@ -20727,12 +20831,6 @@ class _TutorialDialogState extends State<_TutorialDialog>
           ),
         ),
         actions: [
-          _DialogAnnouncementRegion(
-            parent: widget.parent,
-            semanticsKey: const ValueKey<String>(
-              'tutorial_announcement_live_region',
-            ),
-          ),
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: Text(widget.l10n.understand),

@@ -10,8 +10,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mluvici_kalkulacka/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// Výchozí klíč oznamovací oblasti dialogu. Centrálně ji přidává
+/// `showAppDialog`, takže ho sdílí každý dialog; při hledání je potřeba se
+/// omezit na konkrétní `AlertDialog` (vnořené dialogy = víc shod).
 const _historyAnnouncementKey = ValueKey<String>(
-  'history_announcement_live_region',
+  'dialog_announcement_live_region',
 );
 
 // Z3: jedna událost = nejvýše jedno oznámení stejným sdělením.
@@ -220,10 +223,10 @@ void main() {
       ).where((node) => node.getSemanticsData().label == label).toList();
 
   void expectHistoryAnnouncement(WidgetTester tester, String? expected) {
-    final liveRegion = find.descendant(
-      of: find.byType(AlertDialog),
-      matching: find.byKey(_historyAnnouncementKey),
-    );
+    // Oblast je sourozenec AlertDialog (centrálně v trase showAppDialog),
+    // proto se hledá přes svůj klíč; jiný klíč než dialogová oblast má
+    // jen globální oblast, takže v dialogovém kontextu jde o tutéž oblast.
+    final liveRegion = find.byKey(_historyAnnouncementKey);
     if (expected == null) {
       expect(liveRegion, findsNothing);
       return;

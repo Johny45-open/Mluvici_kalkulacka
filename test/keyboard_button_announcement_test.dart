@@ -685,16 +685,16 @@ void main() {
             state.lastAnnouncementForTest as String,
             state.sentenceToSpeechForTest('Perioda nesmí být prázdná.'),
           );
+          // Živý uzel je sourozenec AlertDialog (centrálně v trase
+          // showAppDialog), proto se hledá přes predicate, nikoli jako
+          // potomek AlertDialog. Globální oblast má jiný klíč/label.
           expect(
-            find.descendant(
-              of: find.byType(AlertDialog),
-              matching: find.byWidgetPredicate(
-                (widget) =>
-                    widget is Semantics &&
-                    widget.properties.liveRegion == true &&
-                    widget.properties.label ==
-                        state.lastAnnouncementForTest as String,
-              ),
+            find.byWidgetPredicate(
+              (widget) =>
+                  widget is Semantics &&
+                  widget.properties.liveRegion == true &&
+                  widget.properties.label ==
+                      state.lastAnnouncementForTest as String,
             ),
             findsOneWidget,
           );

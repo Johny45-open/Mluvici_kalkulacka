@@ -1082,6 +1082,7 @@
   "resistanceFormulaWire": "R = ρ × l / S [Ω]",
   "resistanceInstructionOhmLaw": "Resistance from Ohm's law. Enter voltage in volts and current in amperes separated by a semicolon.",
   "resistanceInstructionWire": "Wire resistance. Enter resistivity ρ in Ω·mm²/m, conductor length l in metres, and conductor cross-section S in mm², separated by semicolons, in the order ρ;l;S.",
+  "resistanceInstructionWireNatural": "Wire resistance. Enter resistivity ró in ohm times square millimetres per metre, conductor length el in metres and conductor cross-section es in square millimetres. Separate the individual values with a semicolon in the order resistivity, length and cross-section.",
   "calcNameWireResistance": "wire resistance",
   "calcInputWireResistance": "resistivity ρ in Ω·mm²/m, length l in metres, and cross-section S in mm²",
   "elecSectionZeroError": "Cross-section S must not be zero.",

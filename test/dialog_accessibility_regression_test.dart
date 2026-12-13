@@ -204,11 +204,11 @@ void main() {
             (state.lastAnnouncementForTest as String).toLowerCase(),
             anyOf(contains('prázdná'), contains('empty')),
           );
-          final liveRegion = find.descendant(
-            of: find.byType(AlertDialog),
-            matching: find.byKey(
-              const ValueKey<String>('history_announcement_live_region'),
-            ),
+          // Oblast je sourozenec AlertDialog (centrálně v trase
+          // showAppDialog), proto se hledá přes svůj klíč; globální oblast
+          // má jiný klíč, takže v dialogovém kontextu jde o oblast dialogu.
+          final liveRegion = find.byKey(
+            const ValueKey<String>('dialog_announcement_live_region'),
           );
           expect(liveRegion, findsOneWidget);
           final liveData = tester.getSemantics(liveRegion).getSemanticsData();

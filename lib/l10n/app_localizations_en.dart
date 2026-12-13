@@ -1673,6 +1673,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get resistanceInstructionWire => 'Wire resistance. Enter resistivity ρ in Ω·mm²/m, conductor length l in metres, and conductor cross-section S in mm², separated by semicolons, in the order ρ;l;S.';
 
   @override
+  String get resistanceInstructionWireNatural => 'Wire resistance. Enter resistivity ró in ohm times square millimetres per metre, conductor length el in metres and conductor cross-section es in square millimetres. Separate the individual values with a semicolon in the order resistivity, length and cross-section.';
+
+  @override
   String get calcNameWireResistance => 'wire resistance';
 
   @override

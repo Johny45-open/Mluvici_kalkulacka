@@ -1673,6 +1673,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get resistanceInstructionWire => 'Odpor vodiče. Zadejte měrný elektrický odpor ρ v Ω·mm²/m, délku vodiče l v metrech a průřez vodiče S v mm², oddělené středníkem, v pořadí ρ;l;S.';
 
   @override
+  String get resistanceInstructionWireNatural => 'Odpor vodiče. Zadejte měrný elektrický odpor ró v jednotce ohm krát milimetr čtvereční na metr, délka vodiče el v metrech a průřez vodiče es v milimetrech čtverečních. Jednotlivé hodnoty oddělujte středníkem v pořadí měrný odpor, délka a průřez.';
+
+  @override
   String get calcNameWireResistance => 'odpor vodiče';
 
   @override

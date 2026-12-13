@@ -3104,6 +3104,12 @@ abstract class AppLocalizations {
   /// **'Wire resistance. Enter resistivity ρ in Ω·mm²/m, conductor length l in metres, and conductor cross-section S in mm², separated by semicolons, in the order ρ;l;S.'**
   String get resistanceInstructionWire;
 
+  /// No description provided for @resistanceInstructionWireNatural.
+  ///
+  /// In en, this message translates to:
+  /// **'Wire resistance. Enter resistivity ró in ohm times square millimetres per metre, conductor length el in metres and conductor cross-section es in square millimetres. Separate the individual values with a semicolon in the order resistivity, length and cross-section.'**
+  String get resistanceInstructionWireNatural;
+
   /// No description provided for @calcNameWireResistance.
   ///
   /// In en, this message translates to:
