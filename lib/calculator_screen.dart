@@ -3128,6 +3128,12 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           header: true,
           child: Text(_l10n.powerSelectionTitle),
         ),
+        // Nadpis i obsah se scrollovají společně, tlačítka zůstanou dole.
+        // S výchozím `scrollable: false` má obsah jen zbytek výšky
+        // obrazovky a při velkém písma (čtečka, škála písma dialogů) by
+        // byl oříznutý – u střídavého výkonu navíc nadpis sám zabere
+        // celou výšku dialogu a obsah by nedostal žádné místo.
+        scrollable: true,
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -3215,6 +3221,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           header: true,
           child: Text(_l10n.acPowerSelectionTitle),
         ),
+        // Stejně jako u výkonu výše: nadpis i obsah se scrollovají spolu.
+        scrollable: true,
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -3302,6 +3310,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           header: true,
           child: Text(_l10n.resistanceSelectionTitle),
         ),
+        // Stejně jako u výkonu výše: nadpis i obsah se scrollovají spolu.
+        scrollable: true,
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
