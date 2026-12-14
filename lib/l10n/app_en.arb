@@ -535,9 +535,9 @@
   "calcNamePower": "power",
   "calcNameReactanceCapacitive": "capacitive reactance",
   "calcNameReactanceInductive": "inductive reactance",
-  "calcInputVoltage": "current and resistance",
-  "calcInputCurrent": "voltage and resistance",
-  "calcInputResistance": "voltage and current",
+  "calcInputVoltage": "current in amperes and resistance in ohms",
+  "calcInputCurrent": "voltage in volts and resistance in ohms",
+  "calcInputResistance": "voltage in volts and current in amperes",
   "calcInputPowerVoltageCurrent": "voltage and current",
   "calcInputPowerCurrentResistance": "current and resistance",
   "calcInputPowerVoltageResistance": "voltage and resistance",
@@ -1086,5 +1086,15 @@
   "calcNameWireResistance": "wire resistance",
   "calcInputWireResistance": "resistivity ρ in Ω·mm²/m, length l in metres, and cross-section S in mm²",
   "elecSectionZeroError": "Cross-section S must not be zero.",
-  "elecWireNegativeError": "Resistivity, length, and cross-section must not be negative."
+  "elecWireNegativeError": "Resistivity, length, and cross-section must not be negative.",
+  "electricianCurrentlySelected": "Currently selected: {selection}",
+  "@electricianCurrentlySelected": {
+    "placeholders": {
+      "selection": {
+        "type": "String"
+      }
+    }
+  },
+  "electricianNothingSelectedYet": "No calculation method is selected yet.",
+  "electricianUseSelectedCalculation": "Use selected calculation"
 }

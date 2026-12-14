@@ -1,6 +1,10 @@
+import 'dart:ui' show CheckedState;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mluvici_kalkulacka/l10n/app_localizations.dart';
 import 'package:mluvici_kalkulacka/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -48,9 +52,9 @@ void main() {
     await tapButton(tester, 'OHM_R');
     await tapButton(tester, 'Odpor vodiče (R = ρ·l/S)');
     // Klepnutí na už vybranou volbu dialog nezavře (standardní chování
-    // RadioListTile, stejně jako u PWR_P/AC_PWR) – zavřeme ho tlačítkem.
+    // RadioListTile) – potvrdíme ji tlačítkem „Použít vybraný výpočet“.
     if (find.byType(AlertDialog).evaluate().isNotEmpty) {
-      await tapButton(tester, 'Zavřít');
+      await tapButton(tester, 'Použít vybraný výpočet');
     }
   }
 
@@ -58,7 +62,7 @@ void main() {
     await tapButton(tester, 'OHM_R');
     await tapButton(tester, 'Odpor z napětí a proudu (R = U/I)');
     if (find.byType(AlertDialog).evaluate().isNotEmpty) {
-      await tapButton(tester, 'Zavřít');
+      await tapButton(tester, 'Použít vybraný výpočet');
     }
   }
 
@@ -110,6 +114,21 @@ void main() {
         expect(find.text('Odpor vodiče (R = ρ·l/S)'), findsOneWidget);
         expect(find.text('R = ρ × l / S [Ω]'), findsOneWidget);
         expect(
+          find.text('Aktuálně vybráno: Odpor z napětí a proudu (R = U/I)'),
+          findsOneWidget,
+          reason: 'Počáteční stav musí být popsán jako výchozí Ohmův zákon',
+        );
+        expect(find.text('Použít vybraný výpočet'), findsOneWidget);
+        expect(find.text('Zavřít'), findsOneWidget);
+        final useSelected = tester.widget<TextButton>(
+          find.widgetWithText(TextButton, 'Použít vybraný výpočet'),
+        );
+        expect(
+          useSelected.onPressed,
+          isNotNull,
+          reason: 'Výchozí Ohmův zákon lze použít i bez předchozí volby',
+        );
+        expect(
           find.ancestor(
             of: find.text('Výpočet odporu'),
             matching: find.byWidgetPredicate(
@@ -144,7 +163,7 @@ void main() {
 
       expect(
         speechContains(
-          'Odpor vodiče. Zadejte měrný elektrický odpor ρ v Ω·mm²/m, délku vodiče l v metrech a průřez vodiče S v mm², oddělené středníkem, v pořadí ρ;l;S.',
+          'Odpor vodiče. Zadejte měrný elektrický odpor ró v jednotce ohm krát milimetr čtvereční na metr, délka vodiče el v metrech a průřez vodiče es v milimetrech čtverečních. Jednotlivé hodnoty oddělujte středníkem v pořadí měrný odpor, délka a průřez.',
         ),
         isTrue,
         reason: 'Instrukce pro odpor vodiče chybí: $ttsLog',
@@ -192,6 +211,9 @@ void main() {
       await tapButton(tester, 'OHM_R');
       ttsLog.clear();
       await tapButton(tester, 'Odpor z napětí a proudu (R = U/I)');
+      // Počáteční efektivní volbou je Ohmův zákon, takže klepnutí na tutéž
+      // volbu dialog nezavře – potvrdí se novým tlačítkem.
+      await tapButton(tester, 'Použít vybraný výpočet');
       expect(
         speechContains('Odpor z Ohmova zákona.'),
         isTrue,
@@ -436,6 +458,240 @@ void main() {
       await tapButton(tester, 'Zdánlivý výkon S');
       await calculate(tester, state, '230;2');
       expect(state.lastResultForTest, '460 VA');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Instrukce napětí a proudu obsahují jednotky (CS)', (
+      tester,
+    ) async {
+      final state = await pumpAppInTest(tester);
+      state.switchModeForTest(CalculatorMode.electrician);
+      await tester.pumpAndSettle();
+
+      ttsLog.clear();
+      await tapButton(tester, 'OHM_V');
+      expect(
+        speechContains(
+          'Výpočet napětí. Zadejte proud v ampérech a odpor v ohmech oddělené středníkem.',
+        ),
+        isTrue,
+        reason: 'Instrukce napětí s jednotkami chybí: $ttsLog',
+      );
+
+      ttsLog.clear();
+      await tapButton(tester, 'OHM_I');
+      expect(
+        speechContains(
+          'Výpočet proud. Zadejte napětí ve voltech a odpor v ohmech oddělené středníkem.',
+        ),
+        isTrue,
+        reason: 'Instrukce proudu s jednotkami chybí: $ttsLog',
+      );
+
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(CalculatorScreen)),
+      )!;
+      expect(
+        l10n.calcIntro(l10n.calcNameResistance, l10n.calcInputResistance),
+        'Výpočet odpor. Zadejte napětí ve voltech a proud v ampérech oddělené středníkem.',
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('První potvrzení výchozího Ohmova zákona zachová zadání', (
+      tester,
+    ) async {
+      final state = await pumpAppInTest(tester);
+      state.switchModeForTest(CalculatorMode.electrician);
+      await tester.pumpAndSettle();
+
+      state.setDisplayForTest('12;4', 4);
+      await tester.pumpAndSettle();
+
+      await tapButton(tester, 'OHM_R');
+      expect(
+        find.text('Aktuálně vybráno: Odpor z napětí a proudu (R = U/I)'),
+        findsOneWidget,
+      );
+      ttsLog.clear();
+      await tapButton(tester, 'Použít vybraný výpočet');
+
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(state.displayForTest, '12;4');
+      expect(
+        speechContains(
+          'Odpor z Ohmova zákona. Zadejte napětí ve voltech a proud v ampérech oddělené středníkem.',
+        ),
+        isTrue,
+        reason: 'Instrukce Ohmova zákona po potvrzení chybí: $ttsLog',
+      );
+      expect(state.mainFocusNodeForTest.hasFocus, isTrue);
+
+      await calculate(tester, state, '12;4');
+      expect(state.lastResultForTest, '3 Ω');
+      expect(state.historyForTest.last.expression, 'OHM_R(12;4)');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('První volba vodiče z výchozího stavu maže zadání', (
+      tester,
+    ) async {
+      final state = await pumpAppInTest(tester);
+      state.switchModeForTest(CalculatorMode.electrician);
+      await tester.pumpAndSettle();
+
+      state.setDisplayForTest('12;4', 4);
+      await tester.pumpAndSettle();
+
+      await tapButton(tester, 'OHM_R');
+      ttsLog.clear();
+      await tapButton(tester, 'Odpor vodiče (R = ρ·l/S)');
+
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(
+        state.displayForTest,
+        '',
+        reason: 'Přechod z výchozího Ohmova zákona na vodič musí mazat',
+      );
+      expect(
+        speechContains('Odpor vodiče.'),
+        isTrue,
+        reason: 'Instrukce vodiče chybí: $ttsLog',
+      );
+      expect(state.mainFocusNodeForTest.hasFocus, isTrue);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+      'Znovuotevření po výběru vodiče: stejné rádio + Použít zachová zadání',
+      (tester) async {
+        final state = await pumpAppInTest(tester);
+        state.switchModeForTest(CalculatorMode.electrician);
+        await tester.pumpAndSettle();
+
+        await selectWire(tester);
+        state.setDisplayForTest('0.0175;100;2.5', 13);
+        await tester.pumpAndSettle();
+
+        await tapButton(tester, 'OHM_R');
+        expect(
+          find.text('Aktuálně vybráno: Odpor vodiče (R = ρ·l/S)'),
+          findsOneWidget,
+        );
+        CheckedState? checkedStateFor(String label) {
+          CheckedState? result;
+          void visit(SemanticsNode node) {
+            if (result == null && node.label.contains(label)) {
+              node.visitChildren((child) {
+                if (result == null &&
+                    child.flagsCollection.isChecked != CheckedState.none) {
+                  result = child.flagsCollection.isChecked;
+                }
+                return true;
+              });
+            }
+            if (result == null) {
+              node.visitChildren((child) {
+                visit(child);
+                return true;
+              });
+            }
+          }
+
+          visit(tester.getSemantics(find.byType(AlertDialog)));
+          return result;
+        }
+
+        expect(
+          checkedStateFor('Odpor vodiče (R = ρ·l/S)'),
+          CheckedState.isTrue,
+          reason: 'Rádio vodiče musí být sémanticky zaškrtnuté',
+        );
+        expect(
+          checkedStateFor('Odpor z napětí a proudu (R = U/I)'),
+          CheckedState.isFalse,
+          reason: 'Rádio Ohmova zákona nesmí být zaškrtnuté',
+        );
+
+        // Původní problém: klepnutí na už vybranou volbu dialog nezavře.
+        await tapButton(tester, 'Odpor vodiče (R = ρ·l/S)');
+        expect(
+          find.byType(AlertDialog),
+          findsOneWidget,
+          reason: 'Stejná volba sama dialog nezavírá',
+        );
+
+        ttsLog.clear();
+        await tapButton(tester, 'Použít vybraný výpočet');
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(state.displayForTest, '0.0175;100;2.5');
+        expect(
+          speechContains('Odpor vodiče.'),
+          isTrue,
+          reason: 'Opakovaná instrukce vodiče chybí: $ttsLog',
+        );
+        expect(state.mainFocusNodeForTest.hasFocus, isTrue);
+
+        await calculate(tester, state, '0.0175;100;2.5');
+        expect(state.lastNumericForTest, closeTo(0.7, 1e-9));
+        expect(state.historyForTest.first.expression, 'WIRE_R(0.0175;100;2.5)');
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets('Zrušení dialogu odporu neoznámí instrukci a zachová zadání', (
+      tester,
+    ) async {
+      final state = await pumpAppInTest(tester);
+      state.switchModeForTest(CalculatorMode.electrician);
+      await tester.pumpAndSettle();
+
+      await selectWire(tester);
+      state.setDisplayForTest('0.0175;100;2.5', 13);
+      await tester.pumpAndSettle();
+
+      await tapButton(tester, 'OHM_R');
+      ttsLog.clear();
+      await tapButton(tester, 'Zavřít');
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(state.displayForTest, '0.0175;100;2.5');
+      expect(
+        speechContains('Odpor vodiče.'),
+        isFalse,
+        reason: 'Zavřít nesmí oznamovat instrukci: $ttsLog',
+      );
+
+      await calculate(tester, state, '0.0175;100;2.5');
+      expect(state.lastNumericForTest, closeTo(0.7, 1e-9));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Anglické instrukce napětí a proudu obsahují jednotky', (
+      tester,
+    ) async {
+      final state = await pumpAppInTest(tester, locale: const Locale('en'));
+      state.switchModeForTest(CalculatorMode.electrician);
+      await tester.pumpAndSettle();
+
+      ttsLog.clear();
+      await tapButton(tester, 'OHM_V');
+      expect(
+        speechContains(
+          'Calculate voltage. Enter current in amperes and resistance in ohms separated by semicolons.',
+        ),
+        isTrue,
+        reason: 'EN instrukce napětí chybí: $ttsLog',
+      );
+
+      ttsLog.clear();
+      await tapButton(tester, 'OHM_I');
+      expect(
+        speechContains(
+          'Calculate current. Enter voltage in volts and resistance in ohms separated by semicolons.',
+        ),
+        isTrue,
+        reason: 'EN instrukce proudu chybí: $ttsLog',
+      );
       expect(tester.takeException(), isNull);
     });
 

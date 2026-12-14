@@ -1805,19 +1805,19 @@ abstract class AppLocalizations {
   /// No description provided for @calcInputVoltage.
   ///
   /// In en, this message translates to:
-  /// **'current and resistance'**
+  /// **'current in amperes and resistance in ohms'**
   String get calcInputVoltage;
 
   /// No description provided for @calcInputCurrent.
   ///
   /// In en, this message translates to:
-  /// **'voltage and resistance'**
+  /// **'voltage in volts and resistance in ohms'**
   String get calcInputCurrent;
 
   /// No description provided for @calcInputResistance.
   ///
   /// In en, this message translates to:
-  /// **'voltage and current'**
+  /// **'voltage in volts and current in amperes'**
   String get calcInputResistance;
 
   /// No description provided for @calcInputPowerVoltageCurrent.
@@ -3133,6 +3133,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Resistivity, length, and cross-section must not be negative.'**
   String get elecWireNegativeError;
+
+  /// No description provided for @electricianCurrentlySelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Currently selected: {selection}'**
+  String electricianCurrentlySelected(String selection);
+
+  /// No description provided for @electricianNothingSelectedYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No calculation method is selected yet.'**
+  String get electricianNothingSelectedYet;
+
+  /// No description provided for @electricianUseSelectedCalculation.
+  ///
+  /// In en, this message translates to:
+  /// **'Use selected calculation'**
+  String get electricianUseSelectedCalculation;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

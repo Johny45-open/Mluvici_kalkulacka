@@ -3244,6 +3244,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   /// barevného zvýraznění (klávesnice, TalkBack, NVDA). Po volbě se dialog
   /// zavře a vrátí se primární fokus kalkulačce.
   Future<void> _showPowerCombinationDialog() async {
+    final currentCombination = _electricianPowerCombination;
     await showAppDialog<void>(
       context: context,
       dialogLabel: _l10n.powerSelectionTitle,
@@ -3265,12 +3266,19 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           children: <Widget>[
             // Nadpis je už v `title` – v obsahu se nesmí opakovat.
             const SizedBox(height: 16),
+            Text(
+              currentCombination == null
+                  ? _l10n.electricianNothingSelectedYet
+                  : _l10n.electricianCurrentlySelected(
+                      _powerComboLabel(currentCombination),
+                    ),
+            ),
             for (final combo in _ElectricianPowerCombination.values)
               RadioListTile<_ElectricianPowerCombination>(
                 title: Text(_powerComboLabel(combo)),
                 subtitle: Text(_powerComboFormula(combo)),
                 value: combo,
-                groupValue: _electricianPowerCombination,
+                groupValue: currentCombination,
                 controlAffinity: ListTileControlAffinity.leading,
                 onChanged: (v) {
                   if (v == null) return;
@@ -3293,6 +3301,15 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           ],
         ),
         actions: <Widget>[
+          TextButton(
+            onPressed: currentCombination == null
+                ? null
+                : () {
+                    Navigator.of(dialogContext).pop();
+                    say(_powerInstruction(currentCombination));
+                  },
+            child: Text(_l10n.electricianUseSelectedCalculation),
+          ),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
             child: Text(_s('Zavřít', 'Close')),
@@ -3337,6 +3354,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
 
   /// Dialog s výběrem druhu jednofázového střídavého výkonu (AC_PWR).
   Future<void> _showAcPowerTypeDialog() async {
+    final currentType = _electricianAcPowerType;
     await showAppDialog<void>(
       context: context,
       dialogLabel: _l10n.acPowerSelectionTitle,
@@ -3354,12 +3372,19 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             const SizedBox(height: 16),
+            Text(
+              currentType == null
+                  ? _l10n.electricianNothingSelectedYet
+                  : _l10n.electricianCurrentlySelected(
+                      _acPowerTypeLabel(currentType),
+                    ),
+            ),
             for (final type in _ElectricianAcPowerType.values)
               RadioListTile<_ElectricianAcPowerType>(
                 title: Text(_acPowerTypeLabel(type)),
                 subtitle: Text(_acPowerTypeFormula(type)),
                 value: type,
-                groupValue: _electricianAcPowerType,
+                groupValue: currentType,
                 controlAffinity: ListTileControlAffinity.leading,
                 onChanged: (v) {
                   if (v == null) return;
@@ -3380,6 +3405,15 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           ],
         ),
         actions: <Widget>[
+          TextButton(
+            onPressed: currentType == null
+                ? null
+                : () {
+                    Navigator.of(dialogContext).pop();
+                    say(_acPowerTypeInstruction(currentType));
+                  },
+            child: Text(_l10n.electricianUseSelectedCalculation),
+          ),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
             child: Text(_s('Zavřít', 'Close')),
@@ -3426,6 +3460,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   /// nebo odpor vodiče. Stejný vzor jako dialogy výkonu – po volbě se
   /// dialog zavře, zazní instrukce a fokus se vrátí kalkulačce.
   Future<void> _showResistanceTypeDialog() async {
+    final currentType =
+        _electricianResistanceType ?? _ElectricianResistanceType.ohmLaw;
     await showAppDialog<void>(
       context: context,
       dialogLabel: _l10n.resistanceSelectionTitle,
@@ -3443,21 +3479,26 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             const SizedBox(height: 16),
+            Text(
+              _l10n.electricianCurrentlySelected(
+                _resistanceTypeLabel(currentType),
+              ),
+            ),
             for (final type in _ElectricianResistanceType.values)
               RadioListTile<_ElectricianResistanceType>(
                 title: Text(_resistanceTypeLabel(type)),
                 subtitle: Text(_resistanceTypeFormula(type)),
                 value: type,
-                groupValue: _electricianResistanceType,
+                groupValue: currentType,
                 controlAffinity: ListTileControlAffinity.leading,
                 onChanged: (v) {
                   if (v == null) return;
-                  final previous = _electricianResistanceType;
+                  final previous =
+                      _electricianResistanceType ??
+                      _ElectricianResistanceType.ohmLaw;
                   setState(() {
                     _electricianResistanceType = v;
-                    if (previous != null &&
-                        previous != v &&
-                        display.isNotEmpty) {
+                    if (previous != v && display.isNotEmpty) {
                       display = '';
                       _cursorPosition = 0;
                     }
@@ -3469,6 +3510,14 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           ],
         ),
         actions: <Widget>[
+          TextButton(
+            onPressed: () {
+              setState(() => _electricianResistanceType = currentType);
+              Navigator.of(dialogContext).pop();
+              say(_resistanceInstruction(currentType));
+            },
+            child: Text(_l10n.electricianUseSelectedCalculation),
+          ),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
             child: Text(_s('Zavřít', 'Close')),

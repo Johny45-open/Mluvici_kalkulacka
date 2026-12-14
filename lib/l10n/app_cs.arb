@@ -607,9 +607,9 @@
   "calcNamePower": "výkon",
   "calcNameReactanceCapacitive": "kapacitní reaktance",
   "calcNameReactanceInductive": "induktivní reaktance",
-  "calcInputVoltage": "proud a odpor",
-  "calcInputCurrent": "napětí a odpor",
-  "calcInputResistance": "napětí a proud",
+  "calcInputVoltage": "proud v ampérech a odpor v ohmech",
+  "calcInputCurrent": "napětí ve voltech a odpor v ohmech",
+  "calcInputResistance": "napětí ve voltech a proud v ampérech",
   "calcInputPowerVoltageCurrent": "napětí a proud",
   "calcInputPowerCurrentResistance": "proud a odpor",
   "calcInputPowerVoltageResistance": "napětí a odpor",
@@ -1158,5 +1158,15 @@
   "calcNameWireResistance": "odpor vodiče",
   "calcInputWireResistance": "měrný odpor ρ v Ω·mm²/m, délku l v metrech a průřez S v mm²",
   "elecSectionZeroError": "Průřez S nesmí být nula.",
-  "elecWireNegativeError": "Měrný odpor, délka ani průřez nesmějí být záporné."
+  "elecWireNegativeError": "Měrný odpor, délka ani průřez nesmějí být záporné.",
+  "electricianCurrentlySelected": "Aktuálně vybráno: {selection}",
+  "@electricianCurrentlySelected": {
+    "placeholders": {
+      "selection": {
+        "type": "String"
+      }
+    }
+  },
+  "electricianNothingSelectedYet": "Zatím není vybrán žádný způsob výpočtu.",
+  "electricianUseSelectedCalculation": "Použít vybraný výpočet"
 }

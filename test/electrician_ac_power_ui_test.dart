@@ -40,6 +40,9 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  bool speechContains(String fragment) =>
+      ttsLog.any((t) => t.contains(fragment));
+
   setUp(() {
     ttsLog.clear();
     SharedPreferences.setMockInitialValues(<String, Object>{
@@ -55,6 +58,10 @@ void main() {
       }
       return 1;
     });
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('com.example.mluvici_kalkulacka/accessibility'),
+      (MethodCall call) async => false,
+    );
     messenger.setMockMethodCallHandler(
       const MethodChannel('dev.fluttercommunity.plus/android_intent'),
       (MethodCall call) async => null,
@@ -115,5 +122,173 @@ void main() {
     await calculate(tester, state, '230;2');
     expect(state.lastResultForTest, '460 VA');
     expect(state.lastNumericForTest, 460.0);
+  });
+
+  testWidgets('AC dialog: čerstvý stav nic nevybráno a Použít deaktivované', (
+    WidgetTester tester,
+  ) async {
+    final state = await pumpAppInTest(tester, locale: const Locale('cs'));
+    state.switchModeForTest(CalculatorMode.electrician);
+    await tester.pumpAndSettle();
+
+    await tapButton(tester, 'AC_PWR');
+
+    final dialog = tester.widget<AlertDialog>(find.byType(AlertDialog));
+    expect(dialog.semanticLabel, 'Vyberte druh střídavého výkonu');
+    expect(find.text('Vyberte druh střídavého výkonu'), findsOneWidget);
+    expect(
+      find.text('Zatím není vybrán žádný způsob výpočtu.'),
+      findsOneWidget,
+    );
+    final useSelected = tester.widget<TextButton>(
+      find.widgetWithText(TextButton, 'Použít vybraný výpočet'),
+    );
+    expect(useSelected.onPressed, isNull);
+    expect(find.text('Zavřít'), findsOneWidget);
+
+    await tapButton(tester, 'Zavřít');
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'AC znovuotevření: stejné rádio + Použít zachová zadání a opakuje instrukci',
+    (WidgetTester tester) async {
+      final state = await pumpAppInTest(tester, locale: const Locale('cs'));
+      state.switchModeForTest(CalculatorMode.electrician);
+      await tester.pumpAndSettle();
+
+      await tapButton(tester, 'AC_PWR');
+      ttsLog.clear();
+      await tapButton(tester, 'Činný výkon P');
+      expect(
+        speechContains(
+          'Činný výkon P. Zadejte efektivní napětí ve voltech, proud v ampérech a úhel fí ve stupních, oddělené středníkem.',
+        ),
+        isTrue,
+        reason: 'Instrukce činného výkonu chybí: $ttsLog',
+      );
+
+      state.setDisplayForTest('230;2;30', 8);
+      await tester.pumpAndSettle();
+
+      await tapButton(tester, 'AC_PWR');
+      expect(find.text('Aktuálně vybráno: Činný výkon P'), findsOneWidget);
+      final useSelected = tester.widget<TextButton>(
+        find.widgetWithText(TextButton, 'Použít vybraný výpočet'),
+      );
+      expect(useSelected.onPressed, isNotNull);
+
+      await tapButton(tester, 'Činný výkon P');
+      expect(
+        find.byType(AlertDialog),
+        findsOneWidget,
+        reason: 'Stejná volba sama dialog nezavírá',
+      );
+
+      ttsLog.clear();
+      await tapButton(tester, 'Použít vybraný výpočet');
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(state.displayForTest, '230;2;30');
+      expect(
+        speechContains('Činný výkon P.'),
+        isTrue,
+        reason: 'Opakovaná instrukce činného výkonu chybí: $ttsLog',
+      );
+      expect(state.mainFocusNodeForTest.hasFocus, isTrue);
+
+      await calculate(tester, state, '230;2;30');
+      expect(state.lastResultForTest, contains('398'));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('AC změna druhu maže zadání a zrušení zachovává volbu i zadání', (
+    WidgetTester tester,
+  ) async {
+    final state = await pumpAppInTest(tester, locale: const Locale('cs'));
+    state.switchModeForTest(CalculatorMode.electrician);
+    await tester.pumpAndSettle();
+
+    await tapButton(tester, 'AC_PWR');
+    await tapButton(tester, 'Činný výkon P');
+
+    state.setDisplayForTest('230;2;30', 8);
+    await tester.pumpAndSettle();
+
+    await tapButton(tester, 'AC_PWR');
+    await tapButton(tester, 'Zdánlivý výkon S');
+    expect(state.displayForTest, '');
+
+    state.setDisplayForTest('230;2', 5);
+    await tester.pumpAndSettle();
+
+    await tapButton(tester, 'AC_PWR');
+    expect(find.text('Aktuálně vybráno: Zdánlivý výkon S'), findsOneWidget);
+    ttsLog.clear();
+    await tapButton(tester, 'Zavřít');
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(state.displayForTest, '230;2');
+    expect(
+      speechContains('Zdánlivý výkon S.'),
+      isFalse,
+      reason: 'Zavřít nesmí oznamovat instrukci: $ttsLog',
+    );
+
+    await calculate(tester, state, '230;2');
+    expect(state.lastResultForTest, '460 VA');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('AC English: fresh disabled, reopen Použít repeats instruction', (
+    WidgetTester tester,
+  ) async {
+    final state = await pumpAppInTest(tester, locale: const Locale('en'));
+    state.switchModeForTest(CalculatorMode.electrician);
+    await tester.pumpAndSettle();
+
+    await tapButton(tester, 'AC_PWR');
+    expect(
+      find.text('No calculation method is selected yet.'),
+      findsOneWidget,
+    );
+    var useSelected = tester.widget<TextButton>(
+      find.widgetWithText(TextButton, 'Use selected calculation'),
+    );
+    expect(useSelected.onPressed, isNull);
+    await tapButton(tester, 'Close');
+
+    await tapButton(tester, 'AC_PWR');
+    await tapButton(tester, 'Apparent power S');
+
+    state.setDisplayForTest('230;2', 5);
+    await tester.pumpAndSettle();
+
+    await tapButton(tester, 'AC_PWR');
+    expect(
+      find.text('Currently selected: Apparent power S'),
+      findsOneWidget,
+    );
+    useSelected = tester.widget<TextButton>(
+      find.widgetWithText(TextButton, 'Use selected calculation'),
+    );
+    expect(useSelected.onPressed, isNotNull);
+
+    await tapButton(tester, 'Apparent power S');
+    expect(find.byType(AlertDialog), findsOneWidget);
+
+    ttsLog.clear();
+    await tapButton(tester, 'Use selected calculation');
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(state.displayForTest, '230;2');
+    expect(
+      speechContains(
+        'Apparent power S. Enter RMS voltage in volts and current in amperes, separated by a semicolon.',
+      ),
+      isTrue,
+      reason: 'EN opakovaná instrukce chybí: $ttsLog',
+    );
+    expect(state.mainFocusNodeForTest.hasFocus, isTrue);
+    expect(tester.takeException(), isNull);
   });
 }

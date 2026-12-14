@@ -946,13 +946,13 @@ class AppLocalizationsCs extends AppLocalizations {
   String get calcNameReactanceInductive => 'induktivní reaktance';
 
   @override
-  String get calcInputVoltage => 'proud a odpor';
+  String get calcInputVoltage => 'proud v ampérech a odpor v ohmech';
 
   @override
-  String get calcInputCurrent => 'napětí a odpor';
+  String get calcInputCurrent => 'napětí ve voltech a odpor v ohmech';
 
   @override
-  String get calcInputResistance => 'napětí a proud';
+  String get calcInputResistance => 'napětí ve voltech a proud v ampérech';
 
   @override
   String get calcInputPowerVoltageCurrent => 'napětí a proud';
@@ -1686,4 +1686,15 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get elecWireNegativeError => 'Měrný odpor, délka ani průřez nesmějí být záporné.';
+
+  @override
+  String electricianCurrentlySelected(String selection) {
+    return 'Aktuálně vybráno: $selection';
+  }
+
+  @override
+  String get electricianNothingSelectedYet => 'Zatím není vybrán žádný způsob výpočtu.';
+
+  @override
+  String get electricianUseSelectedCalculation => 'Použít vybraný výpočet';
 }

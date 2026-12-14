@@ -946,13 +946,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calcNameReactanceInductive => 'inductive reactance';
 
   @override
-  String get calcInputVoltage => 'current and resistance';
+  String get calcInputVoltage => 'current in amperes and resistance in ohms';
 
   @override
-  String get calcInputCurrent => 'voltage and resistance';
+  String get calcInputCurrent => 'voltage in volts and resistance in ohms';
 
   @override
-  String get calcInputResistance => 'voltage and current';
+  String get calcInputResistance => 'voltage in volts and current in amperes';
 
   @override
   String get calcInputPowerVoltageCurrent => 'voltage and current';
@@ -1686,4 +1686,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get elecWireNegativeError => 'Resistivity, length, and cross-section must not be negative.';
+
+  @override
+  String electricianCurrentlySelected(String selection) {
+    return 'Currently selected: $selection';
+  }
+
+  @override
+  String get electricianNothingSelectedYet => 'No calculation method is selected yet.';
+
+  @override
+  String get electricianUseSelectedCalculation => 'Use selected calculation';
 }
