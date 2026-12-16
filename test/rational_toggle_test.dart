@@ -158,7 +158,9 @@ void main() {
     ) async {
       final state = await pumpApp(tester);
       state.setResultDisplayModeForTest(ResultDisplayMode.text);
-      state.setResultNotationPreferenceForTest(ResultNotationPreference.fraction);
+      state.setResultNotationPreferenceForTest(
+        ResultNotationPreference.fraction,
+      );
       await tester.pump();
       await calculate(tester, state, '1/2+1/3');
       // Výchozí zobrazení je zlomek i bez jakéhokoliv override.
@@ -267,6 +269,76 @@ void main() {
       expect(state.displayForTest as String, contains('(5/6)'));
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets(
+      'RCL inserts terminating decimals as decimal, integers as int, repeating as (n/d)',
+      (tester) async {
+        final state = await pumpApp(tester);
+
+        Future<void> checkStoreRecall(
+          String expr,
+          String expectedDisplay,
+          String expectedResult,
+        ) async {
+          state.clearForTest();
+          await tester.pump();
+          state.setDisplayForTest(expr, expr.length);
+          await tester.pump();
+          expect(state.storeCurrentValueToMemory('A'), isTrue);
+          state.clearForTest();
+          await tester.pumpAndSettle();
+          state.recallMemoryVariable('A');
+          await tester.pumpAndSettle();
+          expect(state.displayForTest as String, expectedDisplay);
+          await calculate(tester, state, state.displayForTest as String);
+          expect(state.lastResultForTest as String, expectedResult);
+        }
+
+        await checkStoreRecall('23/5', '4.6', '4.6');
+        await checkStoreRecall('1/2', '0.5', '0.5');
+        await checkStoreRecall('3/10', '0.3', '0.3');
+        await checkStoreRecall('7/8', '0.875', '0.875');
+        await checkStoreRecall('-7/8', '-0.875', '-0.875');
+        await checkStoreRecall('42', '42', '42');
+        await checkStoreRecall('5/6', '(5/6)', '0.8(3)');
+        await checkStoreRecall('1/3', '(1/3)', '0.(3)');
+
+        // Přepsání proměnné novou hodnotou nesmí zanechat zastaralá racionální metadata.
+        state.clearForTest();
+        await tester.pump();
+        state.setDisplayForTest('5/6', 3);
+        await tester.pump();
+        expect(state.storeCurrentValueToMemory('A'), isTrue);
+        state.setDisplayForTest('sqrt(2)', 7);
+        await tester.pump();
+        expect(state.storeCurrentValueToMemory('A'), isTrue);
+        state.clearForTest();
+        await tester.pumpAndSettle();
+        state.recallMemoryVariable('A');
+        await tester.pumpAndSettle();
+        expect(state.displayForTest as String, isNot(contains('5/6')));
+        expect(
+          double.parse(state.displayForTest as String),
+          closeTo(1.4142135, 1e-6),
+        );
+
+        // Zachování matematické správnosti při následném výpočtu s vyvolanou hodnotou.
+        state.clearForTest();
+        await tester.pump();
+        state.setDisplayForTest('23/5', 4);
+        await tester.pump();
+        expect(state.storeCurrentValueToMemory('B'), isTrue);
+        state.clearForTest();
+        await tester.pumpAndSettle();
+        state.recallMemoryVariable('B');
+        state.setDisplayForTest(
+          '${state.displayForTest}*5',
+          ('${state.displayForTest}*5').length,
+        );
+        await calculate(tester, state, state.displayForTest as String);
+        expect(state.lastResultForTest as String, '23');
+      },
+    );
 
     testWidgets('history stores rn/rd and inserts (n/d)', (tester) async {
       final state = await pumpApp(tester);
@@ -387,63 +459,80 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('fraction dialog accessibility and validation errors for 0 and 1', (
-      tester,
-    ) async {
-      await pumpApp(tester);
-      await tester.tap(find.byKey(const ValueKey('fraction_insert')));
-      await tester.pumpAndSettle();
+    testWidgets(
+      'fraction dialog accessibility and validation errors for 0 and 1',
+      (tester) async {
+        await pumpApp(tester);
+        await tester.tap(find.byKey(const ValueKey('fraction_insert')));
+        await tester.pumpAndSettle();
 
-      expect(find.byType(AlertDialog), findsOneWidget);
-      final fields = find.byType(TextField);
-      expect(fields, findsNWidgets(2));
+        expect(find.byType(AlertDialog), findsOneWidget);
+        final fields = find.byType(TextField);
+        expect(fields, findsNWidgets(2));
 
-      // Check numerator semantics
-      final numSemantics = tester.getSemantics(fields.at(0)).getSemanticsData();
-      expect(numSemantics.label, matches(RegExp(r'Čitatel|Numerator')));
-      expect(numSemantics.hint, matches(RegExp(r'Celé číslo se znaménkem minus|Integer with minus sign')));
+        // Check numerator semantics
+        final numSemantics = tester
+            .getSemantics(fields.at(0))
+            .getSemanticsData();
+        expect(numSemantics.label, matches(RegExp(r'Čitatel|Numerator')));
+        expect(
+          numSemantics.hint,
+          matches(
+            RegExp(r'Celé číslo se znaménkem minus|Integer with minus sign'),
+          ),
+        );
 
-      // Check denominator semantics
-      final denSemantics = tester.getSemantics(fields.at(1)).getSemanticsData();
-      expect(denSemantics.label, matches(RegExp(r'Jmenovatel|Denominator')));
-      expect(denSemantics.hint, matches(RegExp(r'Kladné celé číslo|Positive integer')));
+        // Check denominator semantics
+        final denSemantics = tester
+            .getSemantics(fields.at(1))
+            .getSemanticsData();
+        expect(denSemantics.label, matches(RegExp(r'Jmenovatel|Denominator')));
+        expect(
+          denSemantics.hint,
+          matches(RegExp(r'Kladné celé číslo|Positive integer')),
+        );
 
-      // Test denominator 1 validation error
-      await tester.enterText(fields.at(0), '2');
-      await tester.enterText(fields.at(1), '1');
-      await tester.pump();
+        // Test denominator 1 validation error
+        await tester.enterText(fields.at(0), '2');
+        await tester.enterText(fields.at(1), '1');
+        await tester.pump();
 
-      final confirm = find.text('POTVRDIT').evaluate().isNotEmpty
-          ? find.text('POTVRDIT')
-          : find.text('CONFIRM');
-      await tester.tap(confirm.first);
-      await tester.pumpAndSettle();
+        final confirm = find.text('POTVRDIT').evaluate().isNotEmpty
+            ? find.text('POTVRDIT')
+            : find.text('CONFIRM');
+        await tester.tap(confirm.first);
+        await tester.pumpAndSettle();
 
-      expect(find.byType(AlertDialog), findsOneWidget);
-      expect(
-        find.byWidgetPredicate((w) =>
-            w is Text &&
-            (w.data?.contains('netvoří zlomek') == true ||
-                w.data?.contains('not a fraction') == true)),
-        findsOneWidget,
-      );
+        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(
+          find.byWidgetPredicate(
+            (w) =>
+                w is Text &&
+                (w.data?.contains('netvoří zlomek') == true ||
+                    w.data?.contains('not a fraction') == true),
+          ),
+          findsOneWidget,
+        );
 
-      // Test denominator 0 validation error
-      await tester.enterText(fields.at(1), '0');
-      await tester.pump();
-      await tester.tap(confirm.first);
-      await tester.pumpAndSettle();
+        // Test denominator 0 validation error
+        await tester.enterText(fields.at(1), '0');
+        await tester.pump();
+        await tester.tap(confirm.first);
+        await tester.pumpAndSettle();
 
-      expect(find.byType(AlertDialog), findsOneWidget);
-      expect(
-        find.byWidgetPredicate((w) =>
-            w is Text &&
-            (w.data?.contains('nesmí být nula') == true ||
-                w.data?.contains('must not be zero') == true)),
-        findsOneWidget,
-      );
+        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(
+          find.byWidgetPredicate(
+            (w) =>
+                w is Text &&
+                (w.data?.contains('nesmí být nula') == true ||
+                    w.data?.contains('must not be zero') == true),
+          ),
+          findsOneWidget,
+        );
 
-      expect(tester.takeException(), isNull);
-    });
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }

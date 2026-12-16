@@ -459,6 +459,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   StatsDisplayConfig _statsDisplayConfig = StatsDisplayConfig.defaults();
   final bool _sayWelcome = true;
   bool _welcomeAnnounced = false;
+  bool _welcomeInProgress = false;
   final Completer<void> _welcomeFinished = Completer<void>();
   final Completer<bool> _ttsReady = Completer<bool>();
   // Dokončeno po načtení globálů + profilů (před stats/TTS). Startup draft
@@ -4561,6 +4562,11 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       });
       return;
     }
+    // První Quick Setup dialog se smí otevřít až po bezpečném odeslání
+    // úvodního uvítání, aby nedošlo k souběhu s live regionem při změně trasy.
+    try {
+      await _welcomeFinished.future.timeout(const Duration(seconds: 10));
+    } catch (_) {}
     if (!mounted) return;
     bool firstRun;
     try {
@@ -4576,6 +4582,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       return;
     }
     _quickSetupShown = true;
+    _globalAnnouncementController.clear();
     final draft = QuickSetupDraft.fromRuntime(
       settings: _getActiveAccessibilityProfile().settings,
       globalSettings: _globalSettings,
@@ -4778,51 +4785,56 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   /// inicializace (Completer + postFrame), 350ms delay již není
   /// mechanismus připravenosti.
   Future<void> _announceWelcomeOnce(String welcome) async {
-    if (_welcomeAnnounced || welcome.isEmpty) return;
-    // 1. Počkat na připravenost TTS (Completer z _initTts, max 5s, neblokuje UI).
-    await _waitForTtsReady;
-    if (!mounted || _welcomeAnnounced || welcome.isEmpty) return;
-    // 2. Počkat na vhodný okamžik po vykreslení UI.
-    final completer = Completer<void>();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!completer.isCompleted) completer.complete();
-    });
-    // Pokud již proběhl frame, addPostFrameCallback se zavolá v příštím frame.
-    // Pojistit timeoutem aby neuvízl navždy.
+    if (_welcomeAnnounced || _welcomeInProgress || welcome.isEmpty) return;
+    _welcomeInProgress = true;
     try {
-      await completer.future.timeout(const Duration(seconds: 2));
-    } catch (_) {}
-    if (!mounted || _welcomeAnnounced) return;
-    // 3. Zjistit stav screen readeru.
-    // _refreshAccessibilityState již proběhl v _initTts, ale pro jistotu
-    // re-check pokud ještě není rozhodnuto (neblokuje dlouho).
-    // 4. Pokud je aktivní screen reader → Semantics kanál.
-    // UNKNOWN se chová jako aktivní (žádné vlastní TTS → žádný double-speech).
-    if (_isScreenReaderActive != false) {
-      _announce(welcome);
-      _welcomeAnnounced = true;
-      return;
-    }
-    // 5. Bez screen readeru → vlastní TTS s lokálním awaitSpeakCompletion.
-    // Pouze pro welcome dočasně zapnout čekání na dokončení, ne globálně.
-    try {
+      // 1. Počkat na připravenost TTS (Completer z _initTts, max 5s, neblokuje UI).
+      await _waitForTtsReady;
+      if (!mounted || _welcomeAnnounced || welcome.isEmpty) return;
+      // 2. Počkat na vhodný okamžik po vykreslení UI.
+      final completer = Completer<void>();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!completer.isCompleted) completer.complete();
+      });
+      // Pokud již proběhl frame, addPostFrameCallback se zavolá v příštím frame.
+      // Pojistit timeoutem aby neuvízl navždy.
       try {
-        await tts.awaitSpeakCompletion(true);
+        await completer.future.timeout(const Duration(seconds: 2));
       } catch (_) {}
-      final result = await speak(welcome);
-      // 6. Zkontrolovat výsledek tts.speak()
-      if (result == 1) {
+      if (!mounted || _welcomeAnnounced) return;
+      // 3. Zjistit stav screen readeru.
+      // _refreshAccessibilityState již proběhl v _initTts, ale pro jistotu
+      // re-check pokud ještě není rozhodnuto (neblokuje dlouho).
+      // 4. Pokud je aktivní screen reader → Semantics kanál.
+      // UNKNOWN se chová jako aktivní (žádné vlastní TTS → žádný double-speech).
+      if (_isScreenReaderActive != false) {
+        _announce(welcome);
         _welcomeAnnounced = true;
-      } else {
-        debugPrint('TTS welcome speak failed, result=$result');
-        // Neoznačovat jako přehrané – umožní případný retry (např. po změně hlasu),
-        // ale chránit proti duplicitě v rámci tohoto startu.
-        // Pokud speak selhal kvůli chybějícímu českému hlasu, log již proběhl v _initTts.
+        return;
+      }
+      // 5. Bez screen readeru → vlastní TTS s lokálním awaitSpeakCompletion.
+      // Pouze pro welcome dočasně zapnout čekání na dokončení, ne globálně.
+      try {
+        try {
+          await tts.awaitSpeakCompletion(true);
+        } catch (_) {}
+        final result = await speak(welcome);
+        // 6. Zkontrolovat výsledek tts.speak()
+        if (result == 1) {
+          _welcomeAnnounced = true;
+        } else {
+          debugPrint('TTS welcome speak failed, result=$result');
+          // Neoznačovat jako přehrané – umožní případný retry (např. po změně hlasu),
+          // ale chránit proti duplicitě v rámci tohoto startu.
+          // Pokud speak selhal kvůli chybějícímu českému hlasu, log již proběhl v _initTts.
+        }
+      } finally {
+        try {
+          await tts.awaitSpeakCompletion(false);
+        } catch (_) {}
       }
     } finally {
-      try {
-        await tts.awaitSpeakCompletion(false);
-      } catch (_) {}
+      _welcomeInProgress = false;
     }
   }
 
@@ -5605,10 +5617,17 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   void recallMemoryVariable(String name) {
     String valStrVis = _formatNumberSmart(_memory[name]!).replaceAll('.', ',');
     String valStrSpoken = _formatSpokenNumber(_memory[name]!);
-    // Exaktní vazba (závorkovaný tvar pro správnou prioritu), jinak číselně.
+    // Exaktní vazba: celé číslo jako celé číslo, konečný desetinný rozvoj
+    // přesně v desetinném tvaru s tečkou, periodický zlomek v závorkách.
     final rat = _rationalMemory[name];
-    if (rat != null && rat.denominator != BigInt.one) {
-      append('(${rat.numerator}/${rat.denominator})', silent: true);
+    if (rat != null) {
+      if (rat.isInteger) {
+        append(rat.numerator.toString(), silent: true);
+      } else if (rat.hasTerminatingDecimal) {
+        append(rat.toTerminatingDecimalString(), silent: true);
+      } else {
+        append('(${rat.numerator}/${rat.denominator})', silent: true);
+      }
     } else {
       append(_formatNumber(_memory[name]!), silent: true);
     }
@@ -14500,12 +14519,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     final spokenValue = identifierMatch != null
         ? _electricianHistoryExpressionToSpeech(value)
         : _expressionToSpeech(value);
-    say(
-      _s(
-        'Vloženo $spokenValue',
-        'Inserted $spokenValue',
-      ),
-    );
+    say(_s('Vloženo $spokenValue', 'Inserted $spokenValue'));
     Navigator.pop(context);
   }
 
@@ -18511,10 +18525,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                                             identifierMatch.group(1)!,
                                           );
                                     } else {
-                                      spokenExpression =
-                                          _expressionToSpeech(
-                                            expression,
-                                          ).toLowerCase();
+                                      spokenExpression = _expressionToSpeech(
+                                        expression,
+                                      ).toLowerCase();
                                     }
                                     setState(() {
                                       _history.removeAt(index);

@@ -36,6 +36,52 @@ class Rational {
   bool get isZero => numerator == BigInt.zero;
   bool get isInteger => denominator == BigInt.one;
 
+  /// Vrací `true`, pokud má zlomek v základním tvaru konečný desetinný rozvoj
+  /// (jmenovatel obsahuje pouze prvočíselné faktory 2 a 5).
+  bool get hasTerminatingDecimal {
+    if (denominator == BigInt.one) return true;
+    var d = denominator;
+    final two = BigInt.two;
+    final five = BigInt.from(5);
+    while (d % two == BigInt.zero) {
+      d = d ~/ two;
+    }
+    while (d % five == BigInt.zero) {
+      d = d ~/ five;
+    }
+    return d == BigInt.one;
+  }
+
+  /// Přesný převod racionálního čísla s konečným desetinným rozvojem na
+  /// řetězec s desetinnou tečkou (`.`), bez ztráty přesnosti přes `double`.
+  String toTerminatingDecimalString() {
+    if (denominator == BigInt.one) return numerator.toString();
+    var d = denominator;
+    final two = BigInt.two;
+    final five = BigInt.from(5);
+    int twos = 0;
+    int fives = 0;
+    while (d % two == BigInt.zero) {
+      d = d ~/ two;
+      twos++;
+    }
+    while (d % five == BigInt.zero) {
+      d = d ~/ five;
+      fives++;
+    }
+    final scale = twos > fives ? twos : fives;
+    final factor = BigInt.from(10).pow(scale);
+    final scaled = (numerator.abs() * factor) ~/ denominator;
+    final digits = scaled.toString().padLeft(scale + 1, '0');
+    final intPart = digits.substring(0, digits.length - scale);
+    final fracPart = digits
+        .substring(digits.length - scale)
+        .replaceFirst(RegExp(r'0+$'), '');
+    final sign = numerator.isNegative ? '-' : '';
+    if (fracPart.isEmpty) return '$sign$intPart';
+    return '$sign$intPart.$fracPart';
+  }
+
   Rational operator +(Rational other) => Rational(
     numerator * other.denominator + other.numerator * denominator,
     denominator * other.denominator,
