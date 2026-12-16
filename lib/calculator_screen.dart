@@ -1959,6 +1959,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     'ⁿ√': ['En-tá odmocnina', 'Nth root'],
     'x²': ['Na druhou', 'Squared'],
     'x³': ['Na třetí', 'Cubed'],
+    '²': ['Na druhou', 'Squared'],
+    '³': ['Na třetí', 'Cubed'],
     '∛': ['Třetí odmocnina', 'Cube root'],
     '1/x': ['Převrácená hodnota', 'Reciprocal'],
     'LOG': ['Logaritmus', 'Logarithm'],
@@ -2524,7 +2526,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     String expr,
   ) {
     final tokenPattern = RegExp(
-      r'''x²|x³|ⁿ√|\(-\)|°→'|'→°|√|∛|π|ANS|ASIN|ACOS|ATAN|SIN|COS|TAN|ABS|LOG|LN|\d+(?:[.,]\d*)?\(\d+\)|\d+[.,]\d+|\d+|[+\-*/^%!()°'";]|[A-Za-z]''',
+      r'''x²|x³|²|³|ⁿ√|\(-\)|°→'|'→°|√|∛|π|ANS|ASIN|ACOS|ATAN|SIN|COS|TAN|ABS|LOG|LN|\d+(?:[.,]\d*)?\(\d+\)|\d+[.,]\d+|\d+|[+\-*/^%!()°'";]|[A-Za-z]''',
       caseSensitive: false,
     );
     final output = StringBuffer();
@@ -5700,15 +5702,74 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     _syncA11yProxy();
   }
 
+  static const List<String> _smartDeleteFunctions = [
+    'ASIN',
+    'ACOS',
+    'ATAN',
+    'SIN',
+    'COS',
+    'TAN',
+    'ABS',
+    'LOG',
+    'LN',
+    '√',
+    '∛',
+  ];
+
+  int? _matchFunctionNameBefore(String expr, int openParenIndex) {
+    for (final fn in _smartDeleteFunctions) {
+      if (openParenIndex < fn.length) continue;
+      final start = openParenIndex - fn.length;
+      if (expr.substring(start, openParenIndex) != fn) continue;
+      final isAsciiAlpha = RegExp(r'^[A-Z]+$').hasMatch(fn);
+      if (isAsciiAlpha &&
+          start > 0 &&
+          RegExp(r'[A-Za-z]').hasMatch(expr[start - 1])) {
+        continue;
+      }
+      return start;
+    }
+    return null;
+  }
+
+  /// Najde počáteční index úseku před [cursor] pro inteligentní mazání.
+  /// Vrací `null`, pokud se má smazat pouze jeden znak.
+  int? _findFunctionDeletionStart(String expr, int cursor) {
+    if (cursor <= 0 || cursor > expr.length) return null;
+    if (cursor >= 2 && expr.substring(cursor - 2, cursor) == 'ⁿ√') {
+      return cursor - 2;
+    }
+    final lastChar = expr[cursor - 1];
+    if (lastChar == '(') {
+      return _matchFunctionNameBefore(expr, cursor - 1);
+    }
+    if (lastChar == ')') {
+      var depth = 0;
+      for (var i = cursor - 1; i >= 0; i--) {
+        if (expr[i] == ')') {
+          depth++;
+        } else if (expr[i] == '(') {
+          depth--;
+          if (depth == 0) {
+            return _matchFunctionNameBefore(expr, i);
+          }
+        }
+      }
+    }
+    return null;
+  }
+
   void _deleteAtCursor() {
     if (_cursorPosition > 0) {
-      final delPos = _cursorPosition - 1;
+      final start =
+          _findFunctionDeletionStart(display, _cursorPosition) ??
+          (_cursorPosition - 1);
+      final deletedCount = _cursorPosition - start;
       setState(() {
         display =
-            display.substring(0, _cursorPosition - 1) +
-            display.substring(_cursorPosition);
-        _cursorPosition--;
-        _syncPendingNegOnDelete(delPos);
+            display.substring(0, start) + display.substring(_cursorPosition);
+        _cursorPosition = start;
+        _syncPendingNegOnDelete(start, count: deletedCount);
         _recomputePendingResult();
       });
       _syncA11yProxy();
@@ -6229,15 +6290,15 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     );
   }
 
-  void _syncPendingNegOnDelete(int deletedPos) {
+  void _syncPendingNegOnDelete(int deletedPos, {int count = 1}) {
     // Po smazání posuň / odstraň pending pozice
     for (int i = _pendingNegOpens.length - 1; i >= 0; i--) {
       final p = _pendingNegOpens[i];
-      if (p == deletedPos) {
+      if (p >= deletedPos && p < deletedPos + count) {
         // Smazán '(' patřící k NEG – odstraň i '-' pokud existuje
         _pendingNegOpens.removeAt(i);
-      } else if (p > deletedPos) {
-        _pendingNegOpens[i] = p - 1;
+      } else if (p >= deletedPos + count) {
+        _pendingNegOpens[i] = p - count;
       }
     }
     // Odstraň pending které již neukazuje na "(-"
@@ -7554,7 +7615,11 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         .replaceAll(' ', '');
 
     // 1. PŘÍPRAVA SYMBOLŮ
-    processed = processed.replaceAll('x²', '^2').replaceAll('x³', '^3');
+    processed = processed
+        .replaceAll('x²', '^2')
+        .replaceAll('x³', '^3')
+        .replaceAll('²', '^2')
+        .replaceAll('³', '^3');
     processed = processed.replaceAll('\u03C0', '(3.14159265358979323846)');
     // Malé e je Eulerova konstanta; velké E zůstává vědecká notace/proměnná.
     processed = processed.replaceAll(
@@ -12476,6 +12541,18 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     );
   }
 
+  /// Vizuální popisek tlačítka oddělený od interního identifikátoru [label].
+  String _getButtonDisplayLabel(String label) {
+    switch (label) {
+      case 'x²':
+        return '²';
+      case 'x³':
+        return '³';
+      default:
+        return label;
+    }
+  }
+
   Widget buildButton(
     String label, {
     Color? color,
@@ -12573,7 +12650,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                       SizedBox(width: 4 * gs),
                     if (label.isNotEmpty)
                       Text(
-                        label,
+                        _getButtonDisplayLabel(label),
                         maxLines: 1,
                         softWrap: false,
                         style: TextStyle(
@@ -12992,7 +13069,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           _electricianCalculationFromButton(label)!,
         );
       } else {
-        append(label, silent: silent);
+        append(_getButtonDisplayLabel(label), silent: silent);
       }
     } else if ([
       'MEAN',
@@ -13366,7 +13443,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           );
         }
       } else {
-        append(label, silent: silent);
+        append(_getButtonDisplayLabel(label), silent: silent);
       }
     } else if (label == 'STO') {
       _isStoreMode = true;
@@ -13609,14 +13686,14 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         );
       }
     } else if (label == '\u03C0') {
-      append(label, silent: silent);
+      append(_getButtonDisplayLabel(label), silent: silent);
     } else if (label == 'PCT') {
       _calculatePercentOf();
     } else if (label == 'NOW' || label == 'TEĎ') {
       if (_currentMode == CalculatorMode.time) {
         _insertCurrentTime();
       } else {
-        append(label, silent: silent);
+        append(_getButtonDisplayLabel(label), silent: silent);
       }
     } else if (label == 'DIFF' || label == 'ROZDÍL') {
       if (_currentMode == CalculatorMode.time) {
@@ -13631,7 +13708,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           );
         }
       } else {
-        append(label, silent: silent);
+        append(_getButtonDisplayLabel(label), silent: silent);
       }
     } else if (label == 'TO_SEC' || label == 'NA SEKUNDY') {
       if (_currentMode == CalculatorMode.time) {
@@ -13688,7 +13765,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           );
         }
       } else {
-        append(label, silent: silent);
+        append(_getButtonDisplayLabel(label), silent: silent);
       }
     } else if (label == 'TO_HMS' || label == 'NA ČAS') {
       if (_currentMode == CalculatorMode.time) {
@@ -13736,7 +13813,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           );
         }
       } else {
-        append(label, silent: silent);
+        append(_getButtonDisplayLabel(label), silent: silent);
       }
     } else if (label == ':') {
       _autoClosePendingNegIfNeeded();
@@ -13861,7 +13938,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           ].contains(label)) {
         _autoClosePendingNegIfNeeded();
       }
-      append(label, silent: silent);
+      append(_getButtonDisplayLabel(label), silent: silent);
     }
   }
 

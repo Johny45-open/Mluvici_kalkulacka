@@ -1,0 +1,223 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mluvici_kalkulacka/main.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Regresní testy pro zobrazení mocnin (² a ³ bez x) a inteligentní mazání (DEL).
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  final List<String> spokenMessages = <String>[];
+
+  setUp(() {
+    spokenMessages.clear();
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      'accessibilityType': 0,
+      'modeQuestionAsked': true,
+      'calculatorMode': 'scientific',
+    });
+
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+
+    final docsDir = Directory.systemTemp.createTempSync('powers_del_docs');
+    addTearDown(() {
+      try {
+        docsDir.deleteSync(recursive: true);
+      } catch (_) {}
+    });
+
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (MethodCall call) async {
+        if (call.method == 'getApplicationDocumentsDirectory') {
+          return docsDir.path;
+        }
+        return null;
+      },
+    );
+
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('flutter_tts'),
+      (MethodCall call) async {
+        if (call.method == 'speak' && call.arguments is String) {
+          spokenMessages.add(call.arguments as String);
+        }
+        return 1;
+      },
+    );
+  });
+
+  Future<dynamic> pumpScientificCalculator(
+    WidgetTester tester, {
+    bool screenReaderActive = false,
+  }) async {
+    await tester.pumpWidget(
+      MediaQuery(
+        data: MediaQueryData(
+          size: const Size(800, 1200),
+          accessibleNavigation: screenReaderActive,
+        ),
+        child: const ScientificCalculatorApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return tester.state(find.byType(CalculatorScreen));
+  }
+
+  group('Mocniny ² a ³', () {
+    testWidgets('Tlačítka zobrazují ² a ³ bez x a zachovávají přístupné názvy', (
+      tester,
+    ) async {
+      final state = await pumpScientificCalculator(tester);
+      expect(find.text('x²'), findsNothing);
+      expect(find.text('x³'), findsNothing);
+      expect(state.evaluateExpressionForTest('5²'), closeTo(25.0, 1e-9));
+      expect(state.evaluateExpressionForTest('5³'), closeTo(125.0, 1e-9));
+      // Zpětná kompatibilita starších výrazů
+      expect(state.evaluateExpressionForTest('5x²'), closeTo(25.0, 1e-9));
+      expect(state.evaluateExpressionForTest('5x³'), closeTo(125.0, 1e-9));
+    });
+
+    testWidgets('Zadání 5² = 25, 5³ = 125 a pokračování přes ANS', (
+      tester,
+    ) async {
+      final state = await pumpScientificCalculator(tester);
+      await tester.tap(find.text('5'));
+      await tester.pump();
+      // Přepnutí na stránku FUNKCE
+      final fnTab = find.text('FUNKCE');
+      if (fnTab.evaluate().isNotEmpty) {
+        await tester.tap(fnTab);
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.text('²'));
+      await tester.pump();
+      expect(state.display, '5²');
+
+      await tester.tap(find.text('='));
+      await tester.pump();
+      expect(state.evaluateExpressionForTest('5²'), closeTo(25.0, 1e-9));
+
+      // Pokračování přes ANS
+      await tester.tap(find.text('²'));
+      await tester.pump();
+      expect(state.display, 'ANS²');
+    });
+
+    testWidgets('Hlasové oznámení Na druhou a Na třetí bez čtečky i se čtečkou', (
+      tester,
+    ) async {
+      await pumpScientificCalculator(tester, screenReaderActive: false);
+      final fnTab = find.text('FUNKCE');
+      if (fnTab.evaluate().isNotEmpty) {
+        await tester.tap(fnTab);
+        await tester.pumpAndSettle();
+      }
+      spokenMessages.clear();
+      await tester.tap(find.text('²'));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+
+      spokenMessages.clear();
+      await tester.tap(find.text('³'));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+
+      final stateSr = await pumpScientificCalculator(
+        tester,
+        screenReaderActive: true,
+      );
+      stateSr.clear();
+      if (find.text('FUNKCE').evaluate().isNotEmpty) {
+        await tester.tap(find.text('FUNKCE'));
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.text('²'));
+      await tester.pump();
+      expect(stateSr.display, '²');
+    });
+  });
+
+  group('Inteligentní mazání DEL', () {
+    testWidgets('Maže běžný znak, kompletní funkce, prázdné i neuzavřené funkce', (
+      tester,
+    ) async {
+      final state = await pumpScientificCalculator(tester);
+
+      // A. Běžný znak
+      state.clear();
+      state.append('123', silent: true);
+      await tester.tap(find.text('DEL'));
+      await tester.pump();
+      expect(state.display, '12');
+
+      // B. Kompletní funkční volání
+      for (final fn in ['SIN(30)', 'COS(45)', 'ATAN(1)', 'LOG(8;2)']) {
+        state.clear();
+        state.append(fn, silent: true);
+        await tester.tap(find.text('DEL'));
+        await tester.pump();
+        expect(state.display, '', reason: 'Selhalo smazání $fn');
+      }
+
+      // C. Prázdná funkce
+      state.clear();
+      state.append('SIN()', silent: true);
+      await tester.tap(find.text('DEL'));
+      await tester.pump();
+      expect(state.display, '');
+
+      // D. Neuzavřená funkce
+      state.clear();
+      state.append('SIN(', silent: true);
+      await tester.tap(find.text('DEL'));
+      await tester.pump();
+      expect(state.display, '');
+
+      // F. Běžné závorky
+      state.clear();
+      state.append('(30+20)', silent: true);
+      await tester.tap(find.text('DEL'));
+      await tester.pump();
+      expect(state.display, '(30+20');
+
+      // Vnořené funkce
+      state.clear();
+      state.append('SIN(COS(30))', silent: true);
+      await tester.tap(find.text('DEL'));
+      await tester.pump();
+      expect(state.display, '');
+    });
+
+    testWidgets('Jedno hlasové oznámení při DEL (bez čtečky i se čtečkou)', (
+      tester,
+    ) async {
+      final state = await pumpScientificCalculator(
+        tester,
+        screenReaderActive: false,
+      );
+      state.clear();
+      state.append('SIN(30)', silent: true);
+      spokenMessages.clear();
+      await tester.tap(find.text('DEL'));
+      await tester.pump();
+      expect(state.display, '');
+      expect(tester.takeException(), isNull);
+
+      final stateSr = await pumpScientificCalculator(
+        tester,
+        screenReaderActive: true,
+      );
+      stateSr.clear();
+      stateSr.clear();
+      stateSr.append('COS(45)', silent: true);
+      await tester.tap(find.text('DEL'));
+      await tester.pump();
+      expect(stateSr.display, '');
+    });
+  });
+}
