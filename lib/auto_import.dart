@@ -85,21 +85,41 @@ Future<Uint8List?> _readConfigBytes(String directory, String fileName) async {
   if (directory.startsWith('content://')) {
     final raw = await _autoImportChannel.invokeMethod<List<dynamic>>(
       'readTreeFile',
-      {'treeUri': directory, 'fileName': fileName},
+      {
+        'treeUri': directory,
+        'fileName': fileName,
+        'maxBytes': maxConfigFileBytes,
+      },
     );
     if (raw == null) return null;
+    if (raw.length > maxConfigFileBytes) {
+      throw const FormatException('Configuration file exceeds maximum size limit');
+    }
     return Uint8List.fromList(raw.cast<int>());
   } else {
     final localDir = _resolveLocalDirectoryPath(directory);
     final file = File('$localDir${Platform.pathSeparator}$fileName');
     if (!await file.exists()) return null;
-    return await file.readAsBytes();
+    final length = await file.length();
+    if (length > maxConfigFileBytes) {
+      throw const FormatException('Configuration file exceeds maximum size limit');
+    }
+    final bytes = await file.readAsBytes();
+    if (bytes.length > maxConfigFileBytes) {
+      throw const FormatException('Configuration file exceeds maximum size limit');
+    }
+    return bytes;
   }
 }
 
 Future<AutoImportOutcome> findConfigFile(String directory) async {
   for (final fileName in _supportedConfigFiles) {
-    final bytes = await _readConfigBytes(directory, fileName);
+    final Uint8List? bytes;
+    try {
+      bytes = await _readConfigBytes(directory, fileName);
+    } on FormatException catch (e) {
+      return AutoImportOutcome.invalidConfiguration(e.message);
+    }
     if (bytes == null) continue;
     final path = directory.startsWith('content://')
         ? '$directory/$fileName'

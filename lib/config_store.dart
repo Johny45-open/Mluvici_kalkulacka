@@ -184,6 +184,7 @@ Map<String, dynamic> buildQuickSetupContract({
     historyExactFormat: historyExactFormat,
     announceFractionAvailability: draft.announceFractionAvailability,
     globalSettings: draft.globalSettings,
+    includeLocalDevSecrets: true,
   );
 }
 
@@ -225,6 +226,7 @@ Future<void> persistCanonicalContract(
     globalSettings: parsed.globalSettings,
     statsDisplayConfig:
         parsed.statsDisplayConfig ?? StatsDisplayConfig.defaults(),
+    includeLocalDevSecrets: true,
   );
   final profileJson = jsonEncode(
     parsed.profiles.map((p) => p.toJson()).toList(),

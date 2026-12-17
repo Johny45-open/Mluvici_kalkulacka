@@ -183,8 +183,11 @@ class GitHubReleaseChecker {
           .timeout(const Duration(seconds: 10));
 
       if (response.statusCode != 200) {
+        final snippet = response.body.length > 200
+            ? '${response.body.substring(0, 200)}...'
+            : response.body;
         debugPrint(
-          'Failed to check for updates: ${response.statusCode} ${response.body}',
+          'Failed to check for updates: ${response.statusCode} $snippet',
         );
         return null;
       }

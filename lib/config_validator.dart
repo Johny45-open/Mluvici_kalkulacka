@@ -400,6 +400,26 @@ void _collectUnknownKeys(Map<String, dynamic> data, ValidationResult res) {
   }
 }
 
+const int maxConfigFileBytes = 1024 * 1024; // 1 MiB
+const int maxProfilesCount = 50;
+const int maxIdentifierLength = 128;
+const int maxNameLength = 200;
+const int maxJsonDepth = 16;
+
+bool _exceedsMaxDepth(dynamic node, int maxDepth, [int currentDepth = 0]) {
+  if (currentDepth > maxDepth) return true;
+  if (node is Map) {
+    for (final value in node.values) {
+      if (_exceedsMaxDepth(value, maxDepth, currentDepth + 1)) return true;
+    }
+  } else if (node is List) {
+    for (final item in node) {
+      if (_exceedsMaxDepth(item, maxDepth, currentDepth + 1)) return true;
+    }
+  }
+  return false;
+}
+
 ValidationResult validateContract(dynamic data) {
   final result = ValidationResult();
   if (data is! Map) {
@@ -408,7 +428,64 @@ ValidationResult validateContract(dynamic data) {
     );
     return result;
   }
+  if (_exceedsMaxDepth(data, maxJsonDepth)) {
+    result.errors.add(
+      ValidationIssue(
+        path: '',
+        message: 'Konfigurace prekracuje maximalni povolenou hloubku vnoreni ($maxJsonDepth).',
+        code: 'max_depth',
+      ),
+    );
+    return result;
+  }
   final map = Map<String, dynamic>.from(data as Map);
+  final activeProfileId = map['activeProfileId'];
+  if (activeProfileId is String && activeProfileId.length > maxIdentifierLength) {
+    result.errors.add(
+      ValidationIssue(
+        path: 'activeProfileId',
+        message: 'activeProfileId prekracuje maximalni delku ($maxIdentifierLength).',
+        code: 'max_length',
+      ),
+    );
+  }
+  final profilesRaw = map['profiles'];
+  if (profilesRaw is List) {
+    if (profilesRaw.length > maxProfilesCount) {
+      result.errors.add(
+        ValidationIssue(
+          path: 'profiles',
+          message: 'Pocet profilu (${profilesRaw.length}) prekracuje limit ($maxProfilesCount).',
+          code: 'max_items',
+        ),
+      );
+    }
+    for (var i = 0; i < profilesRaw.length; i++) {
+      final p = profilesRaw[i];
+      if (p is Map) {
+        final id = p['id'];
+        if (id is String && id.length > maxIdentifierLength) {
+          result.errors.add(
+            ValidationIssue(
+              path: 'profiles[$i].id',
+              message: 'ID profilu prekracuje maximalni delku ($maxIdentifierLength).',
+              code: 'max_length',
+            ),
+          );
+        }
+        final name = p['name'];
+        if (name is String && name.length > maxNameLength) {
+          result.errors.add(
+            ValidationIssue(
+              path: 'profiles[$i].name',
+              message: 'Nazev profilu prekracuje maximalni delku ($maxNameLength).',
+              code: 'max_length',
+            ),
+          );
+        }
+      }
+    }
+  }
   // schemaVersion
   final sv = map['schemaVersion'];
   if (sv == null) {

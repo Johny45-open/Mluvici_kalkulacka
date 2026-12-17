@@ -11480,9 +11480,16 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       final file = files.first;
       String content;
       if (file.path != null) {
-        content = await File(file.path!).readAsString();
+        final ioFile = File(file.path!);
+        if (await ioFile.length() > maxConfigFileBytes) {
+          throw const FormatException('Backup file exceeds maximum size limit');
+        }
+        content = await ioFile.readAsString();
       } else {
         final bytes = await file.readAsBytes();
+        if (bytes.length > maxConfigFileBytes) {
+          throw const FormatException('Backup file exceeds maximum size limit');
+        }
         content = utf8.decode(bytes);
       }
 
@@ -11723,15 +11730,16 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       statsDisplayConfig: parsed.statsDisplayConfig,
       currencyFrom: parsed.currencyFrom,
       currencyTo: parsed.currencyTo,
-      devEnabled: parsed.devEnabled,
-      devAutoDiagnostic: parsed.devAutoDiagnostic,
-      devDiagnosticDurationMs: parsed.devDiagnosticDurationMs,
-      devPinCode: parsed.devPinCode,
+      devEnabled: _devModeEnabled,
+      devAutoDiagnostic: _devAutoDiagnosticEnabled,
+      devDiagnosticDurationMs: _devDiagnosticDurationMs,
+      devPinCode: _devPinCode,
       resultDisplayMode: parsed.resultDisplayMode,
       resultNotationPreference: parsed.resultNotationPreference,
       historyExactFormat: parsed.historyExactFormat,
       announceFractionAvailability: parsed.announceFractionAvailability,
       globalSettings: importedGlobalSettings,
+      includeLocalDevSecrets: true,
     );
     // Persist PŘED jakoukoli změnou runtime (safe commit workflow).
     final prefs = await SharedPreferences.getInstance();

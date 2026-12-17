@@ -134,6 +134,7 @@ Map<String, dynamic> buildContractJson({
   required bool announceFractionAvailability,
   GlobalSettings? globalSettings,
   StatsDisplayConfig? statsDisplayConfig,
+  bool includeLocalDevSecrets = false,
 }) {
   final now = DateTime.now().toUtc().toIso8601String().replaceAll(
     '+00:00',
@@ -184,12 +185,18 @@ Map<String, dynamic> buildContractJson({
       if (statsDisplayConfig != null)
         'statsDisplayConfig': statsDisplayConfig.toJson(),
       'currency': {'from': currencyFrom, 'to': currencyTo},
-      'devMode': {
-        'enabled': devEnabled,
-        'autoDiagnostic': devAutoDiagnostic,
-        'diagnosticDurationMs': devDiagnosticDurationMs,
-        if (devPinCode != null) 'pinCode': devPinCode,
-      },
+      'devMode': includeLocalDevSecrets
+          ? {
+              'enabled': devEnabled,
+              'autoDiagnostic': devAutoDiagnostic,
+              'diagnosticDurationMs': devDiagnosticDurationMs,
+              if (devPinCode != null) 'pinCode': devPinCode,
+            }
+          : {
+              'enabled': false,
+              'autoDiagnostic': false,
+              'diagnosticDurationMs': 700,
+            },
     },
   };
 }
@@ -404,10 +411,17 @@ Future<Map<String, dynamic>?> _pickAndReadContractFile() async {
   final file = files.first;
   String? content;
   if (file.path != null) {
-    content = await File(file.path!).readAsString();
+    final ioFile = File(file.path!);
+    if (await ioFile.length() > maxConfigFileBytes) {
+      return null;
+    }
+    content = await ioFile.readAsString();
   } else {
     try {
       final bytes = await file.readAsBytes();
+      if (bytes.length > maxConfigFileBytes) {
+        return null;
+      }
       content = utf8.decode(bytes);
     } catch (_) {
       return null;

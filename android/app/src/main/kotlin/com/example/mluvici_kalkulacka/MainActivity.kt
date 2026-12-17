@@ -172,8 +172,28 @@ class MainActivity : FlutterActivity() {
                             result.success(null)
                             return@setMethodCallHandler
                         }
+                        val maxBytes = call.argument<Int>("maxBytes") ?: (1024 * 1024)
                         val bytes = try {
-                            contentResolver.openInputStream(fileUri)?.use { it.readBytes() }
+                            contentResolver.openInputStream(fileUri)?.use { input ->
+                                val buffer = ByteArray(8192)
+                                val output = java.io.ByteArrayOutputStream()
+                                var total = 0
+                                while (true) {
+                                    val read = input.read(buffer)
+                                    if (read == -1) break
+                                    total += read
+                                    if (total > maxBytes) {
+                                        result.error(
+                                            "AUTO_IMPORT_ERROR",
+                                            "FILE_TOO_LARGE: Configuration file exceeds $maxBytes bytes",
+                                            null
+                                        )
+                                        return@setMethodCallHandler
+                                    }
+                                    output.write(buffer, 0, read)
+                                }
+                                output.toByteArray()
+                            }
                         } catch (e: SecurityException) {
                             result.error("AUTO_IMPORT_ERROR", "PERMISSION_DENIED: ${e.message ?: "SecurityException"}", null)
                             return@setMethodCallHandler
