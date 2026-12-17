@@ -4380,7 +4380,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
               child: FilledButton(
                 onPressed: () {
                   Navigator.of(dialogContext).pop();
-                  unawaited(_startAndroidUpdateFlow(release, apkAsset, updater));
+                  unawaited(
+                    _startAndroidUpdateFlow(release, apkAsset, updater),
+                  );
                 },
                 child: Text(_l10n.downloadAndInstall),
               ),
@@ -12817,8 +12819,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     );
   }
 
-  /// Vizuální popisek tlačítka oddělený od interního identifikátoru [label].
-  String _getButtonDisplayLabel(String label) {
+  /// Převede interní identifikátor tlačítka [label] na znak vkládaný do výrazu.
+  String _getExpressionInputToken(String label) {
     switch (label) {
       case 'x²':
         return '²';
@@ -12926,7 +12928,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                       SizedBox(width: 4 * gs),
                     if (label.isNotEmpty)
                       Text(
-                        _getButtonDisplayLabel(label),
+                        label,
                         maxLines: 1,
                         softWrap: false,
                         style: TextStyle(
@@ -13345,7 +13347,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           _electricianCalculationFromButton(label)!,
         );
       } else {
-        append(_getButtonDisplayLabel(label), silent: silent);
+        append(_getExpressionInputToken(label), silent: silent);
       }
     } else if ([
       'MEAN',
@@ -13719,7 +13721,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           );
         }
       } else {
-        append(_getButtonDisplayLabel(label), silent: silent);
+        append(_getExpressionInputToken(label), silent: silent);
       }
     } else if (label == 'STO') {
       _isStoreMode = true;
@@ -13962,14 +13964,14 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         );
       }
     } else if (label == '\u03C0') {
-      append(_getButtonDisplayLabel(label), silent: silent);
+      append(_getExpressionInputToken(label), silent: silent);
     } else if (label == 'PCT') {
       _calculatePercentOf();
     } else if (label == 'NOW' || label == 'TEĎ') {
       if (_currentMode == CalculatorMode.time) {
         _insertCurrentTime();
       } else {
-        append(_getButtonDisplayLabel(label), silent: silent);
+        append(_getExpressionInputToken(label), silent: silent);
       }
     } else if (label == 'DIFF' || label == 'ROZDÍL') {
       if (_currentMode == CalculatorMode.time) {
@@ -13984,7 +13986,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           );
         }
       } else {
-        append(_getButtonDisplayLabel(label), silent: silent);
+        append(_getExpressionInputToken(label), silent: silent);
       }
     } else if (label == 'TO_SEC' || label == 'NA SEKUNDY') {
       if (_currentMode == CalculatorMode.time) {
@@ -14041,7 +14043,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           );
         }
       } else {
-        append(_getButtonDisplayLabel(label), silent: silent);
+        append(_getExpressionInputToken(label), silent: silent);
       }
     } else if (label == 'TO_HMS' || label == 'NA ČAS') {
       if (_currentMode == CalculatorMode.time) {
@@ -14089,7 +14091,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           );
         }
       } else {
-        append(_getButtonDisplayLabel(label), silent: silent);
+        append(_getExpressionInputToken(label), silent: silent);
       }
     } else if (label == ':') {
       _autoClosePendingNegIfNeeded();
@@ -14214,7 +14216,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           ].contains(label)) {
         _autoClosePendingNegIfNeeded();
       }
-      append(_getButtonDisplayLabel(label), silent: silent);
+      append(_getExpressionInputToken(label), silent: silent);
     }
   }
 
