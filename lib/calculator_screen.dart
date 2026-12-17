@@ -4575,7 +4575,11 @@ class _CalculatorScreenState extends State<CalculatorScreen>
               _showAccessibleSnackBar(_l10n.updateSignatureError);
               break;
             case 'invalid_version_code':
-              _showAccessibleSnackBar(_l10n.updateInvalidVersionError);
+              final details = installResult.message;
+              final errorText = (details != null && details.isNotEmpty)
+                  ? '${_l10n.updateInvalidVersionError} ($details)'
+                  : _l10n.updateInvalidVersionError;
+              _showAccessibleSnackBar(errorText);
               break;
             case 'insufficient_storage':
               _showAccessibleSnackBar(_l10n.updateInsufficientStorage);
