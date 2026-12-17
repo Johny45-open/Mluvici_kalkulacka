@@ -1168,5 +1168,29 @@
     }
   },
   "electricianNothingSelectedYet": "Zatím není vybrán žádný způsob výpočtu.",
-  "electricianUseSelectedCalculation": "Použít vybraný výpočet"
+  "electricianUseSelectedCalculation": "Použít vybraný výpočet",
+  "downloadAndInstall": "Stáhnout a nainstalovat",
+  "downloadingUpdate": "Stahuji aktualizaci…",
+  "downloadProgressPercent": "Staženo {percent} %",
+  "@downloadProgressPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "verifyingUpdate": "Ověřuji integritu instalačního balíčku…",
+  "startingInstaller": "Spouštím systémový instalátor…",
+  "cancelDownload": "Zrušit stahování",
+  "updateDownloadCancelled": "Stahování aktualizace bylo zrušeno.",
+  "updateChecksumFailed": "Kontrolní součet instalačního balíčku nesouhlasí. Aktualizace byla z bezpečnostních důvodů zrušena.",
+  "updateInsufficientStorage": "V zařízení není dostatek volného místa pro stažení aktualizace.",
+  "updateNetworkError": "Aktualizaci se nepodařilo stáhnout. Zkontrolujte připojení k internetu.",
+  "updateInstallPermissionTitle": "Povolte instalaci aplikací",
+  "updateInstallPermissionBody": "Pro instalaci aktualizace je nutné v nastavení systému Android povolit instalaci aplikací z tohoto zdroje. Po klepnutí na Otevřít nastavení přepněte přepínač Povolit z tohoto zdroje a vraťte se zpět.",
+  "openSettings": "Otevřít nastavení",
+  "updateInstallCancelled": "Instalace aktualizace byla zrušena.",
+  "updateSignatureError": "Nová verze má odlišný digitální podpis a nelze ji nainstalovat přes stávající verzi.",
+  "updateInvalidVersionError": "Stažený balíček nemá platnou novější verzi.",
+  "updateInstallFailed": "Instalace aktualizace se nezdařila."
 }

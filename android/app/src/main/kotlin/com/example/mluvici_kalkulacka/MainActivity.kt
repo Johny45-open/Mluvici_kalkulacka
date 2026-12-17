@@ -19,7 +19,9 @@ class MainActivity : FlutterActivity() {
         "com.example.mluvici_kalkulacka/accessibility_events"
     private val TTS_SETTINGS_CHANNEL = "com.example.mluvici_kalkulacka/tts_settings"
     private val AUTO_IMPORT_CHANNEL = "com.example.mluvici_kalkulacka/auto_import"
+    private val APP_UPDATER_CHANNEL = "com.example.mluvici_kalkulacka/app_updater"
     private val mainHandler = Handler(Looper.getMainLooper())
+    private var appUpdaterHelper: AppUpdaterHelper? = null
 
     private var accessibilityManager: AccessibilityManager? = null
     private var touchExplorationListener:
@@ -76,6 +78,34 @@ class MainActivity : FlutterActivity() {
                 result.success(true)
             } else {
                 result.notImplemented()
+            }
+        }
+        val updater = AppUpdaterHelper(this)
+        appUpdaterHelper = updater
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, APP_UPDATER_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "canRequestPackageInstalls" -> result.success(updater.canRequestPackageInstalls())
+                "openUnknownSourcesSettings" -> {
+                    updater.openUnknownSourcesSettings()
+                    result.success(null)
+                }
+                "getSupportedAbis" -> result.success(updater.getSupportedAbis())
+                "getAvailableCacheBytes" -> result.success(updater.getAvailableCacheBytes())
+                "installApk" -> {
+                    val filePath = call.argument<String>("filePath")
+                    if (filePath.isNullOrBlank()) {
+                        result.success(
+                            mapOf(
+                                "status" to "error",
+                                "errorCode" to "invalid_arguments",
+                                "message" to "Missing filePath.",
+                            ),
+                        )
+                    } else {
+                        updater.installApk(filePath, result)
+                    }
+                }
+                else -> result.notImplemented()
             }
         }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, AUTO_IMPORT_CHANNEL).setMethodCallHandler { call, result ->

@@ -3151,6 +3151,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Use selected calculation'**
   String get electricianUseSelectedCalculation;
+
+  /// No description provided for @downloadAndInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Download and install'**
+  String get downloadAndInstall;
+
+  /// No description provided for @downloadingUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading update…'**
+  String get downloadingUpdate;
+
+  /// No description provided for @downloadProgressPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded {percent}%'**
+  String downloadProgressPercent(int percent);
+
+  /// No description provided for @verifyingUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Verifying package integrity…'**
+  String get verifyingUpdate;
+
+  /// No description provided for @startingInstaller.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting system installer…'**
+  String get startingInstaller;
+
+  /// No description provided for @cancelDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel download'**
+  String get cancelDownload;
+
+  /// No description provided for @updateDownloadCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Update download was cancelled.'**
+  String get updateDownloadCancelled;
+
+  /// No description provided for @updateChecksumFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Package checksum verification failed. The update was aborted for security reasons.'**
+  String get updateChecksumFailed;
+
+  /// No description provided for @updateInsufficientStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'There is not enough free storage space to download the update.'**
+  String get updateInsufficientStorage;
+
+  /// No description provided for @updateNetworkError.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to download the update. Please check your internet connection.'**
+  String get updateNetworkError;
+
+  /// No description provided for @updateInstallPermissionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow app installs'**
+  String get updateInstallPermissionTitle;
+
+  /// No description provided for @updateInstallPermissionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'To install the update, enable installing apps from this source in Android settings. Tap Open settings, turn on Allow from this source, and return to the app.'**
+  String get updateInstallPermissionBody;
+
+  /// No description provided for @openSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get openSettings;
+
+  /// No description provided for @updateInstallCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Update installation was cancelled.'**
+  String get updateInstallCancelled;
+
+  /// No description provided for @updateSignatureError.
+  ///
+  /// In en, this message translates to:
+  /// **'The new version has a different digital signature and cannot be installed over the current version.'**
+  String get updateSignatureError;
+
+  /// No description provided for @updateInvalidVersionError.
+  ///
+  /// In en, this message translates to:
+  /// **'The downloaded package does not have a valid newer version.'**
+  String get updateInvalidVersionError;
+
+  /// No description provided for @updateInstallFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Update installation failed.'**
+  String get updateInstallFailed;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

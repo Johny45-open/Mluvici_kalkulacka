@@ -4278,6 +4278,30 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       _updateDialogShown = true;
     });
 
+    final updater = AppUpdater();
+    List<String> abis = const [];
+    if (Platform.isAndroid) {
+      try {
+        abis = await updater.getSupportedAbis();
+      } catch (_) {
+        abis = const [];
+      }
+    }
+
+    final apkAsset = Platform.isAndroid
+        ? GitHubReleaseChecker.selectApkAsset(
+            release,
+            owner: 'Johny45-open',
+            repo: 'Mluvici_kalkulacka',
+            supportedAbis: abis,
+          )
+        : null;
+
+    if (!mounted) {
+      updater.close();
+      return;
+    }
+
     await showAppDialog<void>(
       context: context,
       dialogLabel: _l10n.updateAvailableTitle,
@@ -4328,7 +4352,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           ),
           Semantics(
             label: _l10n.showRelease,
-            child: FilledButton(
+            child: TextButton(
               onPressed: () async {
                 Navigator.of(dialogContext).pop();
                 final url = release.htmlUrl;
@@ -4350,9 +4374,249 @@ class _CalculatorScreenState extends State<CalculatorScreen>
               child: Text(_l10n.showRelease),
             ),
           ),
+          if (apkAsset != null)
+            Semantics(
+              label: _l10n.downloadAndInstall,
+              child: FilledButton(
+                onPressed: () {
+                  Navigator.of(dialogContext).pop();
+                  unawaited(_startAndroidUpdateFlow(release, apkAsset, updater));
+                },
+                child: Text(_l10n.downloadAndInstall),
+              ),
+            ),
         ],
       ),
     );
+    if (apkAsset == null) {
+      updater.close();
+    }
+  }
+
+  Future<void> _startAndroidUpdateFlow(
+    GitHubReleaseInfo release,
+    GitHubReleaseAsset apkAsset,
+    AppUpdater updater,
+  ) async {
+    if (!mounted) {
+      updater.close();
+      return;
+    }
+
+    final allowed = await updater.canRequestPackageInstalls();
+    if (!mounted) {
+      updater.close();
+      return;
+    }
+
+    if (!allowed) {
+      await showAppDialog<void>(
+        context: context,
+        dialogLabel: _l10n.updateInstallPermissionTitle,
+        barrierDismissible: false,
+        builder: (dialogContext) => AlertDialog(
+          semanticLabel: _l10n.updateInstallPermissionTitle,
+          insetPadding: _dialogInsetPadding(),
+          title: Semantics(
+            header: true,
+            child: Text(_l10n.updateInstallPermissionTitle),
+          ),
+          content: SingleChildScrollView(
+            child: Text(_l10n.updateInstallPermissionBody),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(_l10n.later),
+            ),
+            FilledButton(
+              onPressed: () async {
+                Navigator.of(dialogContext).pop();
+                await updater.openUnknownSourcesSettings();
+              },
+              child: Text(_l10n.openSettings),
+            ),
+          ],
+        ),
+      );
+      updater.close();
+      return;
+    }
+
+    var cancelled = false;
+    double progress = 0.0;
+    String statusText = _l10n.downloadingUpdate;
+    int lastAnnouncedMilestone = -1;
+    StateSetter? dialogSetState;
+    BuildContext? progressDialogContext;
+
+    unawaited(
+      showAppDialog<void>(
+        context: context,
+        dialogLabel: _l10n.downloadingUpdate,
+        barrierDismissible: false,
+        builder: (ctx) {
+          progressDialogContext = ctx;
+          return StatefulBuilder(
+            builder: (context, setDialogState) {
+              dialogSetState = setDialogState;
+              final percent = (progress * 100).round();
+              return AlertDialog(
+                semanticLabel: _l10n.downloadingUpdate,
+                insetPadding: _dialogInsetPadding(),
+                title: Semantics(
+                  header: true,
+                  child: Text(_l10n.downloadingUpdate),
+                ),
+                content: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(statusText),
+                    const SizedBox(height: 12),
+                    LinearProgressIndicator(
+                      value: progress > 0 ? progress : null,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(_l10n.downloadProgressPercent(percent)),
+                  ],
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () {
+                      cancelled = true;
+                      if (progressDialogContext != null &&
+                          Navigator.of(progressDialogContext!).canPop()) {
+                        Navigator.of(progressDialogContext!).pop();
+                      }
+                    },
+                    child: Text(_l10n.cancelDownload),
+                  ),
+                ],
+              );
+            },
+          );
+        },
+      ),
+    );
+
+    try {
+      final checker = GitHubReleaseChecker();
+      final expectedSha256 = await checker.resolveExpectedSha256(
+        release,
+        apkAsset,
+        owner: 'Johny45-open',
+        repo: 'Mluvici_kalkulacka',
+      );
+      checker.close();
+
+      if (expectedSha256 == null) {
+        if (progressDialogContext != null &&
+            Navigator.of(progressDialogContext!).canPop()) {
+          Navigator.of(progressDialogContext!).pop();
+        }
+        if (mounted) {
+          _showAccessibleSnackBar(_l10n.updateChecksumFailed);
+        }
+        return;
+      }
+
+      final apkFile = await updater.downloadAndVerifyApk(
+        asset: apkAsset,
+        expectedSha256: expectedSha256,
+        isCancelled: () => cancelled,
+        onProgress: (p) {
+          progress = p;
+          final percent = (p * 100).round();
+          final milestone = (percent ~/ 25) * 25;
+          if (milestone > lastAnnouncedMilestone && milestone > 0) {
+            lastAnnouncedMilestone = milestone;
+            if (mounted) {
+              SemanticsService.sendAnnouncement(
+                View.of(context),
+                _l10n.downloadProgressPercent(milestone),
+                Directionality.of(context),
+              );
+            }
+          }
+          dialogSetState?.call(() {});
+        },
+      );
+
+      if (cancelled) {
+        if (await apkFile.exists()) {
+          await apkFile.delete();
+        }
+        return;
+      }
+
+      statusText = _l10n.startingInstaller;
+      dialogSetState?.call(() {});
+
+      final installResult = await updater.installApk(apkFile.path);
+      if (progressDialogContext != null &&
+          Navigator.of(progressDialogContext!).canPop()) {
+        Navigator.of(progressDialogContext!).pop();
+      }
+
+      if (!mounted) return;
+      switch (installResult.status) {
+        case AppInstallStatus.success:
+          break;
+        case AppInstallStatus.cancelled:
+          _showAccessibleSnackBar(_l10n.updateInstallCancelled);
+          break;
+        case AppInstallStatus.permissionRequired:
+          _showAccessibleSnackBar(_l10n.updateInstallPermissionBody);
+          break;
+        case AppInstallStatus.error:
+          switch (installResult.errorCode) {
+            case 'signature_conflict':
+              _showAccessibleSnackBar(_l10n.updateSignatureError);
+              break;
+            case 'invalid_version_code':
+              _showAccessibleSnackBar(_l10n.updateInvalidVersionError);
+              break;
+            case 'insufficient_storage':
+              _showAccessibleSnackBar(_l10n.updateInsufficientStorage);
+              break;
+            default:
+              _showAccessibleSnackBar(_l10n.updateInstallFailed);
+              break;
+          }
+          break;
+      }
+    } on AppUpdateDownloadException catch (e) {
+      if (progressDialogContext != null &&
+          Navigator.of(progressDialogContext!).canPop()) {
+        Navigator.of(progressDialogContext!).pop();
+      }
+      if (!mounted) return;
+      switch (e.code) {
+        case 'cancelled':
+          _showAccessibleSnackBar(_l10n.updateDownloadCancelled);
+          break;
+        case 'checksum_mismatch':
+          _showAccessibleSnackBar(_l10n.updateChecksumFailed);
+          break;
+        case 'insufficient_storage':
+          _showAccessibleSnackBar(_l10n.updateInsufficientStorage);
+          break;
+        default:
+          _showAccessibleSnackBar(_l10n.updateNetworkError);
+          break;
+      }
+    } catch (_) {
+      if (progressDialogContext != null &&
+          Navigator.of(progressDialogContext!).canPop()) {
+        Navigator.of(progressDialogContext!).pop();
+      }
+      if (mounted) {
+        _showAccessibleSnackBar(_l10n.updateNetworkError);
+      }
+    } finally {
+      updater.close();
+    }
   }
 
   Future<void> _showNewsDialog({GitHubReleaseInfo? initialFocusVersion}) async {

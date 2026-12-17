@@ -1096,5 +1096,29 @@
     }
   },
   "electricianNothingSelectedYet": "No calculation method is selected yet.",
-  "electricianUseSelectedCalculation": "Use selected calculation"
+  "electricianUseSelectedCalculation": "Use selected calculation",
+  "downloadAndInstall": "Download and install",
+  "downloadingUpdate": "Downloading update…",
+  "downloadProgressPercent": "Downloaded {percent}%",
+  "@downloadProgressPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "verifyingUpdate": "Verifying package integrity…",
+  "startingInstaller": "Starting system installer…",
+  "cancelDownload": "Cancel download",
+  "updateDownloadCancelled": "Update download was cancelled.",
+  "updateChecksumFailed": "Package checksum verification failed. The update was aborted for security reasons.",
+  "updateInsufficientStorage": "There is not enough free storage space to download the update.",
+  "updateNetworkError": "Failed to download the update. Please check your internet connection.",
+  "updateInstallPermissionTitle": "Allow app installs",
+  "updateInstallPermissionBody": "To install the update, enable installing apps from this source in Android settings. Tap Open settings, turn on Allow from this source, and return to the app.",
+  "openSettings": "Open settings",
+  "updateInstallCancelled": "Update installation was cancelled.",
+  "updateSignatureError": "The new version has a different digital signature and cannot be installed over the current version.",
+  "updateInvalidVersionError": "The downloaded package does not have a valid newer version.",
+  "updateInstallFailed": "Update installation failed."
 }

@@ -129,4 +129,93 @@ void main() {
 
     expect(find.byType(AlertDialog), findsNothing);
   });
+
+  group('GitHubReleaseChecker APK & SHA-256 selection', () {
+    test('selectApkAsset returns null when no APK asset exists', () {
+      final release = GitHubReleaseInfo(
+        tagName: 'v27.0.0',
+        assets: const [
+          GitHubReleaseAsset(
+            name: 'windows.zip',
+            downloadUrl:
+                'https://github.com/Johny45-open/Mluvici_kalkulacka/releases/download/v27.0.0/windows.zip',
+            contentType: 'application/zip',
+            size: 1024,
+          ),
+        ],
+      );
+
+      final selected = GitHubReleaseChecker.selectApkAsset(
+        release,
+        owner: 'Johny45-open',
+        repo: 'Mluvici_kalkulacka',
+      );
+      expect(selected, isNull);
+    });
+
+    test('selectApkAsset rejects untrusted URLs', () {
+      final release = GitHubReleaseInfo(
+        tagName: 'v27.0.0',
+        assets: const [
+          GitHubReleaseAsset(
+            name: 'app-release.apk',
+            downloadUrl: 'https://evil.example.com/app-release.apk',
+            contentType: 'application/vnd.android.package-archive',
+            size: 1024,
+          ),
+        ],
+      );
+
+      final selected = GitHubReleaseChecker.selectApkAsset(
+        release,
+        owner: 'Johny45-open',
+        repo: 'Mluvici_kalkulacka',
+      );
+      expect(selected, isNull);
+    });
+
+    test('selectApkAsset prefers matching ABI when multiple APKs exist', () {
+      final release = GitHubReleaseInfo(
+        tagName: 'v27.0.0',
+        assets: const [
+          GitHubReleaseAsset(
+            name: 'app-armeabi-v7a-release.apk',
+            downloadUrl:
+                'https://github.com/Johny45-open/Mluvici_kalkulacka/releases/download/v27.0.0/app-armeabi-v7a-release.apk',
+            contentType: 'application/vnd.android.package-archive',
+            size: 1024,
+          ),
+          GitHubReleaseAsset(
+            name: 'app-arm64-v8a-release.apk',
+            downloadUrl:
+                'https://github.com/Johny45-open/Mluvici_kalkulacka/releases/download/v27.0.0/app-arm64-v8a-release.apk',
+            contentType: 'application/vnd.android.package-archive',
+            size: 2048,
+          ),
+        ],
+      );
+
+      final selected = GitHubReleaseChecker.selectApkAsset(
+        release,
+        owner: 'Johny45-open',
+        repo: 'Mluvici_kalkulacka',
+        supportedAbis: const ['arm64-v8a', 'armeabi-v7a'],
+      );
+      expect(selected?.name, 'app-arm64-v8a-release.apk');
+    });
+
+    test('parseSha256FromSums extracts matching hash', () {
+      const sums =
+          'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  app-release.apk\n'
+          'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa *other.zip\n';
+      final hash = GitHubReleaseChecker.parseSha256FromSums(
+        sums,
+        'app-release.apk',
+      );
+      expect(
+        hash,
+        'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+      );
+    });
+  });
 }

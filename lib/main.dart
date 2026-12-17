@@ -18,6 +18,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'update_checker.dart';
+import 'app_updater.dart';
 import 'currency_service.dart';
 import 'thousand_grouping.dart';
 import 'config_validator.dart';

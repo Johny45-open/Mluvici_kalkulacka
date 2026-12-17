@@ -1,15 +1,63 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+
+class GitHubReleaseAsset {
+  final String name;
+  final String downloadUrl;
+  final String contentType;
+  final int size;
+  final String? digestSha256;
+
+  const GitHubReleaseAsset({
+    required this.name,
+    required this.downloadUrl,
+    required this.contentType,
+    required this.size,
+    this.digestSha256,
+  });
+
+  bool get isApk {
+    final lowerName = name.toLowerCase();
+    return contentType == 'application/vnd.android.package-archive' ||
+        lowerName.endsWith('.apk');
+  }
+
+  bool isTrustedUrl({
+    required String owner,
+    required String repo,
+  }) {
+    final uri = Uri.tryParse(downloadUrl);
+    if (uri == null || uri.scheme != 'https') {
+      return false;
+    }
+    if (uri.host != 'github.com' &&
+        !uri.host.endsWith('.githubusercontent.com')) {
+      return false;
+    }
+    if (uri.host == 'github.com') {
+      final expectedPrefix = '/$owner/$repo/releases/download/';
+      return uri.path.startsWith(expectedPrefix);
+    }
+    return true;
+  }
+}
 
 class GitHubReleaseInfo {
   final String tagName;
   final String? htmlUrl;
   final String? body;
+  final List<GitHubReleaseAsset> assets;
 
-  GitHubReleaseInfo({required this.tagName, this.htmlUrl, this.body});
+  GitHubReleaseInfo({
+    required this.tagName,
+    this.htmlUrl,
+    this.body,
+    this.assets = const [],
+  });
 
   String get normalizedVersion {
     final cleaned = tagName.trim();
@@ -236,11 +284,138 @@ class GitHubReleaseChecker {
   }
 
   static GitHubReleaseInfo _releaseFromJson(Map<String, dynamic> json) {
+    final rawAssets = (json['assets'] as List<dynamic>?) ?? const [];
+    final assets = rawAssets
+        .whereType<Map<String, dynamic>>()
+        .map((assetJson) {
+          final rawDigest = assetJson['digest'] as String?;
+          String? digestSha256;
+          if (rawDigest != null && rawDigest.startsWith('sha256:')) {
+            digestSha256 = rawDigest.substring('sha256:'.length).toLowerCase();
+          }
+          return GitHubReleaseAsset(
+            name: (assetJson['name'] as String?) ?? '',
+            downloadUrl: (assetJson['browser_download_url'] as String?) ?? '',
+            contentType: (assetJson['content_type'] as String?) ?? '',
+            size: (assetJson['size'] as int?) ?? 0,
+            digestSha256: digestSha256,
+          );
+        })
+        .where((asset) => asset.name.isNotEmpty && asset.downloadUrl.isNotEmpty)
+        .toList();
+
     return GitHubReleaseInfo(
       tagName: (json['tag_name'] as String?) ?? '',
       htmlUrl: json['html_url'] as String?,
       body: json['body'] as String?,
+      assets: assets,
     );
+  }
+
+  /// Vybere nejvhodnější důvěryhodný APK asset pro dané ABI zařízení.
+  static GitHubReleaseAsset? selectApkAsset(
+    GitHubReleaseInfo release, {
+    required String owner,
+    required String repo,
+    List<String> supportedAbis = const [],
+  }) {
+    final apkAssets = release.assets
+        .where(
+          (asset) =>
+              asset.isApk &&
+              asset.size > 0 &&
+              asset.isTrustedUrl(owner: owner, repo: repo),
+        )
+        .toList();
+    if (apkAssets.isEmpty) {
+      return null;
+    }
+    if (apkAssets.length == 1) {
+      return apkAssets.first;
+    }
+
+    for (final abi in supportedAbis) {
+      final lowerAbi = abi.toLowerCase();
+      for (final asset in apkAssets) {
+        if (asset.name.toLowerCase().contains(lowerAbi)) {
+          return asset;
+        }
+      }
+    }
+
+    for (final asset in apkAssets) {
+      final lowerName = asset.name.toLowerCase();
+      if (lowerName.contains('universal') || lowerName.contains('release')) {
+        return asset;
+      }
+    }
+
+    return apkAssets.first;
+  }
+
+  /// Získá očekávaný SHA-256 hash z digest pole assetu nebo z `SHA256SUMS.txt`.
+  Future<String?> resolveExpectedSha256(
+    GitHubReleaseInfo release,
+    GitHubReleaseAsset apkAsset, {
+    required String owner,
+    required String repo,
+  }) async {
+    if (apkAsset.digestSha256 != null &&
+        RegExp(r'^[a-f0-9]{64}$').hasMatch(apkAsset.digestSha256!)) {
+      return apkAsset.digestSha256;
+    }
+
+    GitHubReleaseAsset? checksumAsset;
+    for (final asset in release.assets) {
+      final lower = asset.name.toLowerCase();
+      if ((lower == 'sha256sums.txt' || lower == 'sha256sums') &&
+          asset.isTrustedUrl(owner: owner, repo: repo)) {
+        checksumAsset = asset;
+        break;
+      }
+    }
+    if (checksumAsset == null) {
+      return null;
+    }
+
+    try {
+      final response = await _client
+          .get(Uri.parse(checksumAsset.downloadUrl), headers: _headers())
+          .timeout(const Duration(seconds: 10));
+      if (response.statusCode != 200) {
+        return null;
+      }
+      return parseSha256FromSums(response.body, apkAsset.name);
+    } catch (e) {
+      debugPrint('Failed to fetch SHA256SUMS: $e');
+      return null;
+    }
+  }
+
+  static String? parseSha256FromSums(String content, String targetFileName) {
+    final lines = content.split('\n');
+    for (final rawLine in lines) {
+      final line = rawLine.trim();
+      if (line.isEmpty) continue;
+      final match = RegExp(
+        r'^([a-fA-F0-9]{64})\s+\*?(.+)$',
+      ).firstMatch(line);
+      if (match == null) continue;
+      final hash = match.group(1)!.toLowerCase();
+      final fileName = match.group(2)!.trim();
+      if (fileName == targetFileName ||
+          fileName.endsWith('/$targetFileName') ||
+          fileName.endsWith('\\$targetFileName')) {
+        return hash;
+      }
+    }
+    return null;
+  }
+
+  /// Ověří SHA-256 souboru na disku.
+  static Future<bool> verifyFileSha256(File file, String expectedSha256) async {
+    final digest = await sha256.bind(file.openRead()).first;
+    return digest.toString().toLowerCase() == expectedSha256.toLowerCase();
   }
 
   void close() {
