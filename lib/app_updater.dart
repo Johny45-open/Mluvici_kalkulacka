@@ -184,6 +184,12 @@ class AppUpdater {
         return const AppInstallResult(
           status: AppInstallStatus.permissionRequired,
         );
+      case 'signature_conflict':
+        return AppInstallResult(
+          status: AppInstallStatus.error,
+          errorCode: 'podpisovy_konflikt',
+          message: 'Nová verze má odlišný digitální podpis než nainstalovaná aplikace. Odinstalujte starou verzi a nainstalujte novou znovu.',
+        );
       default:
         return AppInstallResult(
           status: AppInstallStatus.error,
