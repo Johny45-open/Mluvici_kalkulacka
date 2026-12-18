@@ -44,27 +44,32 @@ android {
             val keyPasswordValue = System.getenv("ANDROID_KEY_PASSWORD")
                 ?: keystoreProperties.getProperty("keyPassword")
 
-            if (!storeFilePath.isNullOrBlank() &&
-                !storePasswordValue.isNullOrBlank() &&
-                !keyAliasValue.isNullOrBlank() &&
-                !keyPasswordValue.isNullOrBlank()
+            if (storeFilePath.isNullOrBlank() ||
+                storePasswordValue.isNullOrBlank() ||
+                keyAliasValue.isNullOrBlank() ||
+                keyPasswordValue.isNullOrBlank()
             ) {
-                storeFile = file(storeFilePath)
-                storePassword = storePasswordValue
-                keyAlias = keyAliasValue
-                keyPassword = keyPasswordValue
+                throw GradleException(
+                    "Release podepisování vyžaduje všechny údaje: " +
+                    "ANDROID_KEYSTORE_PATH, ANDROID_KEYSTORE_PASSWORD, " +
+                    "ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD. " +
+                    "Debug fallback pro release je zakázán."
+                )
             }
+            val storeFileObj = file(storeFilePath)
+            if (!storeFileObj.exists()) {
+                throw GradleException("Keystore soubor nenalezen: $storeFilePath")
+            }
+            storeFile = storeFileObj
+            storePassword = storePasswordValue
+            keyAlias = keyAliasValue
+            keyPassword = keyPasswordValue
         }
     }
 
     buildTypes {
         release {
-            val releaseSigning = signingConfigs.getByName("release")
-            signingConfig = if (releaseSigning.storeFile != null) {
-                releaseSigning
-            } else {
-                signingConfigs.getByName("debug")
-            }
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 
