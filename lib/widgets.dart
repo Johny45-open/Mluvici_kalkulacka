@@ -632,11 +632,12 @@ class _CustomSevenSegmentPainter extends CustomPainter {
       canvas.drawLine(Offset(0, y), Offset(size.width, y), barPaint);
     }
 
-    // Decimální tečka (DP) - odsazená od číslice
+    // Decimální tečka (DP) - celá uvnitř plátna
+    final dotRadius = thickness * 1.1;
     final dotPaint = Paint()..color = showDot ? enabledColor : disabledColor;
     canvas.drawCircle(
-      Offset(w + thickness * 1.5, h),
-      thickness * 0.8,
+      Offset(w + thickness * 1.5, h - dotRadius - thickness * 0.1),
+      dotRadius,
       dotPaint,
     );
   }
@@ -1616,11 +1617,12 @@ class _CustomSixteenSegmentPainter extends CustomPainter {
       canvas.drawLine(Offset(0, y), Offset(size.width, y), barPaint);
     }
 
-    // Decimální tečka (DP) - odsazená od číslice
+    // Decimální tečka (DP) - celá uvnitř plátna
+    final dotRadius = thickness * 1.1;
     final dotPaint = Paint()..color = showDot ? enabledColor : disabledColor;
     canvas.drawCircle(
-      Offset(w + thickness * 1.5, h),
-      thickness * 0.8,
+      Offset(w + thickness * 1.5, h - dotRadius - thickness * 0.1),
+      dotRadius,
       dotPaint,
     );
   }
