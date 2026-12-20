@@ -21,8 +21,12 @@ if (uploadKeystorePropertiesFile.exists()) {
     uploadKeystorePropertiesFile.inputStream().use { uploadKeystoreProperties.load(it) }
 }
 
-// Plní se při konfiguraci; hlídá ho taskGraph strážce níže (fail-closed).
+// Plní se při konfiguraci; hlídá je taskGraph strážce níže (fail-closed).
+// Oba seznamy se kontrolují až před spuštěním úkolu, aby chybějící klíč
+// jedné varianty neshazoval konfiguraci při stavění varianty druhé
+// (v CI jsou env proměnné nastavené jen pro svůj krok buildu).
 var playUploadReady = false
+var githubReleaseReady = false
 
 android {
     namespace = "com.example.mluvici_kalkulacka"
@@ -55,7 +59,10 @@ android {
 
     signingConfigs {
         // GitHub varianta – produkční keystore, jak byl doposud. Chybějící
-        // údaje ukončí build (žádný debug fallback).
+        // údaje tady NEZHAZUJÍ konfiguraci (rozbily by playstore build, který
+        // tenhle klíč nepotřebuje), ale hlídá je taskGraph strážce níže –
+        // stavění GitHub varianty bez kompletních údajů vždy selže
+        // (žádný debug fallback).
         create("githubRelease") {
             val storeFilePath = System.getenv("ANDROID_KEYSTORE_PATH")
                 ?: keystoreProperties.getProperty("storeFile")
@@ -66,26 +73,21 @@ android {
             val keyPasswordValue = System.getenv("ANDROID_KEY_PASSWORD")
                 ?: keystoreProperties.getProperty("keyPassword")
 
-            if (storeFilePath.isNullOrBlank() ||
-                storePasswordValue.isNullOrBlank() ||
-                keyAliasValue.isNullOrBlank() ||
-                keyPasswordValue.isNullOrBlank()
+            if (!storeFilePath.isNullOrBlank() &&
+                !storePasswordValue.isNullOrBlank() &&
+                !keyAliasValue.isNullOrBlank() &&
+                !keyPasswordValue.isNullOrBlank()
             ) {
-                throw GradleException(
-                    "Release podepisování vyžaduje všechny údaje: " +
-                    "ANDROID_KEYSTORE_PATH, ANDROID_KEYSTORE_PASSWORD, " +
-                    "ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD. " +
-                    "Debug fallback pro release je zakázán."
-                )
+                val storeFileObj = file(storeFilePath)
+                if (!storeFileObj.exists()) {
+                    throw GradleException("Keystore soubor nenalezen: $storeFilePath")
+                }
+                storeFile = storeFileObj
+                storePassword = storePasswordValue
+                keyAlias = keyAliasValue
+                keyPassword = keyPasswordValue
+                githubReleaseReady = true
             }
-            val storeFileObj = file(storeFilePath)
-            if (!storeFileObj.exists()) {
-                throw GradleException("Keystore soubor nenalezen: $storeFilePath")
-            }
-            storeFile = storeFileObj
-            storePassword = storePasswordValue
-            keyAlias = keyAliasValue
-            keyPassword = keyPasswordValue
         }
         // Play varianta – samostatný upload klíč. Chybějící údaje tady
         // NEZHAZUJÍ konfiguraci (rozbily by github i lokální buildy), ale
@@ -141,8 +143,9 @@ android {
     }
 }
 
-// Fail-closed: Play variantu nelze sestavit bez kompletního upload klíče.
-// Kontrola probíhá po konfiguraci, před spuštěním jakéhokoli úkolu.
+// Fail-closed: ani jednu variantu nelze sestavit bez jejího podpisového
+// klíče. Kontrola probíhá po konfiguraci, před spuštěním jakéhokoli úkolu –
+// chybějící klíč jedné varianty tak neblokuje stavění varianty druhé.
 gradle.taskGraph.whenReady {
     val playBuildRequested =
         hasTask(":app:assemblePlaystoreRelease") ||
@@ -153,6 +156,17 @@ gradle.taskGraph.whenReady {
             "ANDROID_UPLOAD_KEYSTORE_PATH / ANDROID_UPLOAD_KEYSTORE_PASSWORD / " +
             "ANDROID_UPLOAD_KEY_ALIAS / ANDROID_UPLOAD_KEY_PASSWORD " +
             "(nebo android/key-upload.properties)."
+        )
+    }
+    val githubBuildRequested =
+        hasTask(":app:assembleGithubRelease") ||
+        hasTask(":app:bundleGithubRelease")
+    if (githubBuildRequested && !githubReleaseReady) {
+        throw GradleException(
+            "Release podepisování GitHub varianty vyžaduje všechny údaje: " +
+            "ANDROID_KEYSTORE_PATH, ANDROID_KEYSTORE_PASSWORD, " +
+            "ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD " +
+            "(nebo android/key.properties). Debug fallback pro release je zakázán."
         )
     }
 }

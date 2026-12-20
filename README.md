@@ -27,6 +27,11 @@ flutter build apk --release --flavor github --dart-define=DIST_CHANNEL=github
 flutter build appbundle --release --flavor playstore --dart-define=DIST_CHANNEL=playstore
 ```
 
+`--flavor` je **povinný**. Bez něj Flutter staví obě varianty najednou a
+build záměrně selže (Play varianta nemá lokálně samostatný upload klíč).
+Lokálně tedy vždycky `--flavor github` pro APK, nebo `--flavor playstore`
+až po nastavení `android/key-upload.properties`.
+
 Bezpečný výchozí stav kanálu je `disabled` – bez `--dart-define` aplikace
 žádné aktualizace nenabízí. Odporující stav Dart ↔ `BuildConfig` se
 řeší jako `disabled` a uživateli se to oznámí.
