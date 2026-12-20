@@ -19,6 +19,8 @@ import 'package:share_plus/share_plus.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'update_checker.dart';
 import 'app_updater.dart';
+import 'dist_channel.dart';
+import 'updater_provider.dart';
 import 'currency_service.dart';
 import 'thousand_grouping.dart';
 import 'config_validator.dart';
@@ -31,6 +33,7 @@ import 'intermediate_evaluation.dart';
 import 'dialogs/intermediate_steps_dialog.dart';
 import 'electrician_calculations.dart';
 import 'auto_import.dart';
+import 'backup_archive.dart';
 
 part 'models.dart';
 part 'calculator_screen.dart';

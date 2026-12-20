@@ -52,21 +52,31 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      # Striktní formát tagu: vždy přesně tři díly X.Y.Z. Dvoudílné tagy
+      # (v27.3) by totiž daly stejný versionCode jako jiné složení a
+      # Google Play by upgrade odmítl.
       - name: Extract version from tag
         id: version
         run: |
-          TAG="${GITHUB_REF_NAME#v}"
-          echo "build_name=$TAG" >> $GITHUB_OUTPUT
-          IFS='.' read -r major minor patch <<< "$TAG"
-          major=${major//[^0-9]/}
-          minor=${minor//[^0-9]/}
-          patch=${patch//[^0-9]/}
-          major=${major:-0}
-          minor=${minor:-0}
-          patch=${patch:-0}
-          VERSION_CODE=$((major * 1000000 + minor * 1000 + patch))
-          echo "version_code=$VERSION_CODE" >> $GITHUB_OUTPUT
-          echo "Version: $TAG, VersionCode: $VERSION_CODE"
+          TAG="${GITHUB_REF_NAME}"
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Chyba: tag musí mít tvar vX.Y.Z (přesně tři díly). Dostal: $TAG"
+            exit 1
+          fi
+          VERSION="${TAG#v}"
+          MAJOR="${VERSION%%.*}"
+          REST="${VERSION#*.}"
+          MINOR="${REST%%.*}"
+          PATCH="${REST##*.}"
+          VERSION_CODE=$((MAJOR * 1000000 + MINOR * 1000 + PATCH))
+          echo "build_name=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "Version: $VERSION, VersionCode: $VERSION_CODE"
+
+      # Fail-closed: bezpečná konfigurace kanálů se kontroluje dřív,
+      # než se začne cokoli sestavovat.
+      - name: Verify distribution configuration
+        run: dart run tool/verify_dist_config.dart
 
       - name: Validate signing secrets
         env:
@@ -74,23 +84,42 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          # EXPECTED_CERT_SHA256 je povinné: bez vyplněného očekávaného
+          # otisku se nesmí pustit build ani ověření podpisu APK.
+          EXPECTED_CERT_SHA256: ${{ secrets.EXPECTED_CERT_SHA256 }}
+          # Upload klíč pro Google Play je SAMOSTATNÝ klíč (jiný než
+          # produkční), proto má i vlastní povinný očekávaný otisk.
+          EXPECTED_UPLOAD_CERT_SHA256: ${{ secrets.EXPECTED_UPLOAD_CERT_SHA256 }}
+          ANDROID_UPLOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
         run: |
           MISSING=""
           [ -z "$ANDROID_KEYSTORE_BASE64" ] && MISSING="$MISSING ANDROID_KEYSTORE_BASE64"
           [ -z "$ANDROID_KEYSTORE_PASSWORD" ] && MISSING="$MISSING ANDROID_KEYSTORE_PASSWORD"
           [ -z "$ANDROID_KEY_ALIAS" ] && MISSING="$MISSING ANDROID_KEY_ALIAS"
           [ -z "$ANDROID_KEY_PASSWORD" ] && MISSING="$MISSING ANDROID_KEY_PASSWORD"
+          [ -z "$EXPECTED_CERT_SHA256" ] && MISSING="$MISSING EXPECTED_CERT_SHA256"
+          [ -z "$EXPECTED_UPLOAD_CERT_SHA256" ] && MISSING="$MISSING EXPECTED_UPLOAD_CERT_SHA256"
+          [ -z "$ANDROID_UPLOAD_KEYSTORE_BASE64" ] && MISSING="$MISSING ANDROID_UPLOAD_KEYSTORE_BASE64"
+          [ -z "$ANDROID_UPLOAD_KEYSTORE_PASSWORD" ] && MISSING="$MISSING ANDROID_UPLOAD_KEYSTORE_PASSWORD"
+          [ -z "$ANDROID_UPLOAD_KEY_ALIAS" ] && MISSING="$MISSING ANDROID_UPLOAD_KEY_ALIAS"
+          [ -z "$ANDROID_UPLOAD_KEY_PASSWORD" ] && MISSING="$MISSING ANDROID_UPLOAD_KEY_PASSWORD"
           if [ -n "$MISSING" ]; then
-            echo "Chybí povinné podepisovací tajemství:$MISSING"
+            echo "Chybí povinné podepisovací/ověřovací tajemství:$MISSING"
             exit 1
           fi
 
-      - name: Decode Android keystore
+      - name: Decode Android keystores
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_UPLOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
         run: |
           echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > release.jks
+          echo "$ANDROID_UPLOAD_KEYSTORE_BASE64" | base64 --decode > upload.jks
 
+      # GitHub varianta: vlastní aktualizátor APK (flavor github).
       - name: Build Android APK
         env:
           ANDROID_KEYSTORE_PATH: ${{ github.workspace }}/release.jks
@@ -98,7 +127,8 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          flutter build apk --release \
+          flutter build apk --release --flavor github \
+            --dart-define=DIST_CHANNEL=github \
             --build-name="${{ steps.version.outputs.build_name }}" \
             --build-number="${{ steps.version.outputs.version_code }}"
 
@@ -106,7 +136,7 @@ jobs:
         env:
           EXPECTED_CERT_SHA256: ${{ secrets.EXPECTED_CERT_SHA256 }}
         run: |
-          APK_PATH="build/app/outputs/flutter-apk/app-release.apk"
+          APK_PATH="build/app/outputs/flutter-apk/app-github-release.apk"
           if [ ! -f "$APK_PATH" ]; then
             echo "APK not found at $APK_PATH"
             exit 1
@@ -118,34 +148,62 @@ jobs:
           fi
           echo "Verifying signature with: $APKSIGNER"
           "$APKSIGNER" verify --print-certs "$APK_PATH"
-          if [ -n "$EXPECTED_CERT_SHA256" ]; then
-            ACTUAL_SHA256=$("$APKSIGNER" verify --print-certs "$APK_PATH" 2>/dev/null \
-              | awk '/SHA-256 digest:/ {gsub(/^.*: /,""); print; exit}')
-            echo "Actual certificate SHA-256: $ACTUAL_SHA256"
-            if [ "$ACTUAL_SHA256" != "$EXPECTED_CERT_SHA256" ]; then
-              echo "Chyba: certifikát APK neodpovídá očekávanému podpisovému klíči."
-              exit 1
-            fi
-            echo "Certifikát APK odpovídá očekávanému podpisovému klíči."
+          ACTUAL_SHA256=$("$APKSIGNER" verify --print-certs "$APK_PATH" 2>/dev/null \
+            | awk '/SHA-256 digest:/ {gsub(/^.*: /,""); print; exit}')
+          echo "Actual certificate SHA-256: $ACTUAL_SHA256"
+          if [ "$ACTUAL_SHA256" != "$EXPECTED_CERT_SHA256" ]; then
+            echo "Chyba: certifikát APK neodpovídá očekávanému podpisovému klíči."
+            exit 1
           fi
+          echo "Certifikát APK odpovídá očekávanému podpisovému klíči."
+
+      # Play varianta: AAB bez vlastního aktualizátoru (flavor playstore),
+      # podepsaný samostatným upload klíčem.
+      - name: Build Android AAB
+        env:
+          ANDROID_UPLOAD_KEYSTORE_PATH: ${{ github.workspace }}/upload.jks
+          ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+        run: |
+          flutter build appbundle --release --flavor playstore \
+            --dart-define=DIST_CHANNEL=playstore \
+            --build-name="${{ steps.version.outputs.build_name }}" \
+            --build-number="${{ steps.version.outputs.version_code }}"
+
+      - name: Verify AAB signature
+        env:
+          EXPECTED_UPLOAD_CERT_SHA256: ${{ secrets.EXPECTED_UPLOAD_CERT_SHA256 }}
+        run: |
+          AAB_PATH="build/app/outputs/bundle/playstoreRelease/app-playstore-release.aab"
+          bash tool/verify_play_bundle.sh "$AAB_PATH" "$EXPECTED_UPLOAD_CERT_SHA256"
 
       - name: Generate SHA256SUMS
         run: |
           cd build/app/outputs/flutter-apk
-          sha256sum app-release.apk > SHA256SUMS.txt
+          sha256sum app-github-release.apk > SHA256SUMS.txt
 
       - name: Archive Android Release
         uses: softprops/action-gh-release@26994186c0ac3ef5cae75ac16aa32e8153525f77 # v1
         with:
           files: |
-            build/app/outputs/flutter-apk/app-release.apk
+            build/app/outputs/flutter-apk/app-github-release.apk
             build/app/outputs/flutter-apk/SHA256SUMS.txt
           tag_name: ${{ github.ref_name }}
           name: Release ${{ steps.version.outputs.build_name }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Cleanup temporary keystore
+      # AAB se na GitHub release nedává (patří do Play Console), ale musí
+      # být k dispozici pro nahrání – proto jako artefakt běhu CI.
+      - name: Upload Play AAB artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: playstore-aab
+          path: build/app/outputs/bundle/playstoreRelease/app-playstore-release.aab
+          if-no-files-found: error
+
+      - name: Cleanup temporary keystores
         if: always()
         run: |
-          rm -f release.jks
+          rm -f release.jks upload.jks

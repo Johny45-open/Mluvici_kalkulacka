@@ -221,7 +221,7 @@ class AccessibilityDiagnosticsService : AccessibilityService() {
 
     companion object {
         private const val TAG = "MluviciA11yDiag"
-        private const val TARGET_PACKAGE = "com.example.mluvici_kalkulacka"
+        private const val TARGET_PACKAGE = "cz.johny45.mluvici_kalkulacka"
         private const val PROBE_DELAY_MS = 700L
         private const val RESULT_DELAY_MS = 250L
     }

@@ -27,6 +27,12 @@ void main() {
     test('P = 398.37 W for 230 V, 2 A, 30 deg', () {
       expect(activePower(230, 2, 30), closeTo(398.3716857, 1e-2));
     });
+    test('P = 0.0 W for 230 V, 2 A, 90 deg', () {
+      expect(activePower(230, 2, 90), equals(0.0));
+    });
+    test('P = 0.0 W for 230 V, 2 A, -90 deg', () {
+      expect(activePower(230, 2, -90), equals(0.0));
+    });
     test('S = 460 VA for 230 V, 2 A', () {
       expect(apparentPower(230, 2), 460.0);
     });

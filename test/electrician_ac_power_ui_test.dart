@@ -110,6 +110,29 @@ void main() {
     expect(state.lastResultForTest, isNot('230 var'));
   });
 
+  testWidgets('AC_PWR active power at ±90 deg returns exactly 0 W', (
+    WidgetTester tester,
+  ) async {
+    final state = await pumpAppInTest(tester, locale: const Locale('cs'));
+    state.switchModeForTest(CalculatorMode.electrician);
+    await tester.pumpAndSettle();
+
+    await tapButton(tester, 'AC_PWR');
+    await tapButton(tester, 'Činný výkon P');
+
+    // 1. φ = +90° => P = 0 W (přesně nula, žádné pikoW)
+    await calculate(tester, state, '230;2;90');
+    expect(state.lastResultForTest, '0 W');
+    expect(state.lastNumericForTest, 0.0);
+    expect(tester.takeException(), isNull);
+
+    // 2. φ = -90° => P = 0 W (přesně nula, žádné pikoW)
+    await calculate(tester, state, '230;2;-90');
+    expect(state.lastResultForTest, '0 W');
+    expect(state.lastNumericForTest, 0.0);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('AC_PWR English localization works', (WidgetTester tester) async {
     final state = await pumpAppInTest(tester, locale: const Locale('en'));
     state.switchModeForTest(CalculatorMode.electrician);

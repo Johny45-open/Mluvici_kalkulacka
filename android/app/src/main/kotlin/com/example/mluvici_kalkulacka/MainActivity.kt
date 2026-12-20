@@ -20,8 +20,9 @@ class MainActivity : FlutterActivity() {
     private val TTS_SETTINGS_CHANNEL = "com.example.mluvici_kalkulacka/tts_settings"
     private val AUTO_IMPORT_CHANNEL = "com.example.mluvici_kalkulacka/auto_import"
     private val APP_UPDATER_CHANNEL = "com.example.mluvici_kalkulacka/app_updater"
+    private val DIST_INFO_CHANNEL = "com.example.mluvici_kalkulacka/dist_info"
     private val mainHandler = Handler(Looper.getMainLooper())
-    private var appUpdaterHelper: AppUpdaterHelper? = null
+    private var appUpdaterHelper: UpdaterProvider? = null
 
     private var accessibilityManager: AccessibilityManager? = null
     private var touchExplorationListener:
@@ -80,32 +81,48 @@ class MainActivity : FlutterActivity() {
                 result.notImplemented()
             }
         }
-        val updater = AppUpdaterHelper(this)
+        // Aktualizační kanál se registruje jen tam, kde flavor poskytuje
+        // implementaci (github). Play build `createUpdaterProvider` vrací null
+        // a kanál `app_updater` vůbec nevznikne – Dart pak dostane
+        // MissingPluginException, ke kterému ale díky gatingu nedojde.
+        val updater = createUpdaterProvider(this)
         appUpdaterHelper = updater
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, APP_UPDATER_CHANNEL).setMethodCallHandler { call, result ->
-            when (call.method) {
-                "canRequestPackageInstalls" -> result.success(updater.canRequestPackageInstalls())
-                "openUnknownSourcesSettings" -> {
-                    updater.openUnknownSourcesSettings()
-                    result.success(null)
-                }
-                "getSupportedAbis" -> result.success(updater.getSupportedAbis())
-                "getAvailableCacheBytes" -> result.success(updater.getAvailableCacheBytes())
-                "installApk" -> {
-                    val filePath = call.argument<String>("filePath")
-                    if (filePath.isNullOrBlank()) {
-                        result.success(
-                            mapOf(
-                                "status" to "error",
-                                "errorCode" to "invalid_arguments",
-                                "message" to "Missing filePath.",
-                            ),
-                        )
-                    } else {
-                        updater.installApk(filePath, result)
+        if (updater != null) {
+            MethodChannel(flutterEngine.dartExecutor.binaryMessenger, APP_UPDATER_CHANNEL).setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "canRequestPackageInstalls" -> result.success(updater.canRequestPackageInstalls())
+                    "openUnknownSourcesSettings" -> {
+                        updater.openUnknownSourcesSettings()
+                        result.success(null)
                     }
+                    "getSupportedAbis" -> result.success(updater.getSupportedAbis())
+                    "getAvailableCacheBytes" -> result.success(updater.getAvailableCacheBytes())
+                    "installApk" -> {
+                        val filePath = call.argument<String>("filePath")
+                        if (filePath.isNullOrBlank()) {
+                            result.success(
+                                mapOf(
+                                    "status" to "error",
+                                    "errorCode" to "invalid_arguments",
+                                    "message" to "Missing filePath.",
+                                ),
+                            )
+                        } else {
+                            updater.installApk(filePath, result)
+                        }
+                    }
+                    else -> result.notImplemented()
                 }
-                else -> result.notImplemented()
+            }
+        }
+        // Pojistka proti rozporu: Dart compile-time DIST_CHANNEL vs. hodnota
+        // z BuildConfig (stejný zdroj jako flavor). Při rozporu se má Dart
+        // chovat jako `disabled`.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, DIST_INFO_CHANNEL).setMethodCallHandler { call, result ->
+            if (call.method == "getDistChannel") {
+                result.success(BuildConfig.DIST_CHANNEL)
+            } else {
+                result.notImplemented()
             }
         }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, AUTO_IMPORT_CHANNEL).setMethodCallHandler { call, result ->

@@ -94,6 +94,9 @@ double activePower(double voltage, double current, double phiDegrees) {
   _requireNonNegative(voltage, 'voltage');
   _requireNonNegative(current, 'current');
   _requirePhiRange(phiDegrees);
+  if (phiDegrees.abs() == 90.0) {
+    return 0.0;
+  }
   return voltage * current * cos(_degToRad(phiDegrees));
 }
 

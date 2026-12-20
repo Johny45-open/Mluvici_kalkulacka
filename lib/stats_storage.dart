@@ -11,6 +11,11 @@ class StatsStorage {
     return File('${dir.path}/$_fileName');
   }
 
+  /// Veřejný přístup k souboru statistik (záloha a obnova dat).
+  ///
+  /// Soubor je mimo `SharedPreferences`, takže ho záloha musí brát zvlášť.
+  static Future<File> file() => _file();
+
   static Future<Map<String, dynamic>?> _readFileJson() async {
     try {
       final f = await _file();

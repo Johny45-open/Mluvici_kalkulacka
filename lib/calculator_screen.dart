@@ -445,6 +445,14 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   int? _lastSuggestedMode;
 
   bool _updateDialogShown = false;
+
+  /// Výsledek runtime kontroly shody Dart ↔ `BuildConfig.DIST_CHANNEL`.
+  ///
+  /// [DistRuntimeCheck.unavailable] = kanál `dist_info` ještě neodpověděl
+  /// (nebo neexistuje, např. mimo Android) – pak platí compile-time hodnota.
+  /// [DistRuntimeCheck.mismatch] = konfigurační rozpor, aplikace se musí
+  /// chovat jako `disabled` (viz [_updaterProvider]).
+  DistRuntimeCheck _distRuntimeCheck = DistRuntimeCheck.unavailable;
   bool _isDegreeMode = true;
   List<StatsSummarySection> _statsSummaryOrder = [
     StatsSummarySection.header,
@@ -4025,10 +4033,24 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     }
   }
 
+  /// Poskytovatel aktualizací pro tuto build variantu.
+  ///
+  /// Při rozporu Dart ↔ `BuildConfig.DIST_CHANNEL` ([DistRuntimeCheck.mismatch])
+  /// se vždy vrací [DisabledUpdaterProvider] – chyba konfigurace nesmí
+  /// nikdy spustit aktualizační flow jiné varianty.
+  UpdaterProvider get _updaterProvider {
+    if (_distRuntimeCheck == DistRuntimeCheck.mismatch) {
+      return const DisabledUpdaterProvider();
+    }
+    return activeUpdaterProvider;
+  }
+
   Future<void> _runStartupNetworkChecks() async {
     await _welcomeFinished.future;
     await _quickSetupFinished.future;
     if (!mounted) return;
+    // Nejdřív ověřit shodu Gradle ↔ Dart; až potom cokoli kontrolovat.
+    _distRuntimeCheck = await checkDistRuntimeChannel();
     _checkForUpdates();
     _checkForNews();
     _maybeRunDevAutodiagnostics();
@@ -4213,6 +4235,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   }
 
   Future<void> _checkForUpdates() async {
+    // Auto-kontrola jen tam, kde ji distribuční kanál připouští (github).
+    // Play varianta má aktualizace přes Play, disabled je bezpečný výchozí.
+    if (!_updaterProvider.autoCheckOnStartup) return;
     if (CalculatorScreen.skipNetworkUpdatesForTest ||
         _updateDialogShown ||
         !mounted) {
@@ -4240,6 +4265,48 @@ class _CalculatorScreenState extends State<CalculatorScreen>
 
   Future<void> _checkForUpdatesManually() async {
     if (!mounted) return;
+
+    // Rozpor Gradle ↔ Dart: fail-safe jako disabled, ale uživateli to
+    // aspoň řekneme (jinak by vypadalo, že se kontrola jen zasekla).
+    if (_distRuntimeCheck == DistRuntimeCheck.mismatch) {
+      _showAccessibleSnackBar(
+        _s(
+          'Konfigurace aktualizací je nekonzistentní, kontrola je vypnuta.',
+          'Update configuration is inconsistent, the check is disabled.',
+        ),
+      );
+      return;
+    }
+
+    final provider = _updaterProvider;
+
+    // Play varianta: žádná vlastní kontrola a žádné stahování APK –
+    // jen otevřít stránku aplikace v Google Play.
+    if (provider is PlayStoreUpdaterProvider) {
+      final opened = await provider.openStorePage();
+      if (!mounted) return;
+      if (!opened) {
+        _showAccessibleSnackBar(
+          _s(
+            'Stránku v Google Play se nepodařilo otevřít.',
+            'Could not open the Google Play page.',
+          ),
+        );
+      }
+      return;
+    }
+
+    // Disabled (bezpečný výchozí stav): žádné aktualizace.
+    if (provider is DisabledUpdaterProvider) {
+      _showAccessibleSnackBar(
+        _s(
+          'Aktualizace nejsou v této sestavě aplikace dostupné.',
+          'Updates are not available in this build.',
+        ),
+      );
+      return;
+    }
+
     // Ruční kontrola před dokončením loadu: dříve LateInitializationError,
     // s prázdnou verzí falešný update dialog – proto slušné odmítnutí
     // jediným standardním kanálem.
@@ -4374,7 +4441,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
               child: Text(_l10n.showRelease),
             ),
           ),
-          if (apkAsset != null)
+          // Instalace APK jen tam, kde ji build umí (github). Play varianta
+          // tlačítko nemá – aktualizace zajišťuje Play.
+          if (apkAsset != null && _updaterProvider.supportsInAppInstall)
             Semantics(
               label: _l10n.downloadAndInstall,
               child: FilledButton(
@@ -11440,15 +11509,43 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   Future<void> _exportBackup() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final Map<String, dynamic> data = {};
+      final Map<String, Object?> data = {};
       for (final key in prefs.getKeys()) {
         data[key] = prefs.get(key);
       }
-      final jsonStr = const JsonEncoder.withIndent('  ').convert(data);
+
+      // Statistiky jsou v samostatném souboru, ne v SharedPreferences.
+      String? statsJson;
+      try {
+        final statsFile = await StatsStorage.file();
+        if (await statsFile.exists()) {
+          statsJson = await statsFile.readAsString();
+        }
+      } catch (e) {
+        debugPrint('Statistiky se do zálohy nedostaly: $e');
+      }
+      if (statsJson != null && statsJson.length > maxBackupUncompressedBytes) {
+        // Archiv by šel vytvořit, ale šlo by ho odmítnout při importu
+        // (ochrana proti ZIP bombě). Radši ho vynecháme, než vytvořit
+        // zálohu, kterou nejde obnovit.
+        debugPrint(
+          'Statistiky jsou příliš velké na zálohu '
+          '(${statsJson.length} B > $maxBackupUncompressedBytes B), '
+          'vynechávám je.',
+        );
+        statsJson = null;
+      }
+
+      final bytes = createBackupArchive(
+        prefs: data,
+        statsJson: statsJson,
+        createdAt: DateTime.now().toUtc().toIso8601String(),
+        appVersion: _currentAppVersion,
+      );
 
       final tempDir = await getTemporaryDirectory();
-      final file = File('${tempDir.path}/kalkulacka_zaloha.json');
-      await file.writeAsString(jsonStr);
+      final file = File('${tempDir.path}/kalkulacka_zaloha.zip');
+      await file.writeAsBytes(bytes, flush: true);
 
       await SharePlus.instance.share(
         ShareParams(files: [XFile(file.path)], subject: _l10n.backupData),
@@ -11474,51 +11571,76 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     }
   }
 
+  /// Potvrzení před obnovou dat.
+  ///
+  /// Obnova přepíše nastavení, profily i statistiky, proto se nejdřív
+  /// zeptá. Ano → [_importBackup], Ne → zavře se bez zásahu.
+  Future<void> _confirmAndImportBackup() async {
+    final confirmed = await showAppDialog<bool>(
+      context: context,
+      dialogLabel: _l10n.confirmationTitle,
+      builder: (ctx) => AlertDialog(
+        semanticLabel: _l10n.confirmationTitle,
+        insetPadding: _dialogInsetPadding(),
+        title: Semantics(header: true, child: Text(_l10n.confirmationTitle)),
+        content: Text(_l10n.restoreConfirm),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(_l10n.yesShort),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(_l10n.noShort),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await _importBackup();
+  }
+
   Future<void> _importBackup() async {
     try {
       final files = await FilePicker.pickFiles(
         type: FileType.custom,
-        allowedExtensions: ['json'],
+        allowedExtensions: ['zip', 'json'],
       );
 
       if (files.isEmpty) return;
 
       final file = files.first;
-      String content;
+      List<int> bytes;
       if (file.path != null) {
         final ioFile = File(file.path!);
-        if (await ioFile.length() > maxConfigFileBytes) {
+        if (await ioFile.length() > maxBackupArchiveBytes) {
           throw const FormatException('Backup file exceeds maximum size limit');
         }
-        content = await ioFile.readAsString();
+        bytes = await ioFile.readAsBytes();
       } else {
-        final bytes = await file.readAsBytes();
-        if (bytes.length > maxConfigFileBytes) {
+        bytes = await file.readAsBytes();
+        if (bytes.length > maxBackupArchiveBytes) {
           throw const FormatException('Backup file exceeds maximum size limit');
         }
-        content = utf8.decode(bytes);
       }
 
-      final data = jsonDecode(content) as Map<String, dynamic>;
+      // ZIP je současný formát, JSON je starý export (před touto verzí).
+      // Obojí prochází stejným allowlistem a stejnou kontrolou typů.
+      final backup = isZipArchive(bytes)
+          ? parseBackupArchive(bytes)
+          : parseLegacyJsonBackup(bytes);
+
       final prefs = await SharedPreferences.getInstance();
-
-      for (final entry in data.entries) {
-        final value = entry.value;
-        if (value is String) {
-          await prefs.setString(entry.key, value);
-        } else if (value is bool) {
-          await prefs.setBool(entry.key, value);
-        } else if (value is int) {
-          await prefs.setInt(entry.key, value);
-        } else if (value is double) {
-          await prefs.setDouble(entry.key, value);
-        } else if (value is List) {
-          await prefs.setStringList(
-            entry.key,
-            value.map((e) => e.toString()).toList(),
-          );
-        }
-      }
+      final result = await restoreBackup(
+        backup,
+        prefs: prefs,
+        statsFile: await StatsStorage.file(),
+      );
+      debugPrint(
+        'Obnova zálohy: ${result.restoredKeys} klíčů, '
+        '${result.ignoredKeys.length} odmítnuto allowlistem, '
+        'statistiky: ${result.statsRestored ? 'ano' : 'ne'}',
+      );
 
       await _loadGlobalSettings();
       await _loadProfilesV2();
@@ -19673,7 +19795,14 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                 ),
                 _buildMoreOptionTile(
                   icon: Icons.update,
-                  label: l10n.checkForUpdates,
+                  // Play varianta nekontroluje sama – otevře stránku
+                  // v Google Play, a to musí popisek říct na rovinu.
+                  label: _updaterProvider is PlayStoreUpdaterProvider
+                      ? _s(
+                          'Aktualizace v Google Play',
+                          'Updates on Google Play',
+                        )
+                      : l10n.checkForUpdates,
                   onTap: () {
                     Navigator.pop(dialogContext);
                     _checkForUpdatesManually();

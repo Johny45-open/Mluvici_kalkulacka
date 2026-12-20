@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Github flavor: oprávnění na instalaci z neznámých zdrojů smí být
+         jen zde. Play varianta ho v manifestu nemá. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+</manifest>

@@ -3361,6 +3361,46 @@ class _AccessibilityDialogState extends State<_AccessibilityDialog> {
               children: [
                 Semantics(
                   button: true,
+                  label: widget.parent._l10n.backupData,
+                  hint: widget.parent._s(
+                    'Vytvoří ZIP zálohu nastavení, historie a statistik',
+                    'Creates a ZIP backup of settings, history and statistics',
+                  ),
+                  child: ElevatedButton.icon(
+                    icon: const Icon(Icons.backup, size: 18),
+                    label: Text(widget.parent._l10n.backupData),
+                    onPressed: () {
+                      Navigator.pop(context);
+                      Future.delayed(const Duration(milliseconds: 200), () {
+                        if (widget.parent.mounted) {
+                          widget.parent._exportBackup();
+                        }
+                      });
+                    },
+                  ),
+                ),
+                Semantics(
+                  button: true,
+                  label: widget.parent._l10n.restoreData,
+                  hint: widget.parent._s(
+                    'Obnoví data ze zálohy; nejdřív vyžaduje potvrzení',
+                    'Restores data from a backup; asks for confirmation first',
+                  ),
+                  child: ElevatedButton.icon(
+                    icon: const Icon(Icons.restore, size: 18),
+                    label: Text(widget.parent._l10n.restoreData),
+                    onPressed: () {
+                      Navigator.pop(context);
+                      Future.delayed(const Duration(milliseconds: 200), () {
+                        if (widget.parent.mounted) {
+                          widget.parent._confirmAndImportBackup();
+                        }
+                      });
+                    },
+                  ),
+                ),
+                Semantics(
+                  button: true,
                   label: widget.parent._s(
                     'Importovat konfiguraci (kontrakt)',
                     'Import configuration (contract)',

@@ -16,7 +16,7 @@ import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.io.FileInputStream
 
-class AppUpdaterHelper(private val activity: Activity) {
+class AppUpdaterHelper(private val activity: Activity) : UpdaterProvider {
     companion object {
         private const val ACTION_INSTALL_RESULT =
             "com.example.mluvici_kalkulacka.ACTION_INSTALL_RESULT"
@@ -24,7 +24,7 @@ class AppUpdaterHelper(private val activity: Activity) {
 
     private var activeReceiver: BroadcastReceiver? = null
 
-    fun canRequestPackageInstalls(): Boolean {
+    override fun canRequestPackageInstalls(): Boolean {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             activity.packageManager.canRequestPackageInstalls()
         } else {
@@ -32,7 +32,7 @@ class AppUpdaterHelper(private val activity: Activity) {
         }
     }
 
-    fun openUnknownSourcesSettings() {
+    override fun openUnknownSourcesSettings() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val intent = Intent(
                 Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
@@ -42,16 +42,16 @@ class AppUpdaterHelper(private val activity: Activity) {
         }
     }
 
-    fun getSupportedAbis(): List<String> {
+    override fun getSupportedAbis(): List<String> {
         return Build.SUPPORTED_ABIS?.toList() ?: emptyList()
     }
 
-    fun getAvailableCacheBytes(): Long {
+    override fun getAvailableCacheBytes(): Long {
         val stat = StatFs(activity.cacheDir.absolutePath)
         return stat.availableBlocksLong * stat.blockSizeLong
     }
 
-    fun installApk(filePath: String, result: MethodChannel.Result) {
+    override fun installApk(filePath: String, result: MethodChannel.Result) {
         if (!canRequestPackageInstalls()) {
             result.success(mapOf("status" to "permission_required"))
             return
