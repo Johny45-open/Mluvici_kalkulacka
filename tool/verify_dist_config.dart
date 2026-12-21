@@ -13,9 +13,7 @@
 
 import 'dart:io';
 
-// MEZIKROK MIGRACE: dočasně com.example (GitHub instalace potřebují přijmout
-// aktualizaci se ZIP zálohou). Cílový stav po migraci: cz.johny45.mluvici_kalkulacka.
-const String expectedApplicationId = 'com.example.mluvici_kalkulacka';
+const String expectedApplicationId = 'cz.johny45.mluvici_kalkulacka';
 const String expectedNamespace = 'com.example.mluvici_kalkulacka';
 
 final List<String> _errors = <String>[];

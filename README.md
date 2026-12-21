@@ -8,14 +8,7 @@ Flutter aplikace – kalkulačka s plnou podporou odečítačů obrazovky
 ## Distribuce
 
 Aplikace se staví ve dvou variantách (flavorech) se **stejným**
-`applicationId`:
-
-> **Mezikrok migrace (dočasně):** GitHub varianta nyní nese původní
-> `com.example.mluvici_kalkulacka`, aby existující instalace přijaly
-> aktualizaci se ZIP zálohou. Po vytvoření zálohy se `applicationId`
-> vrátí na cílový `cz.johny45.mluvici_kalkulacka` (shodný s Google Play
-> Console). Mezikrokové AAB **nepatří do Play Console** – Play ho stejně
-> odmítne (jiný název balíčku, než je listing).
+`applicationId` `cz.johny45.mluvici_kalkulacka`:
 
 | Varianta | `DIST_CHANNEL` | Artefakt | Aktualizace |
 |---|---|---|---|
