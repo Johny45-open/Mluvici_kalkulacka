@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart'
     show debugDefaultTargetPlatformOverride;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mluvici_kalkulacka/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -74,6 +75,87 @@ void main() {
   }
 
   group('Regrese přístupnosti dialogů (Windows)', () {
+    testWidgets('Globální nastavení zůstává otevřené po změnách hodnot', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final semantics = tester.ensureSemantics();
+      final state = await pumpApp(tester, mode: ScreenReaderMode.off);
+      state.showAccessibilityDialogForTest();
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Globální nastavení').first);
+      await tester.pumpAndSettle();
+      expect(
+        find.byType(DropdownButtonFormField<CalculatorMode>),
+        findsOneWidget,
+      );
+
+      final startup = find.byType(DropdownButtonFormField<CalculatorMode>);
+      await tester.ensureVisible(startup);
+      tester
+          .widget<DropdownButtonFormField<CalculatorMode>>(startup)
+          .onChanged!(CalculatorMode.electrician);
+      await tester.pumpAndSettle();
+      expect(
+        find.byType(DropdownButtonFormField<CalculatorMode>),
+        findsOneWidget,
+      );
+
+      final calculation = find.byType(
+        DropdownButtonFormField<ElectricianCalculation>,
+      );
+      await tester.ensureVisible(calculation);
+      tester
+          .widget<DropdownButtonFormField<ElectricianCalculation>>(calculation)
+          .onChanged!(ElectricianCalculation.values.last);
+      await tester.pumpAndSettle();
+      expect(calculation, findsOneWidget);
+
+      final focusableControls = find.byType(SegmentedButton<ThemeMode>);
+      await tester.ensureVisible(focusableControls);
+      tester
+          .widget<SegmentedButton<ThemeMode>>(focusableControls)
+          .onSelectionChanged!({ThemeMode.dark});
+      await tester.pumpAndSettle();
+      expect(calculation, findsOneWidget);
+
+      // Fokus zůstává na ovládacím prvku při překreslení nastavení.
+      expect(FocusManager.instance.primaryFocus, isNotNull);
+
+      final globalHeader = find.text('Globální nastavení').first;
+      final globalHeaderSemantics = find.byWidgetPredicate(
+        (widget) =>
+            widget is Semantics &&
+            widget.properties.label == 'Globální nastavení',
+      );
+      await tester.ensureVisible(globalHeader);
+      await tester.pumpAndSettle();
+      final semanticsData = tester
+          .getSemantics(globalHeaderSemantics)
+          .getSemanticsData();
+      expect(semanticsData.hasAction(SemanticsAction.tap), isTrue);
+      expect(semanticsData.hasFlag(SemanticsFlag.isButton), isTrue);
+      expect(semanticsData.hasFlag(SemanticsFlag.hasExpandedState), isTrue);
+      expect(
+        find.byType(DropdownButtonFormField<CalculatorMode>),
+        findsOneWidget,
+      );
+      expect(
+        find.byType(DropdownButtonFormField<ElectricianCalculation>),
+        findsOneWidget,
+      );
+      await tester.tap(globalHeader);
+      await tester.pumpAndSettle();
+      expect(calculation, findsNothing);
+      await tester.tap(globalHeader);
+      await tester.pumpAndSettle();
+      expect(calculation, findsOneWidget);
+      expect(tester.takeException(), isNull);
+      semantics.dispose();
+    });
+
     testWidgets(
       'Windows + ON: otevření prázdné historie oznamuje přes SystemChannels.accessibility a bez TTS',
       (tester) async {

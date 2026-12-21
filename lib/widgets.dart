@@ -48,6 +48,80 @@ class _CollapsibleSectionState extends State<_CollapsibleSection>
 
   @override
   Widget build(BuildContext context) {
+    if (defaultTargetPlatform == TargetPlatform.windows) {
+      final hintText = _isExpanded
+          ? MaterialLocalizations.of(context).collapsedHint
+          : MaterialLocalizations.of(context).expandedHint;
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            button: true,
+            container: true,
+            label: widget.title,
+            hint: hintText,
+            expanded: _isExpanded,
+            onTap: _toggleExpanded,
+            onExpand: !_isExpanded ? _expand : null,
+            onCollapse: _isExpanded ? _collapse : null,
+            explicitChildNodes: true,
+            child: Focus(
+              canRequestFocus: true,
+              onKeyEvent: (node, event) {
+                if (event is KeyDownEvent &&
+                    (event.logicalKey == LogicalKeyboardKey.enter ||
+                        event.logicalKey == LogicalKeyboardKey.space)) {
+                  _toggleExpanded();
+                  return KeyEventResult.handled;
+                }
+                return KeyEventResult.ignored;
+              },
+              child: ExcludeSemantics(
+                child: TextButton(
+                  onPressed: _toggleExpanded,
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    alignment: Alignment.centerLeft,
+                    foregroundColor: Theme.of(context).colorScheme.onSurface,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          widget.title,
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                      Icon(
+                        _isExpanded ? Icons.expand_less : Icons.expand_more,
+                        semanticLabel: '',
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 200),
+            switchInCurve: Curves.easeIn,
+            switchOutCurve: Curves.easeIn,
+            child: _isExpanded
+                ? Column(
+                    key: const ValueKey('expanded'),
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: widget.children,
+                  )
+                : const SizedBox.shrink(key: ValueKey('collapsed')),
+          ),
+        ],
+      );
+    }
+
     if (defaultTargetPlatform == TargetPlatform.android) {
       return Column(
         mainAxisSize: MainAxisSize.min,
