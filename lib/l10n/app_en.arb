@@ -273,6 +273,19 @@
   "cleared": "Cleared",
   "deleted": "Deleted",
   "historyCleared": "History cleared",
+  "historyFailedAttempt": "Failed attempt",
+  "historyRestoreCalculation": "Restore calculation",
+  "historyCorrectInput": "Correct input",
+  "historyInsertResult": "Insert result",
+  "historyCalculationRestored": "Calculation restored. The cursor is at the end of the original input.",
+  "electricianModeCalculationSelected": "Current calculation: {calculation}.",
+  "@electricianModeCalculationSelected": {
+    "placeholders": { "calculation": { "type": "String" } }
+  },
+  "electricianModeCalculationNotSelected": "Current calculation: {calculation}; no variant has been selected yet.",
+  "@electricianModeCalculationNotSelected": {
+    "placeholders": { "calculation": { "type": "String" } }
+  },
   "appIsCurrent": "The app is up to date.",
   "degreesUnit": "degrees",
   "minutesUnit": "minutes",

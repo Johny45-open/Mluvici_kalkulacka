@@ -32,7 +32,11 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> calculate(WidgetTester tester, dynamic state, String expr) async {
+  Future<void> calculate(
+    WidgetTester tester,
+    dynamic state,
+    String expr,
+  ) async {
     state.setDisplayForTest(expr, expr.length);
     await tester.pumpAndSettle();
     ttsLog.clear();
@@ -68,8 +72,9 @@ void main() {
     );
   });
 
-  testWidgets('AC_PWR button exists and calculates P, S, Q with units',
-      (WidgetTester tester) async {
+  testWidgets('AC_PWR button exists and calculates P, S, Q with units', (
+    WidgetTester tester,
+  ) async {
     final state = await pumpAppInTest(tester, locale: const Locale('cs'));
     state.switchModeForTest(CalculatorMode.electrician);
     await tester.pumpAndSettle();
@@ -263,6 +268,38 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('history restores each AC power type and its input count', (
+    tester,
+  ) async {
+    final state = await pumpAppInTest(tester, locale: const Locale('cs'));
+    final cases = <(String, String, String)>[
+      ('active', '230;2;30', '398'),
+      ('apparent', '230;2', '460'),
+      ('reactive', '230;2;30', '230'),
+    ];
+    for (final (variant, input, resultFragment) in cases) {
+      state.addHistoryEntryForTest(
+        CalculationHistoryEntry.fromSurd(
+          'AC_PWR($input)',
+          resultFragment,
+          numericValue: 230,
+          electricianOperation: 'AC_PWR',
+          electricianVariant: variant,
+          originalInput: input,
+        ),
+      );
+      state.showHistoryDialogForTest();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Obnovit výpočet').first);
+      await tester.pumpAndSettle();
+      expect(state.displayForTest, input);
+      state.calculateForTest();
+      await tester.pumpAndSettle();
+      expect(state.lastResultForTest, contains(resultFragment));
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('AC English: fresh disabled, reopen Použít repeats instruction', (
     WidgetTester tester,
   ) async {
@@ -271,10 +308,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tapButton(tester, 'AC_PWR');
-    expect(
-      find.text('No calculation method is selected yet.'),
-      findsOneWidget,
-    );
+    expect(find.text('No calculation method is selected yet.'), findsOneWidget);
     var useSelected = tester.widget<TextButton>(
       find.widgetWithText(TextButton, 'Use selected calculation'),
     );
@@ -288,10 +322,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tapButton(tester, 'AC_PWR');
-    expect(
-      find.text('Currently selected: Apparent power S'),
-      findsOneWidget,
-    );
+    expect(find.text('Currently selected: Apparent power S'), findsOneWidget);
     useSelected = tester.widget<TextButton>(
       find.widgetWithText(TextButton, 'Use selected calculation'),
     );

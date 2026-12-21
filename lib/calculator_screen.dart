@@ -2834,6 +2834,172 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     }
   }
 
+  String _electricianVariantHistoryKey() {
+    if (_selectedElectricianCalculation == ElectricianCalculation.power) {
+      return _electricianPowerCombination?.name ?? '';
+    }
+    if (_selectedElectricianCalculation == ElectricianCalculation.acPower) {
+      return _electricianAcPowerType?.name ?? '';
+    }
+    if (_selectedElectricianCalculation == ElectricianCalculation.resistance) {
+      return _electricianResistanceType?.name ?? '';
+    }
+    return '';
+  }
+
+  bool _restoreElectricianVariant(CalculationHistoryEntry entry) {
+    final key = entry.electricianVariant;
+    switch (entry.electricianOperation) {
+      case 'PWR_P':
+        final value = _ElectricianPowerCombination.values
+            .where((v) => v.name == key)
+            .firstOrNull;
+        _electricianPowerCombination = value;
+        return value != null;
+      case 'AC_PWR':
+      case 'AC_P':
+      case 'AC_S':
+      case 'AC_Q':
+        final inferredFromStableOperation =
+            switch (entry.electricianOperation) {
+              'AC_P' => _ElectricianAcPowerType.active,
+              'AC_S' => _ElectricianAcPowerType.apparent,
+              'AC_Q' => _ElectricianAcPowerType.reactive,
+              _ => null,
+            };
+        final value =
+            _ElectricianAcPowerType.values
+                .where((v) => v.name == key)
+                .firstOrNull ??
+            inferredFromStableOperation;
+        _electricianAcPowerType = value;
+        return value != null;
+      case 'OHM_R':
+      case 'WIRE_R':
+        final inferred = entry.electricianOperation == 'WIRE_R'
+            ? _ElectricianResistanceType.wire
+            : _ElectricianResistanceType.ohmLaw;
+        final value =
+            _ElectricianResistanceType.values
+                .where((v) => v.name == key)
+                .firstOrNull ??
+            inferred;
+        _electricianResistanceType = value;
+        return true;
+      default:
+        return true;
+    }
+  }
+
+  void _restoreCalculationFromHistory(CalculationHistoryEntry entry) {
+    final operation =
+        entry.electricianOperation ??
+        _matchElectricianHistoryIdentifier(entry.expression)?.group(1);
+    if (operation == null) {
+      setState(() {
+        display = (entry.originalInput ?? entry.expression).replaceAll(
+          ',',
+          '.',
+        );
+        _cursorPosition = display.length;
+        _pendingNegOpens.clear();
+        _hasResult = false;
+        _lastResult = '';
+        _lastResultIsPlainNumeric = false;
+        _invalidateApproxStatFractionFlags();
+        _fractionOverride = null;
+        _lastExact = null;
+        _lastExactKey = '';
+        _resultGeneration++;
+        _lastExactGeneration = _resultGeneration;
+        _recomputePendingResult();
+        _lastValidPendingString = null;
+      });
+      Navigator.pop(context);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _mainFocusNode.requestFocus();
+        unawaited(
+          announceEvent(
+            _l10n.historyCalculationRestored,
+            category: SpeechCategory.actionConfirm,
+          ),
+        );
+      });
+      return;
+    }
+    setState(() {
+      _currentMode = CalculatorMode.electrician;
+      _selectedElectricianCalculation = switch (operation) {
+        'OHM_V' => ElectricianCalculation.voltage,
+        'OHM_I' => ElectricianCalculation.current,
+        'OHM_R' || 'WIRE_R' => ElectricianCalculation.resistance,
+        'PWR_P' => ElectricianCalculation.power,
+        'AC_P' ||
+        'AC_S' ||
+        'AC_Q' ||
+        'AC_PWR' => ElectricianCalculation.acPower,
+        'REACT_XC' => ElectricianCalculation.reactanceCapacitive,
+        'REACT_XL' => ElectricianCalculation.reactanceInductive,
+        _ => _selectedElectricianCalculation,
+      };
+      display =
+          (entry.originalInput ?? _historyInputFromExpression(entry.expression))
+              .replaceAll(',', '.');
+      _cursorPosition = display.length;
+      _pendingNegOpens.clear();
+      _hasResult = false;
+      _lastResult = '';
+      _lastResultIsPlainNumeric = false;
+      _invalidateApproxStatFractionFlags();
+      _fractionOverride = null;
+      _lastExact = null;
+      _lastExactKey = '';
+      _resultGeneration++;
+      _lastExactGeneration = _resultGeneration;
+      _recomputePendingResult();
+      _lastValidPendingString = null;
+    });
+    final variantRestored = _restoreElectricianVariant(entry);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _mainFocusNode.requestFocus();
+      if (!variantRestored) {
+        switch (operation) {
+          case 'PWR_P':
+            unawaited(_showPowerCombinationDialog());
+            break;
+          case 'AC_PWR':
+            unawaited(_showAcPowerTypeDialog());
+            break;
+          case 'OHM_R':
+            unawaited(_showResistanceTypeDialog());
+            break;
+        }
+      }
+    });
+    Navigator.pop(context);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(
+        announceEvent(
+          _l10n.historyCalculationRestored,
+          category: SpeechCategory.actionConfirm,
+        ),
+      );
+    });
+  }
+
+  String _historyInputFromExpression(String expression) {
+    final match = _matchElectricianHistoryIdentifier(expression);
+    if (match == null) return expression;
+    final open = expression.indexOf('(', match.start);
+    final close = expression.lastIndexOf(')');
+    return open >= 0 && close > open
+        ? expression.substring(open + 1, close)
+        : expression;
+  }
+
   RegExpMatch? _matchElectricianHistoryIdentifier(String expression) {
     return RegExp(
       r'^(OHM_V|OHM_I|OHM_R|WIRE_R|PWR_P|AC_P|AC_S|AC_Q|AC_PWR|REACT_XC|REACT_XL)\(',
@@ -3108,7 +3274,23 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     String input, {
     int expectedCount = 2,
   }) {
-    final parts = input.split(';');
+    final parts = <String>[];
+    var depth = 0;
+    var start = 0;
+    for (var i = 0; i < input.length; i++) {
+      final char = input[i];
+      if (char == '(') depth++;
+      if (char == ')') {
+        depth--;
+        if (depth < 0) throw _ElectricianInputException(_l10n.elecFormatError);
+      }
+      if (char == ';' && depth == 0) {
+        parts.add(input.substring(start, i));
+        start = i + 1;
+      }
+    }
+    if (depth != 0) throw _ElectricianInputException(_l10n.elecFormatError);
+    parts.add(input.substring(start));
     if (parts.length != expectedCount ||
         parts.any((part) => part.trim().isEmpty)) {
       throw _ElectricianInputException(
@@ -3260,6 +3442,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   /// zavře a vrátí se primární fokus kalkulačce.
   Future<void> _showPowerCombinationDialog() async {
     final currentCombination = _electricianPowerCombination;
+    String? instructionToAnnounce;
     await showAppDialog<void>(
       context: context,
       dialogLabel: _l10n.powerSelectionTitle,
@@ -3310,7 +3493,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                     }
                   });
                   Navigator.of(dialogContext).pop();
-                  say(_powerInstruction(v));
+                  instructionToAnnounce = _powerInstruction(v);
                 },
               ),
           ],
@@ -3321,7 +3504,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                 ? null
                 : () {
                     Navigator.of(dialogContext).pop();
-                    say(_powerInstruction(currentCombination));
+                    instructionToAnnounce = _powerInstruction(
+                      currentCombination,
+                    );
                   },
             child: Text(_l10n.electricianUseSelectedCalculation),
           ),
@@ -3332,6 +3517,14 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         ],
       ),
     );
+    if (instructionToAnnounce != null && mounted) {
+      // Na Windows může NVDA ještě směrovat oznámení do dialogové live
+      // region během zavírací animace. Android oznámení funguje bez čekání.
+      if (defaultTargetPlatform == TargetPlatform.windows) {
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+      }
+      say(instructionToAnnounce!);
+    }
   }
 
   String _powerComboLabel(_ElectricianPowerCombination combo) {
@@ -3369,7 +3562,11 @@ class _CalculatorScreenState extends State<CalculatorScreen>
 
   /// Dialog s výběrem druhu jednofázového střídavého výkonu (AC_PWR).
   Future<void> _showAcPowerTypeDialog() async {
-    final currentType = _electricianAcPowerType;
+    // Činný výkon je výchozí volba. Uložit ji stejně jako viditelnou
+    // výchozí volbu odporu, aby ostatní části aplikace neviděly null.
+    final currentType = _electricianAcPowerType ??=
+        _ElectricianAcPowerType.active;
+    String? instructionToAnnounce;
     await showAppDialog<void>(
       context: context,
       dialogLabel: _l10n.acPowerSelectionTitle,
@@ -3414,7 +3611,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                     }
                   });
                   Navigator.of(dialogContext).pop();
-                  say(_acPowerTypeInstruction(v));
+                  instructionToAnnounce = _acPowerTypeInstruction(v);
                 },
               ),
           ],
@@ -3425,7 +3622,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                 ? null
                 : () {
                     Navigator.of(dialogContext).pop();
-                    say(_acPowerTypeInstruction(currentType));
+                    instructionToAnnounce = _acPowerTypeInstruction(
+                      currentType,
+                    );
                   },
             child: Text(_l10n.electricianUseSelectedCalculation),
           ),
@@ -3436,6 +3635,14 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         ],
       ),
     );
+    if (instructionToAnnounce != null && mounted) {
+      // Na Windows může NVDA ještě směrovat oznámení do dialogové live
+      // region během zavírací animace. Android oznámení funguje bez čekání.
+      if (defaultTargetPlatform == TargetPlatform.windows) {
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+      }
+      say(instructionToAnnounce!);
+    }
   }
 
   String _acPowerTypeLabel(_ElectricianAcPowerType type) {
@@ -3475,8 +3682,12 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   /// nebo odpor vodiče. Stejný vzor jako dialogy výkonu – po volbě se
   /// dialog zavře, zazní instrukce a fokus se vrátí kalkulačce.
   Future<void> _showResistanceTypeDialog() async {
-    final currentType =
-        _electricianResistanceType ?? _ElectricianResistanceType.ohmLaw;
+    // Ohmův zákon je výchozí volba i ve stavu aplikace. Pouhé použití
+    // fallbacku při vykreslení dialogu nechalo uloženou hodnotu null,
+    // takže jiné části aplikace hlásily, že způsob není vybrán.
+    final currentType = _electricianResistanceType ??=
+        _ElectricianResistanceType.ohmLaw;
+    String? instructionToAnnounce;
     await showAppDialog<void>(
       context: context,
       dialogLabel: _l10n.resistanceSelectionTitle,
@@ -3519,7 +3730,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                     }
                   });
                   Navigator.of(dialogContext).pop();
-                  say(_resistanceInstruction(v));
+                  instructionToAnnounce = _resistanceInstruction(v);
                 },
               ),
           ],
@@ -3529,7 +3740,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
             onPressed: () {
               setState(() => _electricianResistanceType = currentType);
               Navigator.of(dialogContext).pop();
-              say(_resistanceInstruction(currentType));
+              instructionToAnnounce = _resistanceInstruction(currentType);
             },
             child: Text(_l10n.electricianUseSelectedCalculation),
           ),
@@ -3540,6 +3751,14 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         ],
       ),
     );
+    if (instructionToAnnounce != null && mounted) {
+      // Na Windows může NVDA ještě směrovat oznámení do dialogové live
+      // region během zavírací animace. Android oznámení funguje bez čekání.
+      if (defaultTargetPlatform == TargetPlatform.windows) {
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+      }
+      say(instructionToAnnounce!);
+    }
   }
 
   String _resistanceTypeLabel(_ElectricianResistanceType type) {
@@ -7075,6 +7294,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       if (display.isEmpty) return;
       String currentExpression =
           display; // Uložíme výraz před vymazáním displeje
+      final String originalInput = display;
 
       String resStr = '0';
       String spoken = '';
@@ -7446,6 +7666,16 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         exact: historyExact,
         rational: historyRational,
         numericValue: _lastNumericValue,
+        mode: _currentMode == CalculatorMode.electrician ? 'electrician' : null,
+        originalInput: _currentMode == CalculatorMode.electrician
+            ? originalInput
+            : null,
+        electricianOperation: _currentMode == CalculatorMode.electrician
+            ? _getElectricianHistoryName(_selectedElectricianCalculation)
+            : null,
+        electricianVariant: _currentMode == CalculatorMode.electrician
+            ? _electricianVariantHistoryKey()
+            : null,
       );
       if (_showIntermediateStepsAutomatically &&
           (_currentMode == CalculatorMode.basic ||
@@ -7499,6 +7729,31 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           interruptCurrentSpeech: true,
         ),
       );
+      if (_currentMode == CalculatorMode.electrician && display.isNotEmpty) {
+        final operation = _getElectricianHistoryName(
+          _selectedElectricianCalculation,
+        );
+        final variant = _electricianVariantHistoryKey();
+        final previous = _history.isEmpty ? null : _history.first;
+        final duplicate =
+            previous != null &&
+            !previous.success &&
+            previous.originalInput == display &&
+            previous.electricianOperation == operation &&
+            (previous.electricianVariant ?? '') == variant;
+        if (!duplicate) {
+          _addToHistory(
+            '$operation($display)',
+            '',
+            mode: 'electrician',
+            originalInput: display,
+            electricianOperation: operation,
+            electricianVariant: variant,
+            success: false,
+            errorMessage: msg,
+          );
+        }
+      }
     }
   }
 
@@ -9862,6 +10117,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   }
 
   void _changeMode(CalculatorMode mode) {
+    final bool isActualTransition = _currentMode != mode;
     final bool expressionWasCleared = display.isNotEmpty;
     setState(() {
       _currentMode = mode;
@@ -9889,6 +10145,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           )
         : '';
     speech += _l10n.switchedToMode(_getModeSpeechName(mode));
+    if (mode == CalculatorMode.electrician && isActualTransition) {
+      speech += ' ${_electricianModeSelectionAnnouncement()}';
+    }
     speech += _statsModeAnnouncement();
     _modeAnnouncementTimer?.cancel();
     // Při aktivní čtečce (TalkBack) publikujeme oznámení až po krátkém
@@ -9914,6 +10173,40 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         ),
       );
     }
+  }
+
+  String _electricianModeSelectionAnnouncement() {
+    final name = _getElectricianCalculationName(
+      _selectedElectricianCalculation,
+    );
+    if (_selectedElectricianCalculation == ElectricianCalculation.power) {
+      final combo = _electricianPowerCombination;
+      return combo == null
+          ? _l10n.electricianModeCalculationNotSelected(_l10n.calcNamePower)
+          : _l10n.electricianModeCalculationSelected(
+              '${_l10n.calcNamePower}, ${_powerComboLabel(combo)}',
+            );
+    }
+    if (_selectedElectricianCalculation == ElectricianCalculation.acPower) {
+      final type = _electricianAcPowerType;
+      return type == null
+          ? _l10n.electricianModeCalculationNotSelected(
+              _getButtonName('AC_PWR'),
+            )
+          : _l10n.electricianModeCalculationSelected(_acPowerTypeLabel(type));
+    }
+    if (_selectedElectricianCalculation == ElectricianCalculation.resistance) {
+      final type = _electricianResistanceType;
+      if (type == null) {
+        return _l10n.electricianModeCalculationNotSelected(
+          _l10n.calcNameResistance,
+        );
+      }
+      return _l10n.electricianModeCalculationSelected(
+        _resistanceTypeLabel(type),
+      );
+    }
+    return _l10n.electricianModeCalculationSelected(name);
   }
 
   String _statsModeAnnouncement() {
@@ -11476,6 +11769,12 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     SurdValue? exact,
     Rational? rational,
     double? numericValue,
+    String? mode,
+    String? originalInput,
+    String? electricianOperation,
+    String? electricianVariant,
+    bool success = true,
+    String? errorMessage,
   }) {
     setState(() {
       _history.insert(
@@ -11486,6 +11785,12 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           surd: exact,
           rational: rational,
           numericValue: numericValue,
+          mode: mode,
+          originalInput: originalInput,
+          electricianOperation: electricianOperation,
+          electricianVariant: electricianVariant,
+          success: success,
+          errorMessage: errorMessage,
         ),
       );
       if (_history.length > 20) _history.removeLast();
@@ -18919,12 +19224,15 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                           // používá strukturovanou pravdu: racionální metadata
                           // jako (n/d) v závorkách (priorita), jinak numeriku
                           // (nikdy "6√2" ani aproximaci).
-                          final displayResult = _historyDisplayResult(entry);
+                          final displayResult = entry.success
+                              ? _historyDisplayResult(entry)
+                              : _l10n.historyFailedAttempt;
                           final entryRational = entry.rational;
-                          final insertResult =
-                              (entryRational != null &&
-                                  entryRational.denominator != BigInt.one &&
-                                  entry.numericResult.isNotEmpty)
+                          final insertResult = !entry.success
+                              ? ''
+                              : (entryRational != null &&
+                                    entryRational.denominator != BigInt.one &&
+                                    entry.numericResult.isNotEmpty)
                               ? '(${entryRational.numerator}/${entryRational.denominator})'
                               : (entry.numericResult.isNotEmpty
                                     ? entry.numericResult
@@ -18942,10 +19250,15 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                           } else {
                             spokenResult = _spokenForDisplay(displayResult);
                           }
-                          String semanticDescription = _s(
-                            "Výpočet: ${_electricianHistoryExpressionToSpeech(expression)}, výsledek: $spokenResult. Poklepáním vložíte výsledek, přidržením vložíte celý výpočet.",
-                            "Calculation: ${_electricianHistoryExpressionToSpeech(expression)}, result: $spokenResult. Tap to insert the result, hold to insert the whole calculation.",
-                          );
+                          final semanticDescription = entry.success
+                              ? _s(
+                                  "Výpočet: ${_electricianHistoryExpressionToSpeech(expression)}, výsledek: $spokenResult.",
+                                  "Calculation: ${_electricianHistoryExpressionToSpeech(expression)}, result: $spokenResult.",
+                                )
+                              : _s(
+                                  'Neúspěšný pokus: ${entry.errorMessage ?? ''}',
+                                  'Failed attempt: ${entry.errorMessage ?? ''}',
+                                );
 
                           return Padding(
                             padding: const EdgeInsets.symmetric(vertical: 2.0),
@@ -18956,10 +19269,10 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                                     label: semanticDescription,
                                     container: true,
                                     child: InkWell(
-                                      onTap: () =>
-                                          _insertFromHistory(insertResult),
-                                      onLongPress: () =>
-                                          _insertFromHistory(expression),
+                                      onTap: entry.success
+                                          ? () =>
+                                                _insertFromHistory(insertResult)
+                                          : null,
                                       child: Padding(
                                         padding: const EdgeInsets.symmetric(
                                           horizontal: 16.0,
@@ -18992,6 +19305,44 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                                                 overlineHeight: _overlineHeight,
                                               ),
                                             ],
+                                            if (!entry.success &&
+                                                entry.errorMessage != null)
+                                              Padding(
+                                                padding: const EdgeInsets.only(
+                                                  top: 4,
+                                                ),
+                                                child: Text(
+                                                  entry.errorMessage!,
+                                                ),
+                                              ),
+                                            Wrap(
+                                              spacing: 8,
+                                              children: [
+                                                TextButton(
+                                                  onPressed: () =>
+                                                      _restoreCalculationFromHistory(
+                                                        entry,
+                                                      ),
+                                                  child: Text(
+                                                    entry.success
+                                                        ? _l10n
+                                                              .historyRestoreCalculation
+                                                        : _l10n
+                                                              .historyCorrectInput,
+                                                  ),
+                                                ),
+                                                if (entry.success)
+                                                  TextButton(
+                                                    onPressed: () =>
+                                                        _insertFromHistory(
+                                                          insertResult,
+                                                        ),
+                                                    child: Text(
+                                                      _l10n.historyInsertResult,
+                                                    ),
+                                                  ),
+                                              ],
+                                            ),
                                           ],
                                         ),
                                       ),

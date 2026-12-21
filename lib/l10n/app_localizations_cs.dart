@@ -669,6 +669,27 @@ class AppLocalizationsCs extends AppLocalizations {
   String get historyCleared => 'Historie smazána';
 
   @override
+  String get historyFailedAttempt => 'Neúspěšný pokus';
+
+  @override
+  String get historyRestoreCalculation => 'Obnovit výpočet';
+
+  @override
+  String get historyCorrectInput => 'Opravit zadání';
+
+  @override
+  String get historyInsertResult => 'Vložit výsledek';
+
+  @override
+  String get historyCalculationRestored => 'Výpočet byl obnoven. Kurzor je na konci původního zadání.';
+
+  @override
+  String electricianModeCalculationSelected(String calculation) => 'Aktuálně vybraný výpočet: $calculation.';
+
+  @override
+  String electricianModeCalculationNotSelected(String calculation) => 'Aktuálně vybraný výpočet: $calculation; varianta zatím není vybraná.';
+
+  @override
   String get appIsCurrent => 'Aplikace je aktuální.';
 
   @override

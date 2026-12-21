@@ -32,7 +32,11 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> calculate(WidgetTester tester, dynamic state, String expr) async {
+  Future<void> calculate(
+    WidgetTester tester,
+    dynamic state,
+    String expr,
+  ) async {
     state.setDisplayForTest(expr, expr.length);
     await tester.pumpAndSettle();
     ttsLog.clear();
@@ -40,7 +44,8 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  bool speechContains(String fragment) => ttsLog.any((t) => t.contains(fragment));
+  bool speechContains(String fragment) =>
+      ttsLog.any((t) => t.contains(fragment));
 
   setUp(() {
     ttsLog.clear();
@@ -73,85 +78,248 @@ void main() {
   });
 
   group('Elektrotecký režim – stejnosměrný výkon (PWR_P)', () {
-    testWidgets('Tlačítko PWR_P je v elektrickém režimu přítomné a má přístupný název', (
+    testWidgets('neúspěšný pokus zůstane opravitelný a uloží se jednou', (
       tester,
     ) async {
       final state = await pumpAppInTest(tester);
       state.switchModeForTest(CalculatorMode.electrician);
       await tester.pumpAndSettle();
+      await tapButton(tester, 'PWR_P');
+      await tapButton(tester, 'Napětí a proud (U × I)');
 
-      expect(find.text('PWR_P'), findsOneWidget);
-      expect(find.bySemanticsLabel('Výkon'), findsOneWidget);
+      await calculate(tester, state, '12;');
+      expect(state.displayForTest, '12;');
+      expect((state.historyForTest as List).length, 1);
+      final first = (state.historyForTest as List).first;
+      expect(first.success, isFalse);
+      expect(first.originalInput, '12;');
+      expect(first.electricianOperation, 'PWR_P');
+      expect(first.electricianVariant, 'voltageCurrent');
+      expect(first.numericResult, isEmpty);
+
+      state.calculateForTest();
+      await tester.pumpAndSettle();
+      expect((state.historyForTest as List).length, 1);
+      expect(state.displayForTest, '12;');
+
+      state.showHistoryDialogForTest();
+      await tester.pumpAndSettle();
+      await tapButton(tester, 'Opravit zadání');
+      expect(state.displayForTest, '12;');
+      state.setDisplayForTest('12;4', 4);
+      state.calculateForTest();
+      await tester.pumpAndSettle();
+      expect(state.lastResultForTest, '48 W');
+      expect((state.historyForTest as List).length, 2);
+
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.reload();
+      final persisted = parseHistoryStrings(prefs.getStringList('history')!);
+      expect(persisted.first.success, isTrue);
+      expect(persisted.last.success, isFalse);
+    });
+
+    testWidgets('historie obnoví původní vstup a uloženou variantu výkonu', (
+      tester,
+    ) async {
+      final state = await pumpAppInTest(tester);
+      state.addHistoryEntryForTest(
+        CalculationHistoryEntry.fromSurd(
+          'PWR_P(12;4)',
+          '48 W',
+          numericValue: 48,
+          mode: 'electrician',
+          originalInput: '12;4',
+          electricianOperation: 'PWR_P',
+          electricianVariant: 'voltageCurrent',
+        ),
+      );
+      state.showHistoryDialogForTest();
+      await tester.pumpAndSettle();
+      await tapButton(tester, 'Obnovit výpočet');
+
+      expect(state.displayForTest, '12;4');
+      expect(state.mainFocusNodeForTest.hasFocus, isTrue);
+      state.calculateForTest();
+      await tester.pumpAndSettle();
+      expect(state.lastResultForTest, contains('48'));
+      expect(state.lastResultForTest, endsWith('W'));
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('Po výběru výkonu se oznámí „Výpočet výkonu.“ a otevře se dialog s radiovými tlačítky', (
+    testWidgets('historický PWR_P bez varianty si ji znovu vyžádá', (
+      tester,
+    ) async {
+      final state = await pumpAppInTest(tester);
+      state.addHistoryEntryForTest(
+        CalculationHistoryEntry.fromSurd(
+          'PWR_P(12;4)',
+          '48 W',
+          numericValue: 48,
+          electricianOperation: 'PWR_P',
+        ),
+      );
+      state.showHistoryDialogForTest();
+      await tester.pumpAndSettle();
+      await tapButton(tester, 'Obnovit výpočet');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Výpočet výkonu'), findsOneWidget);
+      expect(
+        find.text('Zatím není vybrán žádný způsob výpočtu.'),
+        findsOneWidget,
+      );
+      expect(state.displayForTest, '12;4');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('vstup do režimu oznámí nevybranou variantu výkonu', (
       tester,
     ) async {
       final state = await pumpAppInTest(tester);
       state.switchModeForTest(CalculatorMode.electrician);
+      await tester.pumpAndSettle();
+      await tapButton(tester, 'PWR_P');
+      await tapButton(tester, 'Zavřít');
+
+      state.switchModeForTest(CalculatorMode.basic);
       await tester.pumpAndSettle();
       ttsLog.clear();
+      state.switchModeForTest(CalculatorMode.electrician);
+      await tester.pumpAndSettle();
 
-      await tapButton(tester, 'PWR_P');
-
-      expect(
-        speechContains('Výpočet výkonu.'),
-        isTrue,
-        reason: 'Oznámení výběru výkonu chybí: $ttsLog',
-      );
-      expect(find.text('Napětí a proud (U × I)'), findsOneWidget);
-      expect(find.text('Proud a odpor (I² × R)'), findsOneWidget);
-      expect(find.text('Napětí a odpor (U² / R)'), findsOneWidget);
-      expect(find.text('P = U × I'), findsOneWidget);
-      expect(find.text('P = I² × R'), findsOneWidget);
-      expect(find.text('P = U² / R'), findsOneWidget);
+      expect(speechContains('varianta zatím není vybraná'), isTrue);
+      expect(ttsLog.length, 1);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('Dialog má přístupný název „Výpočet výkonu“, nadpis je hlavička a neopakuje se', (
+    testWidgets('středník uvnitř matematické funkce není oddělovač veličin', (
       tester,
     ) async {
       final state = await pumpAppInTest(tester);
       state.switchModeForTest(CalculatorMode.electrician);
       await tester.pumpAndSettle();
-
       await tapButton(tester, 'PWR_P');
+      await tapButton(tester, 'Napětí a proud (U × I)');
 
-      final dialog = tester.widget<AlertDialog>(find.byType(AlertDialog));
-      expect(
-        dialog.semanticLabel,
-        'Výpočet výkonu',
-        reason: 'AlertDialog musí nést vlastní přístupný název',
-      );
-
-      // Název se nesmí v dialogu objevit dvakrát (title + obsah).
-      expect(find.text('Výpočet výkonu'), findsOneWidget);
-
-      // Nadpis musí být sémantická hlavička pro navigaci podle nadpisů.
-      expect(
-        find.ancestor(
-          of: find.text('Výpočet výkonu'),
-          matching: find.byWidgetPredicate(
-            (w) => w is Semantics && w.properties.header == true,
-          ),
-        ),
-        findsWidgets,
-        reason: 'název dialogu musí být header pro odečítač',
-      );
-
-      // Žádný sémantický uzel trasy nesmí nést výchozí roli „Upozornění“.
-      expect(
-        find.byWidgetPredicate(
-          (w) =>
-              w is Semantics &&
-              w.properties.namesRoute == true &&
-              w.properties.label == 'Upozornění',
-        ),
-        findsNothing,
-      );
+      await calculate(tester, state, 'LOG(8;2);4');
+      expect(state.lastNumericForTest, 12);
+      expect(state.lastResultForTest, '12 W');
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('historie obnoví všechny tři kombinace PWR_P', (tester) async {
+      final state = await pumpAppInTest(tester);
+      final cases = <(String, String, String)>[
+        ('voltageCurrent', '12;4', '48 W'),
+        ('currentResistance', '4;3', '48 W'),
+        ('voltageResistance', '12;3', '48 W'),
+      ];
+      for (final (variant, input, result) in cases) {
+        state.addHistoryEntryForTest(
+          CalculationHistoryEntry.fromSurd(
+            'PWR_P($input)',
+            result,
+            numericValue: 48,
+            originalInput: input,
+            electricianOperation: 'PWR_P',
+            electricianVariant: variant,
+          ),
+        );
+        state.showHistoryDialogForTest();
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Obnovit výpočet').first);
+        await tester.pumpAndSettle();
+        expect(state.displayForTest, input);
+        state.calculateForTest();
+        await tester.pumpAndSettle();
+        expect(state.lastResultForTest, result);
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+      'Tlačítko PWR_P je v elektrickém režimu přítomné a má přístupný název',
+      (tester) async {
+        final state = await pumpAppInTest(tester);
+        state.switchModeForTest(CalculatorMode.electrician);
+        await tester.pumpAndSettle();
+
+        expect(find.text('PWR_P'), findsOneWidget);
+        expect(find.bySemanticsLabel('Výkon'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'Po výběru výkonu se oznámí „Výpočet výkonu.“ a otevře se dialog s radiovými tlačítky',
+      (tester) async {
+        final state = await pumpAppInTest(tester);
+        state.switchModeForTest(CalculatorMode.electrician);
+        await tester.pumpAndSettle();
+        ttsLog.clear();
+
+        await tapButton(tester, 'PWR_P');
+
+        expect(
+          speechContains('Výpočet výkonu.'),
+          isTrue,
+          reason: 'Oznámení výběru výkonu chybí: $ttsLog',
+        );
+        expect(find.text('Napětí a proud (U × I)'), findsOneWidget);
+        expect(find.text('Proud a odpor (I² × R)'), findsOneWidget);
+        expect(find.text('Napětí a odpor (U² / R)'), findsOneWidget);
+        expect(find.text('P = U × I'), findsOneWidget);
+        expect(find.text('P = I² × R'), findsOneWidget);
+        expect(find.text('P = U² / R'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'Dialog má přístupný název „Výpočet výkonu“, nadpis je hlavička a neopakuje se',
+      (tester) async {
+        final state = await pumpAppInTest(tester);
+        state.switchModeForTest(CalculatorMode.electrician);
+        await tester.pumpAndSettle();
+
+        await tapButton(tester, 'PWR_P');
+
+        final dialog = tester.widget<AlertDialog>(find.byType(AlertDialog));
+        expect(
+          dialog.semanticLabel,
+          'Výpočet výkonu',
+          reason: 'AlertDialog musí nést vlastní přístupný název',
+        );
+
+        // Název se nesmí v dialogu objevit dvakrát (title + obsah).
+        expect(find.text('Výpočet výkonu'), findsOneWidget);
+
+        // Nadpis musí být sémantická hlavička pro navigaci podle nadpisů.
+        expect(
+          find.ancestor(
+            of: find.text('Výpočet výkonu'),
+            matching: find.byWidgetPredicate(
+              (w) => w is Semantics && w.properties.header == true,
+            ),
+          ),
+          findsWidgets,
+          reason: 'název dialogu musí být header pro odečítač',
+        );
+
+        // Žádný sémantický uzel trasy nesmí nést výchozí roli „Upozornění“.
+        expect(
+          find.byWidgetPredicate(
+            (w) =>
+                w is Semantics &&
+                w.properties.namesRoute == true &&
+                w.properties.label == 'Upozornění',
+          ),
+          findsNothing,
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
 
     testWidgets('Výběr kombinace se oznámí, dialog se zavře a vrátí se fokus', (
       tester,
@@ -279,7 +447,9 @@ void main() {
 
       expect(state.lastResultForTest, 'Error');
       expect(
-        speechContains('Odpor nesmí být nula při výpočtu výkonu z napětí a odporu.'),
+        speechContains(
+          'Odpor nesmí být nula při výpočtu výkonu z napětí a odporu.',
+        ),
         isTrue,
         reason: ttsLog.toString(),
       );
@@ -470,7 +640,10 @@ void main() {
       await tester.pumpAndSettle();
 
       await tapButton(tester, 'PWR_P');
-      expect(find.text('No calculation method is selected yet.'), findsOneWidget);
+      expect(
+        find.text('No calculation method is selected yet.'),
+        findsOneWidget,
+      );
       var useSelected = tester.widget<TextButton>(
         find.widgetWithText(TextButton, 'Use selected calculation'),
       );

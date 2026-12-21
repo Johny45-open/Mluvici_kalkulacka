@@ -37,7 +37,11 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> calculate(WidgetTester tester, dynamic state, String expr) async {
+  Future<void> calculate(
+    WidgetTester tester,
+    dynamic state,
+    String expr,
+  ) async {
     state.setDisplayForTest(expr, expr.length);
     await tester.pumpAndSettle();
     ttsLog.clear();
@@ -97,6 +101,41 @@ void main() {
   });
 
   group('Elektrotechnický režim – odpor vodiče (OHM_R)', () {
+    testWidgets('historie rozlišuje Ohmův zákon a odpor vodiče', (
+      tester,
+    ) async {
+      final state = await pumpAppInTest(tester, locale: const Locale('cs'));
+      final cases = <(String, String, String)>[
+        ('ohmLaw', '12;4', '3'),
+        ('wire', '0.0175;100;2.5', '0.7'),
+      ];
+      for (final (variant, input, resultFragment) in cases) {
+        state.addHistoryEntryForTest(
+          CalculationHistoryEntry.fromSurd(
+            'OHM_R($input)',
+            resultFragment,
+            numericValue: 3,
+            electricianOperation: 'OHM_R',
+            electricianVariant: variant,
+            originalInput: input,
+          ),
+        );
+        state.showHistoryDialogForTest();
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Obnovit výpočet').first);
+        await tester.pumpAndSettle();
+        expect(state.displayForTest, input);
+        state.calculateForTest();
+        await tester.pumpAndSettle();
+        if (variant == 'wire') {
+          expect(state.lastNumericForTest, closeTo(0.7, 1e-9));
+          expect(state.lastResultForTest, '700 miliΩ');
+        } else {
+          expect(state.lastResultForTest, contains(resultFragment));
+        }
+      }
+      expect(tester.takeException(), isNull);
+    });
     testWidgets(
       'OHM_R otevře dialog s oběma způsoby výpočtu odporu a přístupným názvem',
       (tester) async {
@@ -173,7 +212,9 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('0.0175;100;2.5 → 0,7 Ω včetně historie a řeči', (tester) async {
+    testWidgets('0.0175;100;2.5 → 0,7 Ω včetně historie a řeči', (
+      tester,
+    ) async {
       final state = await pumpAppInTest(tester);
       state.switchModeForTest(CalculatorMode.electrician);
       await tester.pumpAndSettle();
@@ -247,45 +288,50 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('Nulový průřez, záporné a neplatné vstupy → lokalizovaná chyba', (
-      tester,
-    ) async {
-      final state = await pumpAppInTest(tester);
-      state.switchModeForTest(CalculatorMode.electrician);
-      await tester.pumpAndSettle();
+    testWidgets(
+      'Nulový průřez, záporné a neplatné vstupy → lokalizovaná chyba',
+      (tester) async {
+        final state = await pumpAppInTest(tester);
+        state.switchModeForTest(CalculatorMode.electrician);
+        await tester.pumpAndSettle();
 
-      await selectWire(tester);
+        await selectWire(tester);
 
-      ttsLog.clear();
-      await calculate(tester, state, '0.0175;100;0');
-      expect(state.lastResultForTest, 'Error');
-      expect(
-        speechContains('Průřez S nesmí být nula.'),
-        isTrue,
-        reason: 'Hláška nulového průřezu chybí: $ttsLog',
-      );
-
-      for (final expr in ['-0.0175;100;2.5', '0.0175;-100;2.5', '0.0175;100;-2.5']) {
         ttsLog.clear();
-        await calculate(tester, state, expr);
-        expect(state.lastResultForTest, 'Error', reason: expr);
+        await calculate(tester, state, '0.0175;100;0');
+        expect(state.lastResultForTest, 'Error');
         expect(
-          speechContains('nesmějí být záporné'),
+          speechContains('Průřez S nesmí být nula.'),
           isTrue,
-          reason: 'Hláška záporných hodnot pro $expr chybí: $ttsLog',
+          reason: 'Hláška nulového průřezu chybí: $ttsLog',
         );
-      }
 
-      ttsLog.clear();
-      await calculate(tester, state, 'abc;100;2.5');
-      expect(state.lastResultForTest, 'Error');
-      expect(
-        speechContains('nemají platný číselný formát'),
-        isTrue,
-        reason: 'Hláška formátu chybí: $ttsLog',
-      );
-      expect(tester.takeException(), isNull);
-    });
+        for (final expr in [
+          '-0.0175;100;2.5',
+          '0.0175;-100;2.5',
+          '0.0175;100;-2.5',
+        ]) {
+          ttsLog.clear();
+          await calculate(tester, state, expr);
+          expect(state.lastResultForTest, 'Error', reason: expr);
+          expect(
+            speechContains('nesmějí být záporné'),
+            isTrue,
+            reason: 'Hláška záporných hodnot pro $expr chybí: $ttsLog',
+          );
+        }
+
+        ttsLog.clear();
+        await calculate(tester, state, 'abc;100;2.5');
+        expect(state.lastResultForTest, 'Error');
+        expect(
+          speechContains('nemají platný číselný formát'),
+          isTrue,
+          reason: 'Hláška formátu chybí: $ttsLog',
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
 
     testWidgets('Nulové ρ nebo l dávají 0 Ω', (tester) async {
       final state = await pumpAppInTest(tester);

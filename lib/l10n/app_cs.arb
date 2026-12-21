@@ -345,6 +345,19 @@
   "cleared": "Vymazáno",
   "deleted": "Smazáno",
   "historyCleared": "Historie smazána",
+  "historyFailedAttempt": "Neúspěšný pokus",
+  "historyRestoreCalculation": "Obnovit výpočet",
+  "historyCorrectInput": "Opravit zadání",
+  "historyInsertResult": "Vložit výsledek",
+  "historyCalculationRestored": "Výpočet byl obnoven. Kurzor je na konci původního zadání.",
+  "electricianModeCalculationSelected": "Aktuálně vybraný výpočet: {calculation}.",
+  "@electricianModeCalculationSelected": {
+    "placeholders": { "calculation": { "type": "String" } }
+  },
+  "electricianModeCalculationNotSelected": "Aktuálně vybraný výpočet: {calculation}; varianta zatím není vybraná.",
+  "@electricianModeCalculationNotSelected": {
+    "placeholders": { "calculation": { "type": "String" } }
+  },
   "appIsCurrent": "Aplikace je aktuální.",
   "degreesUnit": "stupňů",
   "minutesUnit": "minut",

@@ -1340,6 +1340,20 @@ abstract class AppLocalizations {
   /// **'History cleared'**
   String get historyCleared;
 
+  String get historyFailedAttempt;
+
+  String get historyRestoreCalculation;
+
+  String get historyCorrectInput;
+
+  String get historyInsertResult;
+
+  String get historyCalculationRestored;
+
+  String electricianModeCalculationSelected(String calculation);
+
+  String electricianModeCalculationNotSelected(String calculation);
+
   /// No description provided for @appIsCurrent.
   ///
   /// In en, this message translates to:

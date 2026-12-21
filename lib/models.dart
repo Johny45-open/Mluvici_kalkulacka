@@ -449,6 +449,14 @@ class CalculationHistoryEntry {
   // Přesná racionální hodnota jako desetinné řetězce BigInt (JSON-safe).
   final String? rationalNum;
   final String? rationalDen;
+  // Optional context for restoring an operation. Null keeps old history
+  // entries fully compatible with the original exp|res and JSON formats.
+  final String? mode;
+  final String? originalInput;
+  final String? electricianOperation;
+  final String? electricianVariant;
+  final bool success;
+  final String? errorMessage;
 
   const CalculationHistoryEntry({
     required this.expression,
@@ -459,6 +467,12 @@ class CalculationHistoryEntry {
     this.exactIndex,
     this.rationalNum,
     this.rationalDen,
+    this.mode,
+    this.originalInput,
+    this.electricianOperation,
+    this.electricianVariant,
+    this.success = true,
+    this.errorMessage,
   });
 
   /// Exaktní tvar jako SurdValue, nebo null pokud neexistuje.
@@ -486,6 +500,12 @@ class CalculationHistoryEntry {
     SurdValue? surd,
     Rational? rational,
     double? numericValue,
+    String? mode,
+    String? originalInput,
+    String? electricianOperation,
+    String? electricianVariant,
+    bool success = true,
+    String? errorMessage,
   }) {
     return CalculationHistoryEntry(
       expression: expression,
@@ -496,6 +516,12 @@ class CalculationHistoryEntry {
       exactIndex: surd?.index,
       rationalNum: rational?.numerator.toString(),
       rationalDen: rational?.denominator.toString(),
+      mode: mode,
+      originalInput: originalInput,
+      electricianOperation: electricianOperation,
+      electricianVariant: electricianVariant,
+      success: success,
+      errorMessage: errorMessage,
     );
   }
 
@@ -509,6 +535,12 @@ class CalculationHistoryEntry {
     if (exactIndex != null) 'i': exactIndex,
     if (rationalNum != null) 'rn': rationalNum,
     if (rationalDen != null) 'rd': rationalDen,
+    if (mode != null) 'mode': mode,
+    if (originalInput != null) 'input': originalInput,
+    if (electricianOperation != null) 'elecOp': electricianOperation,
+    if (electricianVariant != null) 'elecVariant': electricianVariant,
+    if (!success) 'ok': false,
+    if (errorMessage != null) 'error': errorMessage,
   };
 
   factory CalculationHistoryEntry.fromJson(Map<String, dynamic> json) {
@@ -526,6 +558,12 @@ class CalculationHistoryEntry {
       exactIndex: asInt(json['i']),
       rationalNum: asString(json['rn']),
       rationalDen: asString(json['rd']),
+      mode: asString(json['mode']),
+      originalInput: asString(json['input']),
+      electricianOperation: asString(json['elecOp']),
+      electricianVariant: asString(json['elecVariant']),
+      success: json['ok'] != false,
+      errorMessage: asString(json['error']),
     );
   }
 
@@ -533,7 +571,15 @@ class CalculationHistoryEntry {
   String toStorageString() {
     // Záznam s metadaty (nebo číselnou hodnotou) -> JSON; čistý
     // textový záznam bez metadat -> legacy exp|res pro čitelnost zálohy.
-    if (resultDouble != null || exact != null || rational != null) {
+    if (resultDouble != null ||
+        exact != null ||
+        rational != null ||
+        mode != null ||
+        originalInput != null ||
+        electricianOperation != null ||
+        electricianVariant != null ||
+        !success ||
+        errorMessage != null) {
       return jsonEncode(toJson());
     }
     return '$expression|$numericResult';

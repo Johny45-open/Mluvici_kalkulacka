@@ -669,6 +669,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get historyCleared => 'History cleared';
 
   @override
+  String get historyFailedAttempt => 'Failed attempt';
+
+  @override
+  String get historyRestoreCalculation => 'Restore calculation';
+
+  @override
+  String get historyCorrectInput => 'Correct input';
+
+  @override
+  String get historyInsertResult => 'Insert result';
+
+  @override
+  String get historyCalculationRestored => 'Calculation restored. The cursor is at the end of the original input.';
+
+  @override
+  String electricianModeCalculationSelected(String calculation) => 'Current calculation: $calculation.';
+
+  @override
+  String electricianModeCalculationNotSelected(String calculation) => 'Current calculation: $calculation; no variant has been selected yet.';
+
+  @override
   String get appIsCurrent => 'The app is up to date.';
 
   @override
