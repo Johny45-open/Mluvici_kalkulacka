@@ -1237,19 +1237,14 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   ElectricianCalculation _selectedElectricianCalculation =
       ElectricianCalculation.resistance;
 
-  /// Vybraná kombinace známých veličin pro výpočet výkonu (PWR_P).
-  /// Napětí a proud / proud a odpor / napětí a odpor. Platí dokud uživatel
-  /// kombinaci nezmění; null dokud kombinaci ještě nevybral.
+  /// Výchozí volba se nastavuje před oznámením; null zůstává dostupné pro
+  /// bezpečné obnovení historického záznamu bez varianty.
   _ElectricianPowerCombination? _electricianPowerCombination;
 
-  /// Vybraný druh střídavého výkonu (AC_PWR).
-  /// Platí dokud uživatel druh nezmění; null dokud jej ještě nevybral.
+  /// Výchozí volba střídavého výkonu; historie bez varianty nastaví null.
   _ElectricianAcPowerType? _electricianAcPowerType;
 
-  /// Vybraný způsob výpočtu odporu (OHM_R): z Ohmova zákona, nebo odpor
-  /// vodiče. Null dokud uživatel způsob nevybral – pak platí Ohmův zákon
-  /// (dosavadní chování OHM_R). Nullable (jako u výkonu) je nutné, aby
-  /// první klepnutí na volbu dialog skutečně potvrdilo.
+  /// Výchozí způsob výpočtu odporu. Null zůstává pro nejednoznačnou historii.
   _ElectricianResistanceType? _electricianResistanceType;
 
   // --- Měnový režim ---
@@ -2800,6 +2795,27 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     }
   }
 
+  String _getElectricianCalculationCategoryName(
+    ElectricianCalculation calculation,
+  ) {
+    switch (calculation) {
+      case ElectricianCalculation.voltage:
+        return _l10n.calcNameVoltage;
+      case ElectricianCalculation.current:
+        return _l10n.calcNameCurrent;
+      case ElectricianCalculation.resistance:
+        return _l10n.calcNameResistance;
+      case ElectricianCalculation.power:
+        return _l10n.calcNamePower;
+      case ElectricianCalculation.acPower:
+        return _getButtonName('AC_PWR');
+      case ElectricianCalculation.reactanceCapacitive:
+        return _l10n.calcNameReactanceCapacitive;
+      case ElectricianCalculation.reactanceInductive:
+        return _l10n.calcNameReactanceInductive;
+    }
+  }
+
   String _getElectricianHistoryName(ElectricianCalculation calculation) {
     switch (calculation) {
       case ElectricianCalculation.voltage:
@@ -2847,9 +2863,13 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     return '';
   }
 
-  bool _restoreElectricianVariant(CalculationHistoryEntry entry) {
+  bool _restoreElectricianVariant(
+    CalculationHistoryEntry entry, {
+    String? operation,
+  }) {
+    final resolvedOperation = operation ?? entry.electricianOperation;
     final key = entry.electricianVariant;
-    switch (entry.electricianOperation) {
+    switch (resolvedOperation) {
       case 'PWR_P':
         final value = _ElectricianPowerCombination.values
             .where((v) => v.name == key)
@@ -2861,7 +2881,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       case 'AC_S':
       case 'AC_Q':
         final inferredFromStableOperation =
-            switch (entry.electricianOperation) {
+            switch (resolvedOperation) {
               'AC_P' => _ElectricianAcPowerType.active,
               'AC_S' => _ElectricianAcPowerType.apparent,
               'AC_Q' => _ElectricianAcPowerType.reactive,
@@ -2876,16 +2896,14 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         return value != null;
       case 'OHM_R':
       case 'WIRE_R':
-        final inferred = entry.electricianOperation == 'WIRE_R'
-            ? _ElectricianResistanceType.wire
-            : _ElectricianResistanceType.ohmLaw;
-        final value =
-            _ElectricianResistanceType.values
-                .where((v) => v.name == key)
-                .firstOrNull ??
-            inferred;
+        final value = _ElectricianResistanceType.values
+            .where((v) => v.name == key)
+            .firstOrNull ??
+            ((key == null || key.isEmpty) && resolvedOperation == 'WIRE_R'
+                ? _ElectricianResistanceType.wire
+                : null);
         _electricianResistanceType = value;
-        return true;
+        return value != null;
       default:
         return true;
     }
@@ -2960,7 +2978,10 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       _recomputePendingResult();
       _lastValidPendingString = null;
     });
-    final variantRestored = _restoreElectricianVariant(entry);
+    final variantRestored = _restoreElectricianVariant(
+      entry,
+      operation: operation,
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _mainFocusNode.requestFocus();
@@ -3562,10 +3583,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
 
   /// Dialog s výběrem druhu jednofázového střídavého výkonu (AC_PWR).
   Future<void> _showAcPowerTypeDialog() async {
-    // Činný výkon je výchozí volba. Uložit ji stejně jako viditelnou
-    // výchozí volbu odporu, aby ostatní části aplikace neviděly null.
-    final currentType = _electricianAcPowerType ??=
-        _ElectricianAcPowerType.active;
+    final currentType = _electricianAcPowerType;
     String? instructionToAnnounce;
     await showAppDialog<void>(
       context: context,
@@ -3682,11 +3700,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   /// nebo odpor vodiče. Stejný vzor jako dialogy výkonu – po volbě se
   /// dialog zavře, zazní instrukce a fokus se vrátí kalkulačce.
   Future<void> _showResistanceTypeDialog() async {
-    // Ohmův zákon je výchozí volba i ve stavu aplikace. Pouhé použití
-    // fallbacku při vykreslení dialogu nechalo uloženou hodnotu null,
-    // takže jiné části aplikace hlásily, že způsob není vybrán.
-    final currentType = _electricianResistanceType ??=
-        _ElectricianResistanceType.ohmLaw;
+    final currentType = _electricianResistanceType;
     String? instructionToAnnounce;
     await showAppDialog<void>(
       context: context,
@@ -3706,9 +3720,11 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           children: <Widget>[
             const SizedBox(height: 16),
             Text(
-              _l10n.electricianCurrentlySelected(
-                _resistanceTypeLabel(currentType),
-              ),
+              currentType == null
+                  ? _l10n.electricianNothingSelectedYet
+                  : _l10n.electricianCurrentlySelected(
+                      _resistanceTypeLabel(currentType),
+                    ),
             ),
             for (final type in _ElectricianResistanceType.values)
               RadioListTile<_ElectricianResistanceType>(
@@ -3737,11 +3753,13 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         ),
         actions: <Widget>[
           TextButton(
-            onPressed: () {
-              setState(() => _electricianResistanceType = currentType);
-              Navigator.of(dialogContext).pop();
-              instructionToAnnounce = _resistanceInstruction(currentType);
-            },
+            onPressed: currentType == null
+                ? null
+                : () {
+                    setState(() => _electricianResistanceType = currentType);
+                    Navigator.of(dialogContext).pop();
+                    instructionToAnnounce = _resistanceInstruction(currentType);
+                  },
             child: Text(_l10n.electricianUseSelectedCalculation),
           ),
           TextButton(
@@ -4167,6 +4185,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   @override
   void initState() {
     super.initState();
+    _initializeDefaultElectricianSelections();
     WidgetsBinding.instance.addObserver(this);
     FocusManager.instance.addListener(_handlePrimaryFocusChanged);
     // Počáteční fokus + režim Z1 nezávisí na načtení verze (dříve visely na
@@ -10209,6 +10228,13 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     return _l10n.electricianModeCalculationSelected(name);
   }
 
+  /// Výchozí volby pro novou relaci. Obnova historie tuto cestu nepoužívá.
+  void _initializeDefaultElectricianSelections() {
+    _electricianPowerCombination ??= _ElectricianPowerCombination.voltageCurrent;
+    _electricianAcPowerType ??= _ElectricianAcPowerType.active;
+    _electricianResistanceType ??= _ElectricianResistanceType.ohmLaw;
+  }
+
   String _statsModeAnnouncement() {
     if (_currentMode != CalculatorMode.statistics) return '';
     if (!_hasStatsSet) {
@@ -10368,6 +10394,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                 prefs.getBool('announceFractionAvailability') ?? true,
           );
     }
+    _selectedElectricianCalculation =
+        _globalSettings.defaultElectricianCalculation;
+    _initializeDefaultElectricianSelections();
     setState(() {
       _isDegreeMode = prefs.getBool('isDegreeMode') ?? true;
       final savedDefaultMode = prefs.getInt('defaultMode');
@@ -18476,6 +18505,25 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   @visibleForTesting
   List<CalculationHistoryEntry> get historyForTest =>
       List.unmodifiable(_history);
+
+  @visibleForTesting
+  ElectricianCalculation get selectedElectricianCalculationForTest =>
+      _selectedElectricianCalculation;
+
+  @visibleForTesting
+  String electricianModeSelectionAnnouncementForTest() =>
+      _electricianModeSelectionAnnouncement();
+
+  @visibleForTesting
+  String? get electricianResistanceVariantForTest =>
+      _electricianResistanceType?.name;
+
+  @visibleForTesting
+  String? get electricianPowerVariantForTest =>
+      _electricianPowerCombination?.name;
+
+  @visibleForTesting
+  String? get electricianAcPowerVariantForTest => _electricianAcPowerType?.name;
 
   @visibleForTesting
   void addHistoryEntryForTest(CalculationHistoryEntry e) {

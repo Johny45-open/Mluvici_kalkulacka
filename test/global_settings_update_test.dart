@@ -10,6 +10,20 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('starší globalSettingsV3 bez Elektro předvolby použije Odpor', () {
+    final oldSettings = GlobalSettings.defaults().toJson()
+      ..remove('defaultElectricianCalculation');
+    expect(
+      GlobalSettings.fromJson(oldSettings).defaultElectricianCalculation,
+      ElectricianCalculation.resistance,
+    );
+    oldSettings['defaultElectricianCalculation'] = 'futureValue';
+    expect(
+      GlobalSettings.fromJson(oldSettings).defaultElectricianCalculation,
+      ElectricianCalculation.resistance,
+    );
+  });
+
   void mockChannels({List<String>? spoken}) {
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -69,6 +83,38 @@ void main() {
       expect(saved['speechRate'], 0.9);
     },
   );
+
+  testWidgets('výchozí Elektro výpočet se uloží a načte z globalSettingsV3', (
+    tester,
+  ) async {
+    final dynamic state = await pumpApp(tester);
+    expect(
+      state.globalSettingsForTest.defaultElectricianCalculation,
+      ElectricianCalculation.resistance,
+    );
+    final activeCalculation = state.selectedElectricianCalculationForTest;
+    expect(
+      await state.updateGlobalSettingsForTest(
+        (GlobalSettings s) => s.copyWith(
+          defaultElectricianCalculation: ElectricianCalculation.acPower,
+        ),
+      ),
+      isTrue,
+    );
+    expect(state.selectedElectricianCalculationForTest, activeCalculation);
+    await tester.pumpAndSettle();
+    final prefs = await SharedPreferences.getInstance();
+    final saved =
+        jsonDecode(prefs.getString('globalSettingsV3')!)
+            as Map<String, dynamic>;
+    expect(saved['defaultElectricianCalculation'], 'acPower');
+
+    await state.reloadGlobalSettingsForTest();
+    expect(
+      state.globalSettingsForTest.defaultElectricianCalculation,
+      ElectricianCalculation.acPower,
+    );
+  });
 
   testWidgets('dvě souběžné změny různých polí se navzájem nepřepíšou', (
     tester,

@@ -225,6 +225,9 @@ void main() {
             isDegreeMode: false,
             defaultMode: CalculatorMode.basic,
             resultDisplayMode: ResultDisplayMode.text,
+            globalSettings: QuickSetupDraft.defaults().globalSettings.copyWith(
+              defaultElectricianCalculation: ElectricianCalculation.acPower,
+            ),
           );
       final contract = buildQuickSetupContract(
         draft: draft,
@@ -252,12 +255,29 @@ void main() {
         historyExactFormat: HistoryExactFormat.numeric,
       );
       expect(validateQuickSetupContract(contract).ok, isTrue);
+      final olderContract =
+          jsonDecode(jsonEncode(contract)) as Map<String, dynamic>;
+      (olderContract['globalSettings'] as Map<String, dynamic>)
+          .remove('defaultElectricianCalculation');
+      expect(validateQuickSetupContract(olderContract).ok, isTrue);
+      expect(
+        parseContract(olderContract)
+            .globalSettings
+            .defaultElectricianCalculation,
+        ElectricianCalculation.resistance,
+      );
       await persistCanonicalContract(prefs, contract);
       await markQuickSetupSeen(prefs);
 
       expect(prefs.getString('activeProfileId'), 'standard');
       expect(prefs.getBool('isDegreeMode'), isFalse);
       expect(prefs.getInt('defaultMode'), CalculatorMode.basic.index);
+      expect(
+        (jsonDecode(prefs.getString('globalSettingsV3')!) as Map)[
+          'defaultElectricianCalculation'
+        ],
+        'acPower',
+      );
       expect(
         (jsonDecode(prefs.getString('globalSettingsV3')!)
             as Map)['resultDisplayMode'],
@@ -277,6 +297,10 @@ void main() {
       expect(parsed.isDegreeMode, isFalse);
       expect(parsed.defaultMode, CalculatorMode.basic);
       expect(parsed.resultDisplayMode, ResultDisplayMode.text);
+      expect(
+        parsed.globalSettings.defaultElectricianCalculation,
+        ElectricianCalculation.acPower,
+      );
       expect(parsed.themeMode, ThemeMode.light);
       expect(
         parsed.profiles

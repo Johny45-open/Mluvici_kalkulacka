@@ -115,6 +115,20 @@ void main() {
     expect(state.lastResultForTest, isNot('230 var'));
   });
 
+  testWidgets('výchozí druh AC_PWR je činný výkon', (tester) async {
+    final state = await pumpAppInTest(tester);
+    expect(state.electricianAcPowerVariantForTest, 'active');
+    state.switchModeForTest(CalculatorMode.electrician);
+    await tester.pumpAndSettle();
+    await tapButton(tester, 'AC_PWR');
+    expect(find.text('Aktuálně vybráno: Činný výkon P'), findsOneWidget);
+    final useSelected = tester.widget<TextButton>(
+      find.widgetWithText(TextButton, 'Použít vybraný výpočet'),
+    );
+    expect(useSelected.onPressed, isNotNull);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('AC_PWR active power at ±90 deg returns exactly 0 W', (
     WidgetTester tester,
   ) async {

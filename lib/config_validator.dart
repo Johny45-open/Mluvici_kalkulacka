@@ -65,6 +65,7 @@ const Set<String> _knownGlobalKeys = {
   'ttsVoiceName',
   'isDegreeMode',
   'defaultMode',
+  'defaultElectricianCalculation',
   'resultDisplayMode',
   'historyExactFormat',
   'resultNotationPreference',
@@ -1088,6 +1089,26 @@ void _validateGlobalSettings(
       ValidationIssue(
         path: 'globalSettings.defaultMode',
         message: 'defaultMode neplatny enum',
+        code: 'enum',
+      ),
+    );
+  }
+  final electricianCalculation = gs['defaultElectricianCalculation'];
+  if (gs.containsKey('defaultElectricianCalculation') &&
+      (electricianCalculation is! String ||
+          !{
+            'voltage',
+            'current',
+            'resistance',
+            'power',
+            'acPower',
+            'reactanceCapacitive',
+            'reactanceInductive',
+          }.contains(electricianCalculation))) {
+    res.errors.add(
+      ValidationIssue(
+        path: 'globalSettings.defaultElectricianCalculation',
+        message: 'defaultElectricianCalculation neplatny enum',
         code: 'enum',
       ),
     );

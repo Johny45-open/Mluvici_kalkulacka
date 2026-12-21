@@ -356,14 +356,23 @@ void main() {
       final backup = parseBackupArchive(
         _zipWith({
           'manifest.json': _manifest(),
-          'prefs.json': jsonEncode({'themeMode': 3, 'isDegreeMode': false}),
+          'prefs.json': jsonEncode({
+            'themeMode': 3,
+            'isDegreeMode': false,
+            'globalSettingsV3':
+                '{"defaultElectricianCalculation":"acPower"}',
+          }),
         }),
       );
       final result = await restoreBackup(backup, prefs: prefs);
 
-      expect(result.restoredKeys, 2);
+      expect(result.restoredKeys, 3);
       expect(prefs.getInt('themeMode'), 3);
       expect(prefs.getBool('isDegreeMode'), isFalse);
+      expect(
+        prefs.getString('globalSettingsV3'),
+        '{"defaultElectricianCalculation":"acPower"}',
+      );
       expect(result.ignoredKeys, isEmpty);
     });
 

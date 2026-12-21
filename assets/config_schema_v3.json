@@ -90,6 +90,13 @@
         "showIntermediateStepsAutomatically": { "type": "boolean" },
         "isDegreeMode": { "type": "boolean" },
         "defaultMode": { "type": "string" },
+        "defaultElectricianCalculation": {
+          "type": "string",
+          "enum": [
+            "voltage", "current", "resistance", "power", "acPower",
+            "reactanceCapacitive", "reactanceInductive"
+          ]
+        },
         "resultNotationPreference": { "type": "string", "enum": ["decimal", "fraction"] },
         "historyExactFormat": { "type": "string", "enum": ["numeric", "exact"] },
         "statsSummaryOrder": { "type": "array" },

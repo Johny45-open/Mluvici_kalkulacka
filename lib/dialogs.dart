@@ -286,6 +286,52 @@ class _GlobalSettingsControls extends StatelessWidget {
             );
           },
         ),
+        const SizedBox(height: 12),
+        DropdownButtonFormField<ElectricianCalculation>(
+          decoration: InputDecoration(
+            labelText: parent._s(
+              'Výchozí výpočet v režimu Elektro',
+              'Default calculation in Electrician mode',
+            ),
+            helperText: parent._s(
+              'Použije se při příštím spuštění aplikace.',
+              'Used the next time the app starts.',
+            ),
+          ),
+          value: settings.defaultElectricianCalculation,
+          items: [
+            for (final calculation in ElectricianCalculation.values)
+              DropdownMenuItem<ElectricianCalculation>(
+                value: calculation,
+                child: Text(
+                  parent._getElectricianCalculationCategoryName(calculation),
+                ),
+              ),
+          ],
+          onChanged: (calculation) async {
+            if (calculation == null ||
+                calculation == settings.defaultElectricianCalculation) {
+              return;
+            }
+            final saved = await parent._updateGlobalSettingsWith(
+              (current) => current.copyWith(
+                defaultElectricianCalculation: calculation,
+              ),
+            );
+            if (!saved) return;
+            onChanged();
+            unawaited(
+              parent.announceEvent(
+                parent._s(
+                  'Výchozí výpočet v režimu Elektro: ${parent._getElectricianCalculationCategoryName(calculation)}',
+                  'Default Electrician mode calculation: ${parent._getElectricianCalculationCategoryName(calculation)}',
+                ),
+                category: SpeechCategory.settings,
+                interruptCurrentSpeech: true,
+              ),
+            );
+          },
+        ),
         const Divider(),
         Semantics(header: true, child: Text(parent._l10n.screenReaderSection)),
         SegmentedButton<ScreenReaderMode>(

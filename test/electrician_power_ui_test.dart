@@ -78,6 +78,28 @@ void main() {
   });
 
   group('Elektrotecký režim – stejnosměrný výkon (PWR_P)', () {
+    testWidgets('výchozí kategorie a varianty jsou připravené před oznámením', (
+      tester,
+    ) async {
+      final state = await pumpAppInTest(tester);
+      expect(
+        state.selectedElectricianCalculationForTest,
+        ElectricianCalculation.resistance,
+      );
+      expect(state.electricianResistanceVariantForTest, 'ohmLaw');
+      expect(state.electricianPowerVariantForTest, 'voltageCurrent');
+      expect(state.electricianAcPowerVariantForTest, 'active');
+      ttsLog.clear();
+      state.switchModeForTest(CalculatorMode.electrician);
+      await tester.pumpAndSettle();
+      expect(
+        state.electricianModeSelectionAnnouncementForTest(),
+        contains('Odpor z napětí a proudu'),
+      );
+      expect(ttsLog.length, 1);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('neúspěšný pokus zůstane opravitelný a uloží se jednou', (
       tester,
     ) async {
@@ -173,7 +195,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('vstup do režimu oznámí nevybranou variantu výkonu', (
+    testWidgets('vstup do režimu oznámí výchozí variantu výkonu', (
       tester,
     ) async {
       final state = await pumpAppInTest(tester);
@@ -188,7 +210,7 @@ void main() {
       state.switchModeForTest(CalculatorMode.electrician);
       await tester.pumpAndSettle();
 
-      expect(speechContains('varianta zatím není vybraná'), isTrue);
+      expect(speechContains('Napětí a proud'), isTrue);
       expect(ttsLog.length, 1);
       expect(tester.takeException(), isNull);
     });
@@ -488,7 +510,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('Čerstvý dialog: nic nevybráno a Použít je deaktivované', (
+    testWidgets('Čerstvý dialog: výchozí kombinace je vybraná a použitelná', (
       tester,
     ) async {
       final state = await pumpAppInTest(tester);
@@ -498,7 +520,7 @@ void main() {
       await tapButton(tester, 'PWR_P');
 
       expect(
-        find.text('Zatím není vybrán žádný způsob výpočtu.'),
+        find.text('Aktuálně vybráno: Napětí a proud (U × I)'),
         findsOneWidget,
       );
       final useSelected = tester.widget<TextButton>(
@@ -506,8 +528,8 @@ void main() {
       );
       expect(
         useSelected.onPressed,
-        isNull,
-        reason: 'Bez vybrané kombinace musí být tlačítko deaktivované',
+        isNotNull,
+        reason: 'Výchozí kombinace platného výpočtu musí být použitelná',
       );
       expect(find.text('Zavřít'), findsOneWidget);
       expect(tester.takeException(), isNull);

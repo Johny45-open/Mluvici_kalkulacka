@@ -101,6 +101,31 @@ void main() {
   });
 
   group('Elektrotechnický režim – odpor vodiče (OHM_R)', () {
+    testWidgets('starší OHM_R bez varianty zůstane nevybraný', (
+      tester,
+    ) async {
+      final state = await pumpAppInTest(tester, locale: const Locale('cs'));
+      state.addHistoryEntryForTest(
+        CalculationHistoryEntry.fromSurd(
+          'OHM_R(12;4)',
+          '3',
+          numericValue: 3,
+          originalInput: '12;4',
+        ),
+      );
+      state.showHistoryDialogForTest();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Obnovit výpočet').first);
+      await tester.pumpAndSettle();
+      expect(state.electricianResistanceVariantForTest, isNull);
+      expect(find.text('Zatím není vybrán žádný způsob výpočtu.'), findsOneWidget);
+      final useSelected = tester.widget<TextButton>(
+        find.widgetWithText(TextButton, 'Použít vybraný výpočet'),
+      );
+      expect(useSelected.onPressed, isNull);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('historie rozlišuje Ohmův zákon a odpor vodiče', (
       tester,
     ) async {

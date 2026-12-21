@@ -33,6 +33,7 @@ class GlobalSettings {
   final ResultDisplayMode resultDisplayMode;
   final bool announceFractionAvailability;
   final bool showIntermediateStepsAutomatically;
+  final ElectricianCalculation defaultElectricianCalculation;
 
   const GlobalSettings({
     required this.screenReaderMode,
@@ -46,6 +47,7 @@ class GlobalSettings {
     required this.resultDisplayMode,
     required this.announceFractionAvailability,
     required this.showIntermediateStepsAutomatically,
+    this.defaultElectricianCalculation = ElectricianCalculation.resistance,
   });
 
   factory GlobalSettings.defaults({ThemeMode themeMode = ThemeMode.dark}) =>
@@ -61,6 +63,7 @@ class GlobalSettings {
         resultDisplayMode: ResultDisplayMode.segment,
         announceFractionAvailability: true,
         showIntermediateStepsAutomatically: false,
+        defaultElectricianCalculation: ElectricianCalculation.resistance,
       );
 
   GlobalSettings copyWith({
@@ -78,6 +81,7 @@ class GlobalSettings {
     ResultDisplayMode? resultDisplayMode,
     bool? announceFractionAvailability,
     bool? showIntermediateStepsAutomatically,
+    ElectricianCalculation? defaultElectricianCalculation,
   }) => GlobalSettings(
     screenReaderMode: screenReaderMode ?? this.screenReaderMode,
     ttsEnabled: ttsEnabled ?? this.ttsEnabled,
@@ -101,6 +105,8 @@ class GlobalSettings {
     showIntermediateStepsAutomatically:
         showIntermediateStepsAutomatically ??
         this.showIntermediateStepsAutomatically,
+    defaultElectricianCalculation:
+        defaultElectricianCalculation ?? this.defaultElectricianCalculation,
   );
 
   Map<String, dynamic> toJson() => {
@@ -115,6 +121,7 @@ class GlobalSettings {
     'resultDisplayMode': resultDisplayMode.name,
     'announceFractionAvailability': announceFractionAvailability,
     'showIntermediateStepsAutomatically': showIntermediateStepsAutomatically,
+    'defaultElectricianCalculation': defaultElectricianCalculation.name,
   };
 
   factory GlobalSettings.fromJson(
@@ -126,6 +133,9 @@ class GlobalSettings {
     );
     final resultMode = ResultDisplayMode.values.where(
       (v) => v.name == json['resultDisplayMode'],
+    );
+    final electricianCalculation = ElectricianCalculation.values.where(
+      (v) => v.name == json['defaultElectricianCalculation'],
     );
     final voice = json['ttsVoice'];
     Map<String, String>? parsedVoice;
@@ -153,6 +163,8 @@ class GlobalSettings {
           json['announceFractionAvailability'] as bool? ?? true,
       showIntermediateStepsAutomatically:
           json['showIntermediateStepsAutomatically'] as bool? ?? false,
+      defaultElectricianCalculation:
+          electricianCalculation.firstOrNull ?? ElectricianCalculation.resistance,
     );
   }
 }
