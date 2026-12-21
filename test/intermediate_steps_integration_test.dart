@@ -103,6 +103,40 @@ void main() {
     expect(result.finalValue, -10.0);
   });
 
+  testWidgets('mocniny používají syntaxi, prioritu a asociativitu kalkulačky', (
+    tester,
+  ) async {
+    final state = await pumpApp(tester);
+    IntermediateEvaluationResult evaluate(String expression) =>
+        IntermediateEvaluator.computeIntermediateSteps(
+          expression: expression,
+          evaluator: state.evaluateExpressionForTest,
+          formatter: (v) => v == v.truncateToDouble() ? '${v.toInt()}' : '$v',
+          spokenFormatter: (v) => '$v',
+        );
+
+    for (final entry in <(String, double)>[
+      ('(-2)^2', 4),
+      ('(-2)²', 4),
+      ('5²', 25),
+      ('5³', 125),
+      ('2+3²*2', 20),
+      ('2^3^2', 512),
+      ('(-2)^3', -8),
+      ('2^-2', 0.25),
+      ('(2+1)^2*3', 27),
+    ]) {
+      final result = evaluate(entry.$1);
+      expect(result.hasError, isFalse, reason: entry.$1);
+      expect(result.steps, isNotEmpty, reason: entry.$1);
+      expect(
+        result.steps.last.value,
+        closeTo(entry.$2, 1e-10),
+        reason: entry.$1,
+      );
+    }
+  });
+
   testWidgets('po výpočtu se mezikroky opírají o původní výraz', (
     tester,
   ) async {

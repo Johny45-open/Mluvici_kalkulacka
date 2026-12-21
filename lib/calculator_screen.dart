@@ -354,7 +354,11 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     if (_isLastExactValid && _lastResult.isNotEmpty) {
       if (exact is SurdValue) return formatSurd(exact);
       final r = _validRationalNonTrivial;
-      if (r != null) return r.toDisplayString();
+      if (r != null &&
+          _globalResultNotationPreference ==
+              ResultNotationPreference.fraction) {
+        return r.toDisplayString();
+      }
     }
     return _numericDisplayResult;
   }
@@ -5914,7 +5918,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     if (display.isNotEmpty) {
       final expanded = _expandAnsForRational(display);
       if (expanded != null) {
-        final rr = tryEvaluateRational(expanded);
+        final rr = tryEvaluateRational(expanded, symbols: _rationalMemory);
         if (rr is RationalOk) storedRational = rr.value;
       }
     } else {
@@ -7008,7 +7012,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
               _currentMode == CalculatorMode.scientific)) {
         final expanded = _expandAnsForRational(display);
         if (expanded != null) {
-          final re = tryEvaluateRational(expanded);
+          final re = tryEvaluateRational(expanded, symbols: _rationalMemory);
           if (re is RationalOk) rational = re.value;
         }
       }
@@ -7018,13 +7022,18 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       }
       final mode = _globalResultDisplayMode;
       final useExact =
+          (_globalResultNotationPreference ==
+                  ResultNotationPreference.fraction &&
+              rational != null) ||
           mode == ResultDisplayMode.text ||
           (mode == ResultDisplayMode.auto &&
               (surd != null || rational != null));
       final disp = useExact
           ? (surd != null
                 ? formatSurd(surd)
-                : (rational != null
+                : (rational != null &&
+                          _globalResultNotationPreference ==
+                              ResultNotationPreference.fraction
                       ? rational.toDisplayString()
                       : _formatNumber(val)))
           : _formatNumber(val);
@@ -7259,7 +7268,10 @@ class _CalculatorScreenState extends State<CalculatorScreen>
             _displayFormat == DisplayFormat.standard) {
           final rationalInput = _expandAnsForRational(display);
           if (rationalInput != null) {
-            final rationalEval = tryEvaluateRational(rationalInput);
+            final rationalEval = tryEvaluateRational(
+              rationalInput,
+              symbols: _rationalMemory,
+            );
             if (rationalEval is RationalOk) {
               exactRational = rationalEval.value;
             } else if (rationalEval is RationalFailure) {
@@ -8535,6 +8547,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     }
     return expr.replaceAll('ANS', '(${r.numerator}/${r.denominator})');
   }
+
+  Map<String, Rational> get _availableRationalSymbols => _rationalMemory;
 
   // Mapování vrstevnaté chyby do stávajícího CalcError (jediné místo).
   // Překročení limitu je chyba implementace (invalidOperation), nikdy

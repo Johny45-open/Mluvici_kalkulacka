@@ -134,6 +134,13 @@ class IntermediateEvaluator {
     String Function(String mathExpr)? sentenceSpoken,
   }) {
     final cleanExpr = expression.trim();
+    // Keep the user's glyphs in descriptions, but analyze the same power
+    // spelling accepted by CalculatorScreen.
+    final analysisExpr = cleanExpr
+        .replaceAll('x²', '^2')
+        .replaceAll('x³', '^3')
+        .replaceAll('²', '^2')
+        .replaceAll('³', '^3');
     if (cleanExpr.isEmpty) {
       return IntermediateEvaluationResult(
         originalExpression: expression,
@@ -154,10 +161,10 @@ class IntermediateEvaluator {
     // Výraz bez závorek stále může mít několik operací. Zpracujeme jej podle
     // stejné priority jako kalkulačka a každou dílčí hodnotu ověříme přes
     // předaný evaluator (nevzniká druhý matematický vyhodnocovač).
-    if (!cleanExpr.contains('(') && !cleanExpr.contains(')')) {
+    if (!analysisExpr.contains('(') && !analysisExpr.contains(')')) {
       final flat = _computeFlatSteps(
         expression: expression,
-        cleanExpression: cleanExpr,
+        cleanExpression: analysisExpr,
         evaluator: evaluator,
         formatter: formatter,
         spokenFormatter: spokenFormatter,
@@ -167,7 +174,7 @@ class IntermediateEvaluator {
     }
 
     final steps = <IntermediateStep>[];
-    String currentWorkingExpr = cleanExpr;
+    String currentWorkingExpr = analysisExpr;
     int stepNumber = 1;
 
     try {
@@ -333,8 +340,9 @@ class IntermediateEvaluator {
               r'^\(?\s*-?\d+(?:[\.,]\d+)?\s*\)?$',
             ).hasMatch(currentWorkingExpr.trim());
             if (!isJustNumber &&
-                steps.last.stepDescription !=
-                    '$currentWorkingExpr = $finalFormatted') {
+                (steps.isEmpty ||
+                    steps.last.stepDescription !=
+                        '$currentWorkingExpr = $finalFormatted')) {
               final spokenVal = spokenFormatter(finalVal);
               final desc = '$currentWorkingExpr = $finalFormatted';
               final spoken = sentenceSpoken != null
@@ -419,7 +427,9 @@ class IntermediateEvaluator {
     // Jediná plochá operace není „mezivýpočet“ navíc; zachováme prázdný stav
     // pro běžné výrazy typu 123+456. Úplný rozpis začíná tam, kde jsou
     // alespoň dvě operace s rozdílnými kroky.
-    if (!allowSingleOperation && tokens.where((t) => t.operator).length < 2) {
+    if (!allowSingleOperation &&
+        tokens.where((t) => t.operator).length < 2 &&
+        !tokens.any((t) => t.text == '^')) {
       return null;
     }
 
@@ -436,7 +446,10 @@ class IntermediateEvaluator {
               : (tokens[i].text == '*' || tokens[i].text == '/')
               ? 2
               : 1;
-          if (priority > selectedPriority) {
+          // Powers associate right-to-left. For other equal-precedence
+          // operations retain the calculator's left-to-right behavior.
+          if (priority > selectedPriority ||
+              (priority == selectedPriority && tokens[i].text == '^')) {
             selected = i;
             selectedPriority = priority;
           }
@@ -469,6 +482,7 @@ class IntermediateEvaluator {
           ..removeAt(selected - 1)
           ..insert(selected - 1, _FlatToken(replacement, false));
       }
+      if (steps.isEmpty) return null;
       final finalValue = steps.last.value;
       final finalFormatted = steps.last.formattedValue;
       return IntermediateEvaluationResult(
