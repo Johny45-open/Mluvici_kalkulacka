@@ -42,7 +42,11 @@ android {
         // Stejné applicationId pro obě distribuční varianty (GitHub i Play).
         // Namespace (Kotlin package, R třída, BuildConfig) zůstává
         // "com.example.mluvici_kalkulacka" – MethodChannel názvy se nemění.
-        applicationId = "cz.johny45.mluvici_kalkulacka"
+        // MEZIKROK MIGRACE: dočasně původní applicationId, aby existující
+        // GitHub instalace (com.example…) přijaly aktualizaci se ZIP zálohou.
+        // Po vytvoření zálohy se vrátí cz.johny45.mluvici_kalkulacka
+        // (stejný název jako v Google Play Console).
+        applicationId = "com.example.mluvici_kalkulacka"
         // You can update the following values to match your application needs.
         // For more information, see https://flutter.dev/to/review-gradle-config.
         minSdk = 24
