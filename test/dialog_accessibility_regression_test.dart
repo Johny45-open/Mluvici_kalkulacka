@@ -1,3 +1,5 @@
+import 'dart:ui' show Tristate;
+
 import 'package:flutter/foundation.dart'
     show debugDefaultTargetPlatformOverride;
 import 'package:flutter/material.dart';
@@ -75,6 +77,120 @@ void main() {
   }
 
   group('Regrese přístupnosti dialogů (Windows)', () {
+    testWidgets(
+      'Globální nastavení má jednu zastávku Tab, ovládá se klávesnicí a zachovává sémantiku',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final semantics = tester.ensureSemantics();
+        try {
+          final state = await pumpApp(tester, mode: ScreenReaderMode.off);
+          state.showAccessibilityDialogForTest();
+          await tester.pumpAndSettle();
+
+          final header = find.widgetWithText(TextButton, 'Globální nastavení');
+          expect(header, findsOneWidget);
+          final outerHeaderFocus = Focus.of(tester.element(header));
+          bool isHeaderButtonFocus(FocusNode? node) {
+            if (node == null || node == outerHeaderFocus) return false;
+            return node.context?.findAncestorWidgetOfExactType<TextButton>() !=
+                null;
+          }
+
+          final headerSemantics = find.byWidgetPredicate(
+            (widget) =>
+                widget is Semantics &&
+                widget.properties.label == 'Globální nastavení',
+          );
+          final semanticsData = tester
+              .getSemantics(headerSemantics)
+              .getSemanticsData();
+          expect(semanticsData.label, 'Globální nastavení');
+          expect(semanticsData.flagsCollection.isButton, isTrue);
+          expect(semanticsData.flagsCollection.isExpanded, Tristate.isFalse);
+          expect(semanticsData.hasAction(SemanticsAction.tap), isTrue);
+          expect(semanticsData.hasAction(SemanticsAction.expand), isTrue);
+          expect(
+            find.byType(DropdownButtonFormField<CalculatorMode>),
+            findsNothing,
+            reason: 'Obsah sbalené sekce nesmí být dostupný.',
+          );
+
+          // Z hlavičky se přes Shift+Tab uloží její předchozí fokusový cíl;
+          // jeden Tab se musí vrátit přímo na vnitřní TextButton.
+          outerHeaderFocus.requestFocus();
+          await tester.pump();
+          await tester.sendKeyDownEvent(LogicalKeyboardKey.shift);
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.sendKeyUpEvent(LogicalKeyboardKey.shift);
+          await tester.pump();
+          final previousFocus = FocusManager.instance.primaryFocus;
+          expect(previousFocus, isNotNull);
+          expect(previousFocus, isNot(outerHeaderFocus));
+
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+          expect(
+            isHeaderButtonFocus(FocusManager.instance.primaryFocus),
+            isTrue,
+          );
+
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+          final nextFocus = FocusManager.instance.primaryFocus;
+          expect(nextFocus, isNotNull);
+          expect(isHeaderButtonFocus(nextFocus), isFalse);
+
+          await tester.sendKeyDownEvent(LogicalKeyboardKey.shift);
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.sendKeyUpEvent(LogicalKeyboardKey.shift);
+          await tester.pump();
+          expect(
+            isHeaderButtonFocus(FocusManager.instance.primaryFocus),
+            isTrue,
+          );
+
+          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+          await tester.pumpAndSettle();
+          expect(
+            find.byType(DropdownButtonFormField<CalculatorMode>),
+            findsOneWidget,
+          );
+          var expandedData = tester
+              .getSemantics(headerSemantics)
+              .getSemanticsData();
+          expect(expandedData.flagsCollection.isExpanded, Tristate.isTrue);
+          expect(expandedData.hasAction(SemanticsAction.collapse), isTrue);
+          expect(expandedData.hasAction(SemanticsAction.expand), isFalse);
+
+          await tester.sendKeyEvent(LogicalKeyboardKey.space);
+          await tester.pumpAndSettle();
+          expect(
+            find.byType(DropdownButtonFormField<CalculatorMode>),
+            findsNothing,
+          );
+          var collapsedData = tester
+              .getSemantics(headerSemantics)
+              .getSemanticsData();
+          expect(collapsedData.flagsCollection.isExpanded, Tristate.isFalse);
+
+          await tester.sendKeyEvent(LogicalKeyboardKey.space);
+          await tester.pumpAndSettle();
+          expect(
+            find.byType(DropdownButtonFormField<CalculatorMode>),
+            findsOneWidget,
+          );
+          expandedData = tester
+              .getSemantics(headerSemantics)
+              .getSemanticsData();
+          expect(expandedData.flagsCollection.isExpanded, Tristate.isTrue);
+          expect(tester.takeException(), isNull);
+        } finally {
+          semantics.dispose();
+        }
+      },
+    );
+
     testWidgets('Globální nastavení zůstává otevřené po změnách hodnot', (
       tester,
     ) async {

@@ -68,6 +68,7 @@ class _CollapsibleSectionState extends State<_CollapsibleSection>
             explicitChildNodes: true,
             child: Focus(
               canRequestFocus: true,
+              skipTraversal: true,
               onKeyEvent: (node, event) {
                 if (event is KeyDownEvent &&
                     (event.logicalKey == LogicalKeyboardKey.enter ||
