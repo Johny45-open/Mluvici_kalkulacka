@@ -1930,6 +1930,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   String _unitFrom = 'm';
   String _unitTo = 'km';
   List<CalculationHistoryEntry> _history = [];
+  Future<void>? _historyDialogCompletion;
   bool _isStoreMode = false;
   bool _isRecallMode = false;
   bool _hasResult = false;
@@ -2414,7 +2415,11 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   /// "šest odmocnina ze dvou"), nebo null když [text] není surd.
   /// Používá existující [_s] lokalizační helper, žádný paralelní TTS systém.
   String? _trySpeakSurd(String text) {
-    final t = text.replaceAll(' ', '');
+    final compact = text.replaceAll(' ', '');
+    final parenthesizedSqrt = RegExp(r'^√\((\d+)\)$').firstMatch(compact);
+    final t = parenthesizedSqrt == null
+        ? compact
+        : '√${parenthesizedSqrt.group(1)}';
     final sqrt = RegExp(r'^(\d*)√(\d+)$').firstMatch(t);
     if (sqrt != null) {
       return _speakSurd(
@@ -2522,6 +2527,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   }
 
   String _expressionToSpeech(String expr) {
+    final surdSpeech = _trySpeakSurd(expr);
+    if (surdSpeech != null) return surdSpeech;
     return _expressionSpeechMapping(expr).speech;
   }
 
@@ -2915,7 +2922,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     }
   }
 
-  void _restoreCalculationFromHistory(CalculationHistoryEntry entry) {
+  Future<void> _restoreCalculationFromHistory(
+    CalculationHistoryEntry entry,
+  ) async {
     final operation =
         entry.electricianOperation ??
         _matchElectricianHistoryIdentifier(entry.expression)?.group(1);
@@ -2939,19 +2948,19 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         _recomputePendingResult();
         _lastValidPendingString = null;
       });
+      final dialogCompletion = _historyDialogCompletion;
       Navigator.pop(context);
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        _mainFocusNode.requestFocus();
-        unawaited(
-          announceEvent(
-            _l10n.historyCalculationRestored,
-            category: SpeechCategory.actionConfirm,
-          ),
-        );
-      });
+      if (dialogCompletion != null) await dialogCompletion;
+      await _waitForHistoryRestoreFocus();
+      if (!mounted) return;
+      final restoredExpression = _expressionToSpeech(entry.expression);
+      final message = entry.success
+          ? _l10n.historyCalculationRestored(restoredExpression)
+          : _l10n.historyFailedInputRestored(restoredExpression);
+      await announceEvent(message, category: SpeechCategory.actionConfirm);
       return;
     }
+    late final bool variantRestored;
     setState(() {
       _currentMode = CalculatorMode.electrician;
       _selectedElectricianCalculation = switch (operation) {
@@ -2983,38 +2992,64 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       _lastExactGeneration = _resultGeneration;
       _recomputePendingResult();
       _lastValidPendingString = null;
+      variantRestored = _restoreElectricianVariant(entry, operation: operation);
     });
-    final variantRestored = _restoreElectricianVariant(
-      entry,
-      operation: operation,
-    );
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _mainFocusNode.requestFocus();
-      if (!variantRestored) {
-        switch (operation) {
-          case 'PWR_P':
-            unawaited(_showPowerCombinationDialog());
-            break;
-          case 'AC_PWR':
-            unawaited(_showAcPowerTypeDialog());
-            break;
-          case 'OHM_R':
-            unawaited(_showResistanceTypeDialog());
-            break;
-        }
-      }
-    });
+    final dialogCompletion = _historyDialogCompletion;
     Navigator.pop(context);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      unawaited(
-        announceEvent(
-          _l10n.historyCalculationRestored,
-          category: SpeechCategory.actionConfirm,
-        ),
-      );
-    });
+    if (dialogCompletion != null) await dialogCompletion;
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+
+    String? selectionInstruction;
+    if (!variantRestored) {
+      switch (operation) {
+        case 'PWR_P':
+          await _showPowerCombinationDialog(announceInstruction: false);
+          final selected = _electricianPowerCombination;
+          if (selected != null) {
+            selectionInstruction = _powerInstruction(selected);
+          }
+          break;
+        case 'AC_PWR':
+          await _showAcPowerTypeDialog(announceInstruction: false);
+          final selected = _electricianAcPowerType;
+          if (selected != null) {
+            selectionInstruction = _acPowerTypeInstruction(selected);
+          }
+          break;
+        case 'OHM_R':
+          await _showResistanceTypeDialog(announceInstruction: false);
+          final selected = _electricianResistanceType;
+          if (selected != null) {
+            selectionInstruction = _resistanceInstruction(selected);
+          }
+          break;
+      }
+    }
+
+    await _waitForHistoryRestoreFocus();
+    if (!mounted) return;
+    final variant = _electricianVariantHistoryKey();
+    final restoredExpression = _electricianHistoryExpressionToSpeech(
+      entry.expression,
+      operation: operation,
+      variant: variant.isEmpty ? null : variant,
+      includeArguments: !entry.success,
+    );
+    var message = entry.success
+        ? _l10n.historyCalculationRestored(restoredExpression)
+        : _l10n.historyFailedInputRestored(restoredExpression);
+    if (selectionInstruction != null) {
+      message = '$message $selectionInstruction';
+    }
+    await announceEvent(message, category: SpeechCategory.actionConfirm);
+  }
+
+  Future<void> _waitForHistoryRestoreFocus() async {
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+    _mainFocusNode.requestFocus();
+    await WidgetsBinding.instance.endOfFrame;
   }
 
   String _historyInputFromExpression(String expression) {
@@ -3033,26 +3068,47 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     ).firstMatch(expression);
   }
 
-  String _electricianHistoryIdentifierToSpeechName(String identifier) {
+  String _electricianHistoryIdentifierToSpeechName(
+    String identifier, {
+    String? variant,
+  }) {
+    final acPowerVariantName = switch (variant) {
+      'active' => _l10n.calcNameAcActivePower,
+      'apparent' => _l10n.calcNameAcApparentPower,
+      'reactive' => _l10n.calcNameAcReactivePower,
+      _ => null,
+    };
     switch (identifier) {
       case 'OHM_V':
         return _l10n.calcNameVoltage;
       case 'OHM_I':
         return _l10n.calcNameCurrent;
       case 'OHM_R':
+        if (variant == 'ohmLaw') return _l10n.resistanceLabelOhmLaw;
+        if (variant == 'wire') return _l10n.calcNameWireResistance;
         return _l10n.calcNameResistance;
       case 'WIRE_R':
-        return _l10n.calcNameWireResistance;
+        return variant == 'ohmLaw'
+            ? _l10n.resistanceLabelOhmLaw
+            : _l10n.calcNameWireResistance;
       case 'PWR_P':
-        return _l10n.calcNamePower;
+        final combination = switch (variant) {
+          'voltageCurrent' => _l10n.calcInputPowerVoltageCurrent,
+          'currentResistance' => _l10n.calcInputPowerCurrentResistance,
+          'voltageResistance' => _l10n.calcInputPowerVoltageResistance,
+          _ => null,
+        };
+        return combination == null
+            ? _l10n.calcNamePower
+            : '${_l10n.calcNamePower}, $combination';
       case 'AC_P':
-        return _l10n.calcNameAcActivePower;
+        return acPowerVariantName ?? _l10n.calcNameAcActivePower;
       case 'AC_S':
-        return _l10n.calcNameAcApparentPower;
+        return acPowerVariantName ?? _l10n.calcNameAcApparentPower;
       case 'AC_Q':
-        return _l10n.calcNameAcReactivePower;
+        return acPowerVariantName ?? _l10n.calcNameAcReactivePower;
       case 'AC_PWR':
-        return _getButtonName('AC_PWR');
+        return acPowerVariantName ?? _getButtonName('AC_PWR');
       case 'REACT_XC':
         return _l10n.calcNameReactanceCapacitive;
       case 'REACT_XL':
@@ -3062,13 +3118,22 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     }
   }
 
-  String _electricianHistoryExpressionToSpeech(String expression) {
+  String _electricianHistoryExpressionToSpeech(
+    String expression, {
+    String? operation,
+    String? variant,
+    bool includeArguments = true,
+  }) {
     final identifierMatch = _matchElectricianHistoryIdentifier(expression);
-    if (identifierMatch == null) {
+    final identifier = operation ?? identifierMatch?.group(1);
+    if (identifier == null) {
       return _spokenForDisplay(expression);
     }
-    final identifier = identifierMatch.group(1)!;
-    final name = _electricianHistoryIdentifierToSpeechName(identifier);
+    final name = _electricianHistoryIdentifierToSpeechName(
+      identifier,
+      variant: variant,
+    );
+    if (!includeArguments) return name;
     final openIndex = expression.indexOf('(');
     final closeIndex = expression.lastIndexOf(')');
     if (openIndex < 0 || closeIndex <= openIndex) {
@@ -3078,13 +3143,14 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     final spokenArgs = <String>[];
     for (final arg in args.split(';')) {
       final trimmed = arg.trim();
+      if (trimmed.isEmpty) continue;
       if (RegExp(r'^\d').hasMatch(trimmed)) {
         spokenArgs.add(_spokenForDisplay(trimmed));
       } else {
         spokenArgs.add(_expressionToSpeech(trimmed));
       }
     }
-    return '$name, ${spokenArgs.join(', ')}';
+    return spokenArgs.isEmpty ? name : '$name, ${spokenArgs.join(', ')}';
   }
 
   String _getElectricianInputDescription(ElectricianCalculation calculation) {
@@ -3467,7 +3533,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   /// RadioListTile zajistí, že výběr je slyšitelný a ovladatelný i bez
   /// barevného zvýraznění (klávesnice, TalkBack, NVDA). Po volbě se dialog
   /// zavře a vrátí se primární fokus kalkulačce.
-  Future<void> _showPowerCombinationDialog() async {
+  Future<void> _showPowerCombinationDialog({
+    bool announceInstruction = true,
+  }) async {
     final currentCombination = _electricianPowerCombination;
     String? instructionToAnnounce;
     await showAppDialog<void>(
@@ -3544,7 +3612,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         ],
       ),
     );
-    if (instructionToAnnounce != null && mounted) {
+    if (instructionToAnnounce != null && mounted && announceInstruction) {
       // Na Windows může NVDA ještě směrovat oznámení do dialogové live
       // region během zavírací animace. Android oznámení funguje bez čekání.
       if (defaultTargetPlatform == TargetPlatform.windows) {
@@ -3588,7 +3656,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   }
 
   /// Dialog s výběrem druhu jednofázového střídavého výkonu (AC_PWR).
-  Future<void> _showAcPowerTypeDialog() async {
+  Future<void> _showAcPowerTypeDialog({bool announceInstruction = true}) async {
     final currentType = _electricianAcPowerType;
     String? instructionToAnnounce;
     await showAppDialog<void>(
@@ -3659,7 +3727,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         ],
       ),
     );
-    if (instructionToAnnounce != null && mounted) {
+    if (instructionToAnnounce != null && mounted && announceInstruction) {
       // Na Windows může NVDA ještě směrovat oznámení do dialogové live
       // region během zavírací animace. Android oznámení funguje bez čekání.
       if (defaultTargetPlatform == TargetPlatform.windows) {
@@ -3705,7 +3773,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   /// Dialog s výběrem způsobu výpočtu odporu (OHM_R): z Ohmova zákona,
   /// nebo odpor vodiče. Stejný vzor jako dialogy výkonu – po volbě se
   /// dialog zavře, zazní instrukce a fokus se vrátí kalkulačce.
-  Future<void> _showResistanceTypeDialog() async {
+  Future<void> _showResistanceTypeDialog({
+    bool announceInstruction = true,
+  }) async {
     final currentType = _electricianResistanceType;
     String? instructionToAnnounce;
     await showAppDialog<void>(
@@ -3775,7 +3845,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         ],
       ),
     );
-    if (instructionToAnnounce != null && mounted) {
+    if (instructionToAnnounce != null && mounted && announceInstruction) {
       // Na Windows může NVDA ještě směrovat oznámení do dialogové live
       // region během zavírací animace. Android oznámení funguje bez čekání.
       if (defaultTargetPlatform == TargetPlatform.windows) {
@@ -19366,7 +19436,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
 
   void _showHistoryDialog() {
     _globalAnnouncementController.clear();
-    showAppDialog(
+    _historyDialogCompletion = showAppDialog<void>(
       context: context,
       dialogLabel: _l10n.historyTitle,
       announceRouteNameOnWindows: false,
@@ -19420,8 +19490,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                           }
                           final semanticDescription = entry.success
                               ? _s(
-                                  "Výpočet: ${_electricianHistoryExpressionToSpeech(expression)}, výsledek: $spokenResult.",
-                                  "Calculation: ${_electricianHistoryExpressionToSpeech(expression)}, result: $spokenResult.",
+                                  "Výpočet: ${_electricianHistoryExpressionToSpeech(expression, operation: entry.electricianOperation, variant: entry.electricianVariant)}, výsledek: $spokenResult.",
+                                  "Calculation: ${_electricianHistoryExpressionToSpeech(expression, operation: entry.electricianOperation, variant: entry.electricianVariant)}, result: $spokenResult.",
                                 )
                               : _s(
                                   'Neúspěšný pokus: ${entry.errorMessage ?? ''}',
@@ -19487,10 +19557,11 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                                               spacing: 8,
                                               children: [
                                                 TextButton(
-                                                  onPressed: () =>
-                                                      _restoreCalculationFromHistory(
-                                                        entry,
-                                                      ),
+                                                  onPressed: () => unawaited(
+                                                    _restoreCalculationFromHistory(
+                                                      entry,
+                                                    ),
+                                                  ),
                                                   child: Text(
                                                     entry.success
                                                         ? _l10n
@@ -19532,7 +19603,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                                     if (identifierMatch != null) {
                                       spokenExpression =
                                           _electricianHistoryIdentifierToSpeechName(
-                                            identifierMatch.group(1)!,
+                                            entry.electricianOperation ??
+                                                identifierMatch.group(1)!,
+                                            variant: entry.electricianVariant,
                                           );
                                     } else {
                                       spokenExpression = _expressionToSpeech(

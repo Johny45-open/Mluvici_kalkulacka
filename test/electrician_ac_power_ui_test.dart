@@ -304,13 +304,51 @@ void main() {
       );
       state.showHistoryDialogForTest();
       await tester.pumpAndSettle();
+      ttsLog.clear();
       await tester.tap(find.text('Obnovit výpočet').first);
       await tester.pumpAndSettle();
       expect(state.displayForTest, input);
+      expect(state.cursorForTest, input.length);
+      expect(state.mainFocusNodeForTest.hasFocus, isTrue);
+      expect(state.mainFocusNodeForTest.hasPrimaryFocus, isTrue);
+      expect(ttsLog, hasLength(1));
+      final expectedName = switch (variant) {
+        'active' => 'Činný výkon',
+        'apparent' => 'Zdánlivý výkon',
+        'reactive' => 'Jalový výkon',
+        _ => fail('Unexpected AC power type $variant'),
+      };
+      expect(ttsLog.single, contains('Výpočet byl obnoven: $expectedName.'));
       state.calculateForTest();
       await tester.pumpAndSettle();
       expect(state.lastResultForTest, contains(resultFragment));
     }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('legacy AC_PWR without a variant asks the user to choose', (
+    tester,
+  ) async {
+    final state = await pumpAppInTest(tester, locale: const Locale('cs'));
+    state.addHistoryEntryForTest(
+      CalculationHistoryEntry.fromSurd(
+        'AC_PWR(230;2)',
+        '460 VA',
+        electricianOperation: 'AC_PWR',
+        originalInput: '230;2',
+      ),
+    );
+    state.showHistoryDialogForTest();
+    await tester.pumpAndSettle();
+    ttsLog.clear();
+
+    await tester.tap(find.text('Obnovit výpočet').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Vyberte druh střídavého výkonu'), findsOneWidget);
+    expect(state.electricianAcPowerVariantForTest, isNull);
+    expect(state.displayForTest, '230;2');
+    expect(ttsLog, isEmpty);
     expect(tester.takeException(), isNull);
   });
 

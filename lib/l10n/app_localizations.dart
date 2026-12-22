@@ -1340,18 +1340,52 @@ abstract class AppLocalizations {
   /// **'History cleared'**
   String get historyCleared;
 
+  /// No description provided for @historyFailedAttempt.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed attempt'**
   String get historyFailedAttempt;
 
+  /// No description provided for @historyRestoreCalculation.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore calculation'**
   String get historyRestoreCalculation;
 
+  /// No description provided for @historyCorrectInput.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct input'**
   String get historyCorrectInput;
 
+  /// No description provided for @historyInsertResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert result'**
   String get historyInsertResult;
 
-  String get historyCalculationRestored;
+  /// No description provided for @historyCalculationRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Calculation restored: {expression}. The cursor is at the end of the original input.'**
+  String historyCalculationRestored(String expression);
 
+  /// No description provided for @historyFailedInputRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed input restored for correction: {expression}. The cursor is at the end of the original input.'**
+  String historyFailedInputRestored(String expression);
+
+  /// No description provided for @electricianModeCalculationSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Current calculation: {calculation}.'**
   String electricianModeCalculationSelected(String calculation);
 
+  /// No description provided for @electricianModeCalculationNotSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Current calculation: {calculation}; no variant has been selected yet.'**
   String electricianModeCalculationNotSelected(String calculation);
 
   /// No description provided for @appIsCurrent.

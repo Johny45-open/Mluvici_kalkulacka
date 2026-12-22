@@ -681,13 +681,24 @@ class AppLocalizationsCs extends AppLocalizations {
   String get historyInsertResult => 'Vložit výsledek';
 
   @override
-  String get historyCalculationRestored => 'Výpočet byl obnoven. Kurzor je na konci původního zadání.';
+  String historyCalculationRestored(String expression) {
+    return 'Výpočet byl obnoven: $expression. Kurzor je na konci původního zadání.';
+  }
 
   @override
-  String electricianModeCalculationSelected(String calculation) => 'Aktuálně vybraný výpočet: $calculation.';
+  String historyFailedInputRestored(String expression) {
+    return 'Neúspěšné zadání bylo obnoveno k opravě: $expression. Kurzor je na konci původního zadání.';
+  }
 
   @override
-  String electricianModeCalculationNotSelected(String calculation) => 'Aktuálně vybraný výpočet: $calculation; varianta zatím není vybraná.';
+  String electricianModeCalculationSelected(String calculation) {
+    return 'Aktuálně vybraný výpočet: $calculation.';
+  }
+
+  @override
+  String electricianModeCalculationNotSelected(String calculation) {
+    return 'Aktuálně vybraný výpočet: $calculation; varianta zatím není vybraná.';
+  }
 
   @override
   String get appIsCurrent => 'Aplikace je aktuální.';

@@ -126,8 +126,18 @@ void main() {
 
       state.showHistoryDialogForTest();
       await tester.pumpAndSettle();
+      ttsLog.clear();
       await tapButton(tester, 'Opravit zadání');
       expect(state.displayForTest, '12;');
+      expect(state.cursorForTest, state.displayForTest.length);
+      expect(state.mainFocusNodeForTest.hasFocus, isTrue);
+      expect(state.mainFocusNodeForTest.hasPrimaryFocus, isTrue);
+      expect(ttsLog, hasLength(1));
+      expect(
+        speechContains('Neúspěšné zadání bylo obnoveno k opravě:'),
+        isTrue,
+      );
+      expect(speechContains('Výpočet byl obnoven:'), isFalse);
       state.setDisplayForTest('12;4', 4);
       state.calculateForTest();
       await tester.pumpAndSettle();
@@ -158,10 +168,18 @@ void main() {
       );
       state.showHistoryDialogForTest();
       await tester.pumpAndSettle();
+      ttsLog.clear();
       await tapButton(tester, 'Obnovit výpočet');
 
       expect(state.displayForTest, '12;4');
+      expect(state.cursorForTest, state.displayForTest.length);
       expect(state.mainFocusNodeForTest.hasFocus, isTrue);
+      expect(state.mainFocusNodeForTest.hasPrimaryFocus, isTrue);
+      expect(ttsLog, hasLength(1));
+      expect(
+        speechContains('Výpočet byl obnoven: výkon, napětí a proud.'),
+        isTrue,
+      );
       state.calculateForTest();
       await tester.pumpAndSettle();
       expect(state.lastResultForTest, contains('48'));
@@ -183,6 +201,7 @@ void main() {
       );
       state.showHistoryDialogForTest();
       await tester.pumpAndSettle();
+      ttsLog.clear();
       await tapButton(tester, 'Obnovit výpočet');
       await tester.pumpAndSettle();
 
@@ -192,6 +211,25 @@ void main() {
         findsOneWidget,
       );
       expect(state.displayForTest, '12;4');
+      expect(state.electricianPowerVariantForTest, isNull);
+      expect(ttsLog, isEmpty);
+
+      await tester.tap(find.text('Napětí a proud (U × I)'));
+      await tester.pumpAndSettle();
+      expect(state.electricianPowerVariantForTest, 'voltageCurrent');
+      expect(state.displayForTest, '12;4');
+      expect(state.cursorForTest, state.displayForTest.length);
+      expect(state.mainFocusNodeForTest.hasFocus, isTrue);
+      expect(state.mainFocusNodeForTest.hasPrimaryFocus, isTrue);
+      expect(ttsLog, hasLength(1));
+      expect(
+        ttsLog.single,
+        contains('Výpočet byl obnoven: výkon, napětí a proud.'),
+      );
+      expect(
+        ttsLog.single,
+        contains('Zadejte napětí ve voltech a proud v ampérech'),
+      );
       expect(tester.takeException(), isNull);
     });
 
@@ -237,6 +275,11 @@ void main() {
         ('currentResistance', '4;3', '48 W'),
         ('voltageResistance', '12;3', '48 W'),
       ];
+      final spokenVariants = <String, String>{
+        'voltageCurrent': 'výkon, napětí a proud',
+        'currentResistance': 'výkon, proud a odpor',
+        'voltageResistance': 'výkon, napětí a odpor',
+      };
       for (final (variant, input, result) in cases) {
         state.addHistoryEntryForTest(
           CalculationHistoryEntry.fromSurd(
@@ -250,9 +293,19 @@ void main() {
         );
         state.showHistoryDialogForTest();
         await tester.pumpAndSettle();
+        ttsLog.clear();
         await tester.tap(find.text('Obnovit výpočet').first);
         await tester.pumpAndSettle();
         expect(state.displayForTest, input);
+        expect(state.cursorForTest, input.length);
+        expect(state.mainFocusNodeForTest.hasFocus, isTrue);
+        expect(state.mainFocusNodeForTest.hasPrimaryFocus, isTrue);
+        expect(ttsLog, hasLength(1));
+        expect(
+          speechContains('Výpočet byl obnoven: ${spokenVariants[variant]}.'),
+          isTrue,
+          reason: 'Chybné oznámení varianty $variant: $ttsLog',
+        );
         state.calculateForTest();
         await tester.pumpAndSettle();
         expect(state.lastResultForTest, result);

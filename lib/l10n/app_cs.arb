@@ -349,7 +349,22 @@
   "historyRestoreCalculation": "Obnovit výpočet",
   "historyCorrectInput": "Opravit zadání",
   "historyInsertResult": "Vložit výsledek",
-  "historyCalculationRestored": "Výpočet byl obnoven. Kurzor je na konci původního zadání.",
+  "historyCalculationRestored": "Výpočet byl obnoven: {expression}. Kurzor je na konci původního zadání.",
+  "@historyCalculationRestored": {
+    "placeholders": {
+      "expression": {
+        "type": "String"
+      }
+    }
+  },
+  "historyFailedInputRestored": "Neúspěšné zadání bylo obnoveno k opravě: {expression}. Kurzor je na konci původního zadání.",
+  "@historyFailedInputRestored": {
+    "placeholders": {
+      "expression": {
+        "type": "String"
+      }
+    }
+  },
   "electricianModeCalculationSelected": "Aktuálně vybraný výpočet: {calculation}.",
   "@electricianModeCalculationSelected": {
     "placeholders": { "calculation": { "type": "String" } }

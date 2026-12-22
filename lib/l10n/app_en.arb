@@ -277,7 +277,22 @@
   "historyRestoreCalculation": "Restore calculation",
   "historyCorrectInput": "Correct input",
   "historyInsertResult": "Insert result",
-  "historyCalculationRestored": "Calculation restored. The cursor is at the end of the original input.",
+  "historyCalculationRestored": "Calculation restored: {expression}. The cursor is at the end of the original input.",
+  "@historyCalculationRestored": {
+    "placeholders": {
+      "expression": {
+        "type": "String"
+      }
+    }
+  },
+  "historyFailedInputRestored": "Failed input restored for correction: {expression}. The cursor is at the end of the original input.",
+  "@historyFailedInputRestored": {
+    "placeholders": {
+      "expression": {
+        "type": "String"
+      }
+    }
+  },
   "electricianModeCalculationSelected": "Current calculation: {calculation}.",
   "@electricianModeCalculationSelected": {
     "placeholders": { "calculation": { "type": "String" } }

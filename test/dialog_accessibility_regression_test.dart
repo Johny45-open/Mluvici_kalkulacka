@@ -606,6 +606,180 @@ void main() {
           isEmpty,
         );
         expect(ttsLog, isEmpty);
+
+        await tester.tap(
+          find
+              .descendant(
+                of: find.byType(AlertDialog),
+                matching: find.byType(TextButton),
+              )
+              .last,
+        );
+        await tester.pumpAndSettle();
+        stateAutoUnknown.addHistoryEntryForTest(
+          CalculationHistoryEntry(expression: '2+2', numericResult: '4'),
+        );
+        stateAutoUnknown.showHistoryDialogForTest();
+        await tester.pumpAndSettle();
+        announcements.clear();
+        ttsLog.clear();
+
+        await tester.tap(find.text('Obnovit výpočet').first);
+        await tester.pumpAndSettle();
+
+        expect(announcements, isEmpty);
+        expect(ttsLog, isEmpty);
+      },
+    );
+
+    testWidgets(
+      'Windows + ON: obnovení historie oznámí přes Semantics právě jednou',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final announcements = captureWindowsAnnouncements();
+        final state = await pumpApp(tester, mode: ScreenReaderMode.on);
+        state.addHistoryEntryForTest(
+          CalculationHistoryEntry(expression: '√(72)', numericResult: '6√2'),
+        );
+        state.showHistoryDialogForTest();
+        await tester.pumpAndSettle();
+        announcements.clear();
+        ttsLog.clear();
+        final before = state.publishedAnnouncementCountForTest as int;
+
+        await tester.tap(find.text('Obnovit výpočet').first);
+        await tester.pumpAndSettle();
+
+        expect(state.displayForTest, '√(72)');
+        expect(state.cursorForTest, state.displayForTest.length);
+        expect(state.mainFocusNodeForTest.hasFocus, isTrue);
+        expect(state.mainFocusNodeForTest.hasPrimaryFocus, isTrue);
+        expect(
+          announcements.where(
+            (message) =>
+                message.contains('Výpočet byl obnoven: odmocnina ze 72.'),
+          ),
+          hasLength(1),
+        );
+        expect(state.publishedAnnouncementCountForTest as int, before + 1);
+        expect(ttsLog, isEmpty);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'Windows + OFF/AUTO: obnovení použije správný kanál právě jednou',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final announcements = captureWindowsAnnouncements();
+        final stateOff = await pumpApp(tester, mode: ScreenReaderMode.off);
+        stateOff.addHistoryEntryForTest(
+          CalculationHistoryEntry(expression: '2+3', numericResult: '5'),
+        );
+        stateOff.showHistoryDialogForTest();
+        await tester.pumpAndSettle();
+        announcements.clear();
+        ttsLog.clear();
+        final before = stateOff.publishedAnnouncementCountForTest as int;
+
+        await tester.tap(find.text('Obnovit výpočet').first);
+        await tester.pumpAndSettle();
+
+        expect(ttsLog, hasLength(1));
+        expect(ttsLog.single, contains('Výpočet byl obnoven: 2 plus 3.'));
+        expect(announcements, isEmpty);
+        expect(stateOff.publishedAnnouncementCountForTest as int, before);
+
+        announcements.clear();
+        ttsLog.clear();
+        const accessibilityChannel = MethodChannel(
+          'com.example.mluvici_kalkulacka/accessibility',
+        );
+        final messenger =
+            TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+        messenger.setMockMethodCallHandler(
+          accessibilityChannel,
+          (MethodCall call) async => true,
+        );
+        addTearDown(
+          () => messenger.setMockMethodCallHandler(accessibilityChannel, null),
+        );
+        final stateAuto = await pumpApp(tester, mode: ScreenReaderMode.auto);
+        await stateAuto.refreshAccessibilityStateForTest();
+        expect(stateAuto.isScreenReaderActiveForTest, isTrue);
+        stateAuto.addHistoryEntryForTest(
+          CalculationHistoryEntry(expression: '4+1', numericResult: '5'),
+        );
+        stateAuto.showHistoryDialogForTest();
+        await tester.pumpAndSettle();
+        announcements.clear();
+        ttsLog.clear();
+        final autoBefore = stateAuto.publishedAnnouncementCountForTest as int;
+
+        await tester.tap(find.text('Obnovit výpočet').first);
+        await tester.pumpAndSettle();
+
+        expect(
+          announcements.where(
+            (message) => message.contains('Výpočet byl obnoven: 4 plus 1.'),
+          ),
+          hasLength(1),
+        );
+        expect(ttsLog, isEmpty);
+        expect(
+          stateAuto.publishedAnnouncementCountForTest as int,
+          autoBefore + 1,
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'Windows + ON: výběr staré varianty dokončí obnovu jedním oznámením',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final announcements = captureWindowsAnnouncements();
+        final state = await pumpApp(tester, mode: ScreenReaderMode.on);
+        state.addHistoryEntryForTest(
+          CalculationHistoryEntry.fromSurd(
+            'PWR_P(12;4)',
+            '48 W',
+            electricianOperation: 'PWR_P',
+            originalInput: '12;4',
+          ),
+        );
+        state.showHistoryDialogForTest();
+        await tester.pumpAndSettle();
+        announcements.clear();
+        ttsLog.clear();
+        final before = state.publishedAnnouncementCountForTest as int;
+
+        await tester.tap(find.text('Obnovit výpočet').first);
+        await tester.pumpAndSettle();
+        expect(find.text('Výpočet výkonu'), findsOneWidget);
+        expect(announcements, isEmpty);
+        expect(ttsLog, isEmpty);
+
+        await tester.tap(find.text('Napětí a proud (U × I)'));
+        await tester.pumpAndSettle();
+
+        expect(state.electricianPowerVariantForTest, 'voltageCurrent');
+        expect(state.displayForTest, '12;4');
+        expect(state.cursorForTest, state.displayForTest.length);
+        expect(state.mainFocusNodeForTest.hasPrimaryFocus, isTrue);
+        expect(
+          announcements.where(
+            (message) =>
+                message.contains('Výpočet byl obnoven: výkon, napětí a proud.'),
+          ),
+          hasLength(1),
+        );
+        expect(state.publishedAnnouncementCountForTest as int, before + 1);
+        expect(ttsLog, isEmpty);
+        expect(tester.takeException(), isNull);
       },
     );
   });

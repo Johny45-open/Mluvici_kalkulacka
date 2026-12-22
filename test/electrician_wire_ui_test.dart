@@ -115,10 +115,12 @@ void main() {
       );
       state.showHistoryDialogForTest();
       await tester.pumpAndSettle();
+      ttsLog.clear();
       await tester.tap(find.text('Obnovit výpočet').first);
       await tester.pumpAndSettle();
       expect(state.electricianResistanceVariantForTest, isNull);
       expect(find.text('Zatím není vybrán žádný způsob výpočtu.'), findsOneWidget);
+      expect(ttsLog, isEmpty);
       final useSelected = tester.widget<TextButton>(
         find.widgetWithText(TextButton, 'Použít vybraný výpočet'),
       );
@@ -147,9 +149,22 @@ void main() {
         );
         state.showHistoryDialogForTest();
         await tester.pumpAndSettle();
+        ttsLog.clear();
         await tester.tap(find.text('Obnovit výpočet').first);
         await tester.pumpAndSettle();
         expect(state.displayForTest, input);
+        expect(state.cursorForTest, input.length);
+        expect(state.mainFocusNodeForTest.hasFocus, isTrue);
+        expect(state.mainFocusNodeForTest.hasPrimaryFocus, isTrue);
+        expect(ttsLog, hasLength(1));
+        expect(
+          ttsLog.single,
+          contains(
+            variant == 'wire'
+                ? 'Výpočet byl obnoven: odpor vodiče.'
+                : 'Výpočet byl obnoven: Odpor z napětí a proudu (R = U/I).',
+          ),
+        );
         state.calculateForTest();
         await tester.pumpAndSettle();
         if (variant == 'wire') {

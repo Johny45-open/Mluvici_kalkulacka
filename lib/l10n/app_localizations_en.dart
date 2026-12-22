@@ -681,13 +681,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get historyInsertResult => 'Insert result';
 
   @override
-  String get historyCalculationRestored => 'Calculation restored. The cursor is at the end of the original input.';
+  String historyCalculationRestored(String expression) {
+    return 'Calculation restored: $expression. The cursor is at the end of the original input.';
+  }
 
   @override
-  String electricianModeCalculationSelected(String calculation) => 'Current calculation: $calculation.';
+  String historyFailedInputRestored(String expression) {
+    return 'Failed input restored for correction: $expression. The cursor is at the end of the original input.';
+  }
 
   @override
-  String electricianModeCalculationNotSelected(String calculation) => 'Current calculation: $calculation; no variant has been selected yet.';
+  String electricianModeCalculationSelected(String calculation) {
+    return 'Current calculation: $calculation.';
+  }
+
+  @override
+  String electricianModeCalculationNotSelected(String calculation) {
+    return 'Current calculation: $calculation; no variant has been selected yet.';
+  }
 
   @override
   String get appIsCurrent => 'The app is up to date.';
