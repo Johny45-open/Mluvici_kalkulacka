@@ -123,13 +123,64 @@ void main() {
           state.showAccessibilityDialogForTest();
           await tester.pumpAndSettle();
 
-          final header = find.widgetWithText(TextButton, 'Globální nastavení');
-          expect(header, findsOneWidget);
-          final outerHeaderFocus = Focus.of(tester.element(header));
-          bool isHeaderButtonFocus(FocusNode? node) {
-            if (node == null || node == outerHeaderFocus) return false;
-            return node.context?.findAncestorWidgetOfExactType<TextButton>() !=
-                null;
+          final headerText = find.text('Globální nastavení').first;
+          final headerInkWell = find.ancestor(
+            of: headerText,
+            matching: find.byType(InkWell),
+          );
+          expect(headerInkWell, findsOneWidget);
+          final headerFocus = Focus.of(tester.element(headerInkWell));
+          expect(headerFocus.canRequestFocus, isTrue);
+          expect(headerFocus.skipTraversal, isFalse);
+
+          List<SemanticsNode> allSemanticsNodes() {
+            final root =
+                tester.binding.pipelineOwner.semanticsOwner!.rootSemanticsNode!;
+            final nodes = <SemanticsNode>[];
+            void visit(SemanticsNode node) {
+              nodes.add(node);
+              node.visitChildren((child) {
+                visit(child);
+                return true;
+              });
+            }
+
+            visit(root);
+            return nodes;
+          }
+
+          SemanticsNode findHeaderButtonNode() {
+            final nodes = allSemanticsNodes().where((node) {
+              final data = node.getSemanticsData();
+              return data.label == 'Globální nastavení' &&
+                  data.flagsCollection.isButton == true;
+            }).toList();
+            expect(nodes, hasLength(1));
+            return nodes.single;
+          }
+
+          List<SemanticsNode> headerSubtreeNodes() {
+            final nodes = <SemanticsNode>[];
+            void visit(SemanticsNode node) {
+              nodes.add(node);
+              node.visitChildren((child) {
+                visit(child);
+                return true;
+              });
+            }
+
+            visit(findHeaderButtonNode());
+            return nodes;
+          }
+
+          void expectOneFocusedSemanticsNodeOnHeader() {
+            final headerNode = findHeaderButtonNode();
+            final focusNodes = headerSubtreeNodes().where(
+              (node) =>
+                  node.getSemanticsData().flagsCollection.isFocused !=
+                  Tristate.none,
+            );
+            expect(focusNodes.map((node) => node.id), [headerNode.id]);
           }
 
           final headerSemantics = find.byWidgetPredicate(
@@ -145,15 +196,16 @@ void main() {
           expect(semanticsData.flagsCollection.isExpanded, Tristate.isFalse);
           expect(semanticsData.hasAction(SemanticsAction.tap), isTrue);
           expect(semanticsData.hasAction(SemanticsAction.expand), isTrue);
+          expectOneFocusedSemanticsNodeOnHeader();
           expect(
             find.byType(DropdownButtonFormField<CalculatorMode>),
             findsNothing,
             reason: 'Obsah sbalené sekce nesmí být dostupný.',
           );
 
-          // Z hlavičky se přes Shift+Tab uloží její předchozí fokusový cíl;
-          // jeden Tab se musí vrátit přímo na vnitřní TextButton.
-          outerHeaderFocus.requestFocus();
+          // Z hlavičky získáme skutečný předchozí cíl traversal; návrat na
+          // hlavičku pak musí vyžadovat právě jeden běžný Tab.
+          headerFocus.requestFocus();
           await tester.pump();
           await tester.sendKeyDownEvent(LogicalKeyboardKey.shift);
           await tester.sendKeyEvent(LogicalKeyboardKey.tab);
@@ -161,29 +213,24 @@ void main() {
           await tester.pump();
           final previousFocus = FocusManager.instance.primaryFocus;
           expect(previousFocus, isNotNull);
-          expect(previousFocus, isNot(outerHeaderFocus));
+          expect(previousFocus, isNot(headerFocus));
 
           await tester.sendKeyEvent(LogicalKeyboardKey.tab);
           await tester.pump();
-          expect(
-            isHeaderButtonFocus(FocusManager.instance.primaryFocus),
-            isTrue,
-          );
+          expect(FocusManager.instance.primaryFocus, same(headerFocus));
+          expectOneFocusedSemanticsNodeOnHeader();
 
           await tester.sendKeyEvent(LogicalKeyboardKey.tab);
           await tester.pump();
           final nextFocus = FocusManager.instance.primaryFocus;
           expect(nextFocus, isNotNull);
-          expect(isHeaderButtonFocus(nextFocus), isFalse);
+          expect(nextFocus, isNot(headerFocus));
 
           await tester.sendKeyDownEvent(LogicalKeyboardKey.shift);
           await tester.sendKeyEvent(LogicalKeyboardKey.tab);
           await tester.sendKeyUpEvent(LogicalKeyboardKey.shift);
           await tester.pump();
-          expect(
-            isHeaderButtonFocus(FocusManager.instance.primaryFocus),
-            isTrue,
-          );
+          expect(FocusManager.instance.primaryFocus, same(headerFocus));
 
           await tester.sendKeyEvent(LogicalKeyboardKey.enter);
           await tester.pumpAndSettle();
@@ -197,6 +244,25 @@ void main() {
           expect(expandedData.flagsCollection.isExpanded, Tristate.isTrue);
           expect(expandedData.hasAction(SemanticsAction.collapse), isTrue);
           expect(expandedData.hasAction(SemanticsAction.expand), isFalse);
+          expect(FocusManager.instance.primaryFocus, same(headerFocus));
+          expectOneFocusedSemanticsNodeOnHeader();
+
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+          final firstChildFocusContext =
+              FocusManager.instance.primaryFocus?.context;
+          expect(
+            firstChildFocusContext
+                ?.findAncestorWidgetOfExactType<SegmentedButton<ThemeMode>>(),
+            isNotNull,
+            reason:
+                'Tab z hlavičky má přejít na první globální ovládací prvek.',
+          );
+          await tester.sendKeyDownEvent(LogicalKeyboardKey.shift);
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.sendKeyUpEvent(LogicalKeyboardKey.shift);
+          await tester.pump();
+          expect(FocusManager.instance.primaryFocus, same(headerFocus));
 
           await tester.sendKeyEvent(LogicalKeyboardKey.space);
           await tester.pumpAndSettle();
@@ -208,6 +274,8 @@ void main() {
               .getSemantics(headerSemantics)
               .getSemanticsData();
           expect(collapsedData.flagsCollection.isExpanded, Tristate.isFalse);
+          expect(FocusManager.instance.primaryFocus, same(headerFocus));
+          expectOneFocusedSemanticsNodeOnHeader();
 
           await tester.sendKeyEvent(LogicalKeyboardKey.space);
           await tester.pumpAndSettle();
@@ -219,6 +287,8 @@ void main() {
               .getSemantics(headerSemantics)
               .getSemanticsData();
           expect(expandedData.flagsCollection.isExpanded, Tristate.isTrue);
+          expect(FocusManager.instance.primaryFocus, same(headerFocus));
+          expectOneFocusedSemanticsNodeOnHeader();
           expect(tester.takeException(), isNull);
         } finally {
           semantics.dispose();

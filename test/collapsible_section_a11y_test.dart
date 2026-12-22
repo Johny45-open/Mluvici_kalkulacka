@@ -70,11 +70,79 @@ void main() {
         return true;
       });
     }
+
     visit(owner!.rootSemanticsNode!);
     return out;
   }
 
   group('Collapsible Section accessibility regression', () {
+    testWidgets(
+      'Windows section has one traversable focus owner and one focused semantics node',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final state = await pumpApp(tester);
+        await openAdvancedFunctions(tester, state);
+
+        final handle = tester.ensureSemantics();
+        try {
+          List<SemanticsNode> sectionSubtree() {
+            final allNodes = allSemanticsNodes(tester);
+            final buttons = allNodes.where((node) {
+              final data = node.getSemanticsData();
+              return data.flagsCollection.isButton == true &&
+                  (data.label.contains('Goniometrie') ||
+                      data.label.contains('Trigonometry'));
+            }).toList();
+            expect(buttons, hasLength(1));
+
+            final subtree = <SemanticsNode>[];
+            void visit(SemanticsNode node) {
+              subtree.add(node);
+              node.visitChildren((child) {
+                visit(child);
+                return true;
+              });
+            }
+
+            visit(buttons.single);
+            return subtree;
+          }
+
+          final initialSubtree = sectionSubtree();
+          final headerNode = initialSubtree.first;
+          final focusSemanticsNodes = initialSubtree.where(
+            (node) =>
+                node.getSemanticsData().flagsCollection.isFocused !=
+                Tristate.none,
+          );
+          expect(focusSemanticsNodes.map((node) => node.id), [headerNode.id]);
+
+          final title = find.text(headerNode.getSemanticsData().label).first;
+          final headerInkWell = find.ancestor(
+            of: title,
+            matching: find.byType(InkWell),
+          );
+          expect(headerInkWell, findsOneWidget);
+          final headerFocus = Focus.of(tester.element(headerInkWell));
+          expect(headerFocus.canRequestFocus, isTrue);
+          expect(headerFocus.skipTraversal, isFalse);
+
+          headerFocus.requestFocus();
+          await tester.pump();
+          final focusedSubtree = sectionSubtree();
+          final focusedNodes = focusedSubtree.where(
+            (node) =>
+                node.getSemanticsData().flagsCollection.isFocused ==
+                Tristate.isTrue,
+          );
+          expect(focusedNodes.map((node) => node.id), [headerNode.id]);
+        } finally {
+          handle.dispose();
+        }
+      },
+    );
+
     testWidgets(
       'ExpansionTile-based section has exactly one interactive semantic node',
       (tester) async {
@@ -89,11 +157,15 @@ void main() {
           final trigButtonNodes = nodes.where((n) {
             final d = n.getSemanticsData();
             return d.flagsCollection.isButton == true &&
-                (d.label.contains('Goniometrie') || d.label.contains('Trigonometry'));
+                (d.label.contains('Goniometrie') ||
+                    d.label.contains('Trigonometry'));
           }).toList();
 
-          expect(trigButtonNodes.length, 1,
-              reason: 'Trigonometrie sekce má právě jeden tlačítkový uzel');
+          expect(
+            trigButtonNodes.length,
+            1,
+            reason: 'Trigonometrie sekce má právě jeden tlačítkový uzel',
+          );
         } finally {
           handle.dispose();
         }
@@ -132,14 +204,26 @@ void main() {
           for (final node in sectionNodes) {
             final d = node.getSemanticsData();
             // Label should NOT contain "Rozbalit" or "Sbalit" (expand/collapse)
-            expect(d.label, isNot(contains('Rozbalit')),
-                reason: 'Popisek nesmí obsahovat "Rozbalit"');
-            expect(d.label, isNot(contains('Sbalit')),
-                reason: 'Popisek nesmí obsahovat "Sbalit"');
-            expect(d.label, isNot(contains('Expand')),
-                reason: 'Label must not contain "Expand"');
-            expect(d.label, isNot(contains('Collapse')),
-                reason: 'Label must not contain "Collapse"');
+            expect(
+              d.label,
+              isNot(contains('Rozbalit')),
+              reason: 'Popisek nesmí obsahovat "Rozbalit"',
+            );
+            expect(
+              d.label,
+              isNot(contains('Sbalit')),
+              reason: 'Popisek nesmí obsahovat "Sbalit"',
+            );
+            expect(
+              d.label,
+              isNot(contains('Expand')),
+              reason: 'Label must not contain "Expand"',
+            );
+            expect(
+              d.label,
+              isNot(contains('Collapse')),
+              reason: 'Label must not contain "Collapse"',
+            );
           }
         } finally {
           handle.dispose();
@@ -208,8 +292,11 @@ void main() {
           var data = trigNode.getSemanticsData();
 
           // Verify expanded state
-          expect(data.flagsCollection.isExpanded, Tristate.isTrue,
-              reason: 'Expanded after tap');
+          expect(
+            data.flagsCollection.isExpanded,
+            Tristate.isTrue,
+            reason: 'Expanded after tap',
+          );
 
           // Verify children are now accessible
           expect(find.text('SIN'), findsWidgets);
@@ -237,8 +324,11 @@ void main() {
             expect(trigButtonNodes2.length, 1);
             final trigNode2 = trigButtonNodes2.single;
             var data2 = trigNode2.getSemanticsData();
-            expect(data2.flagsCollection.isExpanded, Tristate.isFalse,
-                reason: 'Collapsed after second tap');
+            expect(
+              data2.flagsCollection.isExpanded,
+              Tristate.isFalse,
+              reason: 'Collapsed after second tap',
+            );
 
             // Children should be hidden from semantics
             expect(find.text('SIN').evaluate().isEmpty, isTrue);
@@ -294,10 +384,18 @@ void main() {
             }
           }
 
-          expect(goniometrieCount, 1, reason: 'Goniometrie: přesně jeden ovládací prvek');
+          expect(
+            goniometrieCount,
+            1,
+            reason: 'Goniometrie: přesně jeden ovládací prvek',
+          );
           expect(funkceCount, 1, reason: 'Funkce: přesně jeden ovládací prvek');
           expect(pametCount, 1, reason: 'Paměť: přesně jeden ovládací prvek');
-          expect(zobrazeniCount, 1, reason: 'Zobrazení: přesně jeden ovládací prvek');
+          expect(
+            zobrazeniCount,
+            1,
+            reason: 'Zobrazení: přesně jeden ovládací prvek',
+          );
           // Statistika a Rychlý přístup mohou chybět v závislosti na režimu
         } finally {
           handle.dispose();
@@ -325,8 +423,11 @@ void main() {
             final d = n.getSemanticsData();
             return d.flagsCollection.isButton == true && d.label.trim().isEmpty;
           }).toList();
-          expect(anonymousButtons, isEmpty,
-              reason: 'Nesmí existovat žádné anonymní tlačítko hlavičky');
+          expect(
+            anonymousButtons,
+            isEmpty,
+            reason: 'Nesmí existovat žádné anonymní tlačítko hlavičky',
+          );
 
           // 2. Právě jeden interaktivní uzel pro Goniometrii/Trigonometry
           SemanticsNode findTrigNode() {
@@ -337,8 +438,11 @@ void main() {
                   (d.label.contains('Goniometrie') ||
                       d.label.contains('Trigonometry'));
             }).toList();
-            expect(trigNodes.length, 1,
-                reason: 'Sekce musí mít právě jeden interaktivní uzel');
+            expect(
+              trigNodes.length,
+              1,
+              reason: 'Sekce musí mít právě jeden interaktivní uzel',
+            );
             return trigNodes.single;
           }
 
@@ -348,22 +452,36 @@ void main() {
           // 3. Stabilní název a výchozí sbalený stav
           expect(data.label, isNot(contains('Rozbalit')));
           expect(data.label, isNot(contains('Sbalit')));
-          expect(data.hint, isEmpty,
-              reason: 'Android varianta nesmí mít redundantní hint');
-          expect(data.flagsCollection.isExpanded, Tristate.isFalse,
-              reason: 'Výchozí stav musí být sbalený');
-          expect(find.text('SIN').evaluate().isEmpty, isTrue,
-              reason: 'Potomci nesmí být ve sbaleném stavu v sémantickém stromu');
+          expect(
+            data.hint,
+            isEmpty,
+            reason: 'Android varianta nesmí mít redundantní hint',
+          );
+          expect(
+            data.flagsCollection.isExpanded,
+            Tristate.isFalse,
+            reason: 'Výchozí stav musí být sbalený',
+          );
+          expect(
+            find.text('SIN').evaluate().isEmpty,
+            isTrue,
+            reason: 'Potomci nesmí být ve sbaleném stavu v sémantickém stromu',
+          );
 
           // 4. Aktivace přes SemanticsAction.tap rozbalí sekci
-          tester.binding.pipelineOwner.semanticsOwner!
-              .performAction(trigNode.id, SemanticsAction.tap);
+          tester.binding.pipelineOwner.semanticsOwner!.performAction(
+            trigNode.id,
+            SemanticsAction.tap,
+          );
           await tester.pumpAndSettle();
 
           trigNode = findTrigNode();
           data = trigNode.getSemanticsData();
-          expect(data.flagsCollection.isExpanded, Tristate.isTrue,
-              reason: 'Po aktivaci musí být expanded == true');
+          expect(
+            data.flagsCollection.isExpanded,
+            Tristate.isTrue,
+            reason: 'Po aktivaci musí být expanded == true',
+          );
 
           // 5. Ovládací prvky uvnitř jsou samostatně přístupné
           final currentNodesExpanded = allSemanticsNodes(tester);
@@ -371,8 +489,12 @@ void main() {
             final d = n.getSemanticsData();
             return d.label.toLowerCase().contains('sin');
           }).toList();
-          expect(sinNodes, isNotEmpty,
-              reason: 'Ovládací prvek SIN uvnitř sekce musí být samostatně přístupný');
+          expect(
+            sinNodes,
+            isNotEmpty,
+            reason:
+                'Ovládací prvek SIN uvnitř sekce musí být samostatně přístupný',
+          );
 
           // Žádná duplicitní anonymní tlačítka ani po rozbalení
           final anonymousAfterExpand = currentNodesExpanded.where((n) {
@@ -382,37 +504,61 @@ void main() {
           expect(anonymousAfterExpand, isEmpty);
 
           // 6. Druhá aktivace přes SemanticsAction.tap sekci sbalí
-          tester.binding.pipelineOwner.semanticsOwner!
-              .performAction(trigNode.id, SemanticsAction.tap);
+          tester.binding.pipelineOwner.semanticsOwner!.performAction(
+            trigNode.id,
+            SemanticsAction.tap,
+          );
           await tester.pumpAndSettle();
 
           trigNode = findTrigNode();
           data = trigNode.getSemanticsData();
-          expect(data.flagsCollection.isExpanded, Tristate.isFalse,
-              reason: 'Po druhé aktivaci musí být expanded == false');
-          expect(find.text('SIN').evaluate().isEmpty, isTrue,
-              reason: 'Po sbalení nesmí být potomci v sémantickém stromu');
+          expect(
+            data.flagsCollection.isExpanded,
+            Tristate.isFalse,
+            reason: 'Po druhé aktivaci musí být expanded == false',
+          );
+          expect(
+            find.text('SIN').evaluate().isEmpty,
+            isTrue,
+            reason: 'Po sbalení nesmí být potomci v sémantickém stromu',
+          );
 
           // 7. Rozbalení přes SemanticsAction.expand a sbalení přes SemanticsAction.collapse
-          expect(data.hasAction(SemanticsAction.expand), isTrue,
-              reason: 'Sbalená sekce musí podporovat SemanticsAction.expand');
-          expect(data.hasAction(SemanticsAction.collapse), isFalse,
-              reason: 'Sbalená sekce nesmí mít SemanticsAction.collapse');
+          expect(
+            data.hasAction(SemanticsAction.expand),
+            isTrue,
+            reason: 'Sbalená sekce musí podporovat SemanticsAction.expand',
+          );
+          expect(
+            data.hasAction(SemanticsAction.collapse),
+            isFalse,
+            reason: 'Sbalená sekce nesmí mít SemanticsAction.collapse',
+          );
 
-          tester.binding.pipelineOwner.semanticsOwner!
-              .performAction(trigNode.id, SemanticsAction.expand);
+          tester.binding.pipelineOwner.semanticsOwner!.performAction(
+            trigNode.id,
+            SemanticsAction.expand,
+          );
           await tester.pumpAndSettle();
 
           trigNode = findTrigNode();
           data = trigNode.getSemanticsData();
           expect(data.flagsCollection.isExpanded, Tristate.isTrue);
-          expect(data.hasAction(SemanticsAction.collapse), isTrue,
-              reason: 'Rozbalená sekce musí podporovat SemanticsAction.collapse');
-          expect(data.hasAction(SemanticsAction.expand), isFalse,
-              reason: 'Rozbalená sekce nesmí mít SemanticsAction.expand');
+          expect(
+            data.hasAction(SemanticsAction.collapse),
+            isTrue,
+            reason: 'Rozbalená sekce musí podporovat SemanticsAction.collapse',
+          );
+          expect(
+            data.hasAction(SemanticsAction.expand),
+            isFalse,
+            reason: 'Rozbalená sekce nesmí mít SemanticsAction.expand',
+          );
 
-          tester.binding.pipelineOwner.semanticsOwner!
-              .performAction(trigNode.id, SemanticsAction.collapse);
+          tester.binding.pipelineOwner.semanticsOwner!.performAction(
+            trigNode.id,
+            SemanticsAction.collapse,
+          );
           await tester.pumpAndSettle();
 
           trigNode = findTrigNode();

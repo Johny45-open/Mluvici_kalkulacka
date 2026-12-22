@@ -65,10 +65,8 @@ class _CollapsibleSectionState extends State<_CollapsibleSection>
             onTap: _toggleExpanded,
             onExpand: !_isExpanded ? _expand : null,
             onCollapse: _isExpanded ? _collapse : null,
-            explicitChildNodes: true,
             child: Focus(
               canRequestFocus: true,
-              skipTraversal: true,
               onKeyEvent: (node, event) {
                 if (event is KeyDownEvent &&
                     (event.logicalKey == LogicalKeyboardKey.enter ||
@@ -78,30 +76,29 @@ class _CollapsibleSectionState extends State<_CollapsibleSection>
                 }
                 return KeyEventResult.ignored;
               },
-              child: ExcludeSemantics(
-                child: TextButton(
-                  onPressed: _toggleExpanded,
-                  style: TextButton.styleFrom(
-                    padding: EdgeInsets.zero,
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    alignment: Alignment.centerLeft,
-                    foregroundColor: Theme.of(context).colorScheme.onSurface,
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
+              child: InkWell(
+                onTap: _toggleExpanded,
+                canRequestFocus: false,
+                excludeFromSemantics: true,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: ExcludeSemantics(
                         child: Text(
                           widget.title,
-                          style: const TextStyle(fontWeight: FontWeight.bold),
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: Theme.of(context).colorScheme.onSurface,
+                          ),
                         ),
                       ),
-                      Icon(
+                    ),
+                    ExcludeSemantics(
+                      child: Icon(
                         _isExpanded ? Icons.expand_less : Icons.expand_more,
-                        semanticLabel: '',
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ),
