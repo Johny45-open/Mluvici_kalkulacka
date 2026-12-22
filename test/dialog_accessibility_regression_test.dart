@@ -246,7 +246,7 @@ void main() {
     );
 
     testWidgets(
-      'Windows + ON: smazání posledního záznamu historie oznamuje přes dialogový live region a vypne Vymazat historii',
+      'Windows + ON: smazání posledního záznamu historie oznamuje přes systémovou událost a vypne Vymazat historii',
       (tester) async {
         debugDefaultTargetPlatformOverride = TargetPlatform.windows;
         addTearDown(() => debugDefaultTargetPlatformOverride = null);
@@ -267,16 +267,13 @@ void main() {
           await tester.tap(find.byIcon(Icons.delete_outline).first);
           await tester.pumpAndSettle();
 
-          // Dialog má vlastní live region: na Windows má dialogový
-          // publisher přednost před SemanticsService.sendAnnouncement
-          // (žádné dvojité oznámení přes SystemChannels.accessibility).
           expect(
             announcements.any(
               (m) =>
                   m.toLowerCase().contains('prázdná') ||
                   m.toLowerCase().contains('empty'),
             ),
-            isFalse,
+            isTrue,
           );
           expect(
             state.publishedAnnouncementCountForTest as int,
@@ -286,19 +283,12 @@ void main() {
             (state.lastAnnouncementForTest as String).toLowerCase(),
             anyOf(contains('prázdná'), contains('empty')),
           );
-          // Oblast je sourozenec AlertDialog (centrálně v trase
-          // showAppDialog), proto se hledá přes svůj klíč; globální oblast
-          // má jiný klíč, takže v dialogovém kontextu jde o oblast dialogu.
+          // Windows používá přímou systémovou událost. Dialogová live
+          // oblast zůstane prázdná, takže nevznikne druhé oznámení.
           final liveRegion = find.byKey(
             const ValueKey<String>('dialog_announcement_live_region'),
           );
-          expect(liveRegion, findsOneWidget);
-          final liveData = tester.getSemantics(liveRegion).getSemanticsData();
-          expect(liveData.flagsCollection.isLiveRegion, isTrue);
-          expect(
-            liveData.label.toLowerCase(),
-            anyOf(contains('prázdná'), contains('empty')),
-          );
+          expect(liveRegion, findsNothing);
           expect(ttsLog, isEmpty);
 
           final clearButton = tester.widget<TextButton>(
@@ -313,6 +303,43 @@ void main() {
         } finally {
           semantics.dispose();
         }
+      },
+    );
+
+    testWidgets(
+      'Windows + ON: opakovaný text v otevřeném dialogu odešle dvě systémové události',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final announcements = captureWindowsAnnouncements();
+        final state = await pumpApp(tester, mode: ScreenReaderMode.on);
+        state.showHistoryDialogForTest();
+        await tester.pumpAndSettle();
+        announcements.clear();
+        ttsLog.clear();
+
+        await state.announceEventForTest(
+          'Motiv aplikace změněn na tmavý.',
+          category: SpeechCategory.settings,
+        );
+        await tester.pump();
+        await state.announceEventForTest(
+          'Motiv aplikace změněn na tmavý.',
+          category: SpeechCategory.settings,
+        );
+        await tester.pump();
+
+        expect(
+          announcements
+              .where((message) => message == 'Motiv aplikace změněn na tmavý.')
+              .length,
+          2,
+        );
+        expect(ttsLog, isEmpty);
+        expect(
+          find.byKey(const ValueKey<String>('dialog_announcement_live_region')),
+          findsNothing,
+        );
       },
     );
 

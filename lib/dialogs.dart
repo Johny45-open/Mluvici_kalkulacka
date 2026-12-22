@@ -14,19 +14,31 @@ class _ResultDisplayModePicker extends StatelessWidget {
       children: [
         for (final m in ResultDisplayMode.values)
           RadioListTile<ResultDisplayMode>(
-            title: Text(parent._resultDisplayModeName(m)),
+            title: Text(
+              parent._resultDisplayModeName(m),
+              semanticsLabel: parent._s(
+                'Vzhled výsledkového displeje: ${parent._resultDisplayModeName(m)}',
+                'Result display appearance: ${parent._resultDisplayModeName(m)}',
+              ),
+            ),
             value: m,
             groupValue: parent._globalResultDisplayMode,
-            onChanged: (v) {
+            onChanged: (v) async {
               if (v == null) return;
-              parent.setGlobalResultDisplayMode(v);
-              parent.say(
-                parent._s(
-                  'Vzhled výsledku: ${parent._resultDisplayModeName(v)}',
-                  'Result display: ${parent._resultDisplayModeName(v)}',
-                ),
-              );
+              if (!await parent._updateGlobalSettingsWith(
+                (s) => s.copyWith(resultDisplayMode: v),
+              )) {
+                return;
+              }
               onChanged?.call();
+              await parent.announceEvent(
+                parent._s(
+                  'Vzhled výsledkového displeje změněn na ${parent._resultDisplayModeName(v)}.',
+                  'Result display appearance changed to ${parent._resultDisplayModeName(v)}.',
+                ),
+                category: SpeechCategory.settings,
+                interruptCurrentSpeech: true,
+              );
             },
           ),
       ],
@@ -47,17 +59,25 @@ class _ResultNotationPreferencePicker extends StatelessWidget {
       children: [
         for (final p in ResultNotationPreference.values)
           RadioListTile<ResultNotationPreference>(
-            title: Text(parent._resultNotationPreferenceName(p)),
+            title: Text(
+              parent._resultNotationPreferenceName(p),
+              semanticsLabel: parent._s(
+                'Výchozí tvar výsledku: ${parent._resultNotationPreferenceName(p)}',
+                'Default result notation: ${parent._resultNotationPreferenceName(p)}',
+              ),
+            ),
             value: p,
             groupValue: parent._resultNotationPreference,
-            onChanged: (v) {
+            onChanged: (v) async {
               if (v == null) return;
               parent.setGlobalResultNotationPreference(v);
-              parent.say(
+              await parent.announceEvent(
                 parent._s(
-                  'Výchozí tvar výsledku: ${parent._resultNotationPreferenceName(v)}',
-                  'Default result notation: ${parent._resultNotationPreferenceName(v)}',
+                  'Výchozí tvar výsledku změněn na ${parent._resultNotationPreferenceName(v)}.',
+                  'Default result notation changed to ${parent._resultNotationPreferenceName(v)}.',
                 ),
+                category: SpeechCategory.settings,
+                interruptCurrentSpeech: true,
               );
               onChanged?.call();
             },
@@ -109,17 +129,25 @@ class _ResultDisplayAppearanceSection extends StatelessWidget {
           children: [
             for (final f in HistoryExactFormat.values)
               RadioListTile<HistoryExactFormat>(
-                title: Text(parent._historyExactFormatName(f)),
+                title: Text(
+                  parent._historyExactFormatName(f),
+                  semanticsLabel: parent._s(
+                    'Formát přesného výsledku v historii: ${parent._historyExactFormatName(f)}',
+                    'Exact result format in history: ${parent._historyExactFormatName(f)}',
+                  ),
+                ),
                 value: f,
                 groupValue: parent._historyExactFormat,
-                onChanged: (v) {
+                onChanged: (v) async {
                   if (v == null) return;
                   parent.setHistoryExactFormat(v);
-                  parent.say(
+                  await parent.announceEvent(
                     parent._s(
-                      'Formát historie: ${parent._historyExactFormatName(v)}',
-                      'History format: ${parent._historyExactFormatName(v)}',
+                      'Formát přesného výsledku v historii změněn na ${parent._historyExactFormatName(v)}.',
+                      'Exact result format in history changed to ${parent._historyExactFormatName(v)}.',
                     ),
+                    category: SpeechCategory.settings,
+                    interruptCurrentSpeech: true,
                   );
                   onChanged?.call();
                 },
@@ -171,8 +199,15 @@ class _GlobalSettingsControls extends StatelessWidget {
     GlobalSettings Function(GlobalSettings current) update,
     String announcement,
   ) async {
+    final previousScreenReaderMode = parent._screenReaderMode;
     if (await parent._updateGlobalSettingsWith(update)) {
       onChanged();
+      // Režim Auto závisí na asynchronní platformní detekci. Počkat na její
+      // dokončení před potvrzením, aby se událost neposlala starým kanálem.
+      if (previousScreenReaderMode != parent._screenReaderMode &&
+          parent._screenReaderMode == ScreenReaderMode.auto) {
+        await parent._refreshAccessibilityState();
+      }
       unawaited(
         parent.announceEvent(
           announcement,

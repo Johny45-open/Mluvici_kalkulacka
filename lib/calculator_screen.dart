@@ -1343,12 +1343,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     'M',
   ];
 
-  // Paralelní racionální vazba paměťových proměnných (pouze pro hodnoty
-  // uložené z platného exaktního výsledku). _memory zůstává jediným
-  // persistovaným úložištěm (double); tato mapa je runtime-only a po
-  // restartu se bezpečně chová jako prázdná (fallback na double).
-  // Mazána společně s _memory, klíčována jménem proměnné (nepřetrvává
-  // napříč přepsáním hodnoty jiným zdrojem).
+  // Přesná metadata paměťových proměnných jsou uložena odděleně od
+  // zpětně kompatibilní mapy double v memoryVariables.
   final Map<String, Rational> _rationalMemory = {};
 
   final List<StatisticsSet> _statsSets = [];
@@ -2551,7 +2547,17 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       mapUnspokenSource(sourceOffset, match.start);
 
       final token = match[0]!;
-      final spoken = _expressionTokenToSpeech(token, expr, match.start);
+      final isMemoryOperand =
+          token.length == 1 &&
+          _memory.containsKey(token) &&
+          !(token == 'E' &&
+              match.start > 0 &&
+              match.end + 1 < expr.length &&
+              RegExp(r'\d').hasMatch(expr[match.start - 1]) &&
+              RegExp(r'[+-]\d').hasMatch(expr.substring(match.end)));
+      final spoken = isMemoryOperand
+          ? _spokenForDisplay(_memoryOperandDisplay(token))
+          : _expressionTokenToSpeech(token, expr, match.start);
       final outputStart = output.length;
       output
         ..write(' ')
@@ -5580,17 +5586,11 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   }
 
   /// Publikace oznámení Semantics kanálem (při aktivní čtečce).
-  /// Pokud je otevřený alespoň jeden dialog s vlastní oznamovací oblastí,
-  /// použije se PŘEDNOSTNĚ oblast nejvýše otevřeného dialogu na všech
-  /// platformách – oznámení jde do live regionu uvnitř aktuální dialogové
-  /// trasy (za její vlastní modální bariérou, která by jinak sémantiku
-  /// hlavní obrazovky zablokovala) – a dál už nic nepublikuje (žádné
-  /// dvojité oznámení).
-  /// Bez otevřeného dialogu: Windows přednostně
-  /// SemanticsService.sendAnnouncement (jasný per-call event, NVDA ho
-  /// vysloví i při opakování stejného textu), fallback globální
-  /// liveRegion; Android/iOS globální liveRegion (doporučení Flutteru
-  /// místo deprecated announcement eventů).
+  /// Windows vždy používá SemanticsService.sendAnnouncement (jasná
+  /// jednorázová událost, včetně opakování stejného textu); při selhání
+  /// přejde na live region právě otevřeného dialogu nebo globální oblasti.
+  /// Android/iOS používá live region nejvýše otevřeného dialogu, případně
+  /// globální oblast. Tím dialogová bariéra neblokuje události mimo dialog.
   /// Nikdy současně s vlastním TTS stejné události.
   void _publishSemanticsAnnouncement(String formatted) {
     if (formatted.isEmpty || !mounted) return;
@@ -5598,10 +5598,30 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     _lastPublishedAnnouncement = formatted;
     _publishedAnnouncementCount++;
     if (stack.isNotEmpty) {
+      if (defaultTargetPlatform == TargetPlatform.windows) {
+        // NVDA does not reliably speak label updates from a live region
+        // inside a modal route. Send one explicit Windows accessibility event;
+        // retain the top dialog region only as an error fallback.
+        try {
+          final view = View.of(context);
+          final direction = Directionality.maybeOf(context) ?? TextDirection.ltr;
+          // ignore: deprecated_member_use_from_same_package
+          unawaited(
+            SemanticsService.sendAnnouncement(view, formatted, direction)
+                .catchError((_) {
+                  if (mounted && _dialogAnnouncementStack.isNotEmpty) {
+                    _dialogAnnouncementStack.last.publish(formatted);
+                  }
+                }),
+          );
+        } catch (_) {
+          stack.last.publish(formatted);
+        }
+        return;
+      }
       // Nejvýše otevřený dialog má vlastní live region – použít ho
-      // PŘEDNOSTNĚ na VŠECH platformách (včetně Windows), aby oznámení
-      // šlo do správné živé oblasti uvnitř dialogu. Žádné další
-      // publikování.
+      // na Androidu, aby oznámení zůstalo uvnitř aktivní trasy. Windows
+      // používá výše jednorázovou systémovou událost.
       stack.last.publish(formatted);
       return;
     }
@@ -6200,20 +6220,10 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   void recallMemoryVariable(String name) {
     String valStrVis = _formatNumberSmart(_memory[name]!).replaceAll('.', ',');
     String valStrSpoken = _formatSpokenNumber(_memory[name]!);
-    // Exaktní vazba: celé číslo jako celé číslo, konečný desetinný rozvoj
-    // přesně v desetinném tvaru s tečkou, periodický zlomek v závorkách.
-    final rat = _rationalMemory[name];
-    if (rat != null) {
-      if (rat.isInteger) {
-        append(rat.numerator.toString(), silent: true);
-      } else if (rat.hasTerminatingDecimal) {
-        append(rat.toTerminatingDecimalString(), silent: true);
-      } else {
-        append('(${rat.numerator}/${rat.denominator})', silent: true);
-      }
-    } else {
-      append(_formatNumber(_memory[name]!), silent: true);
-    }
+    // Vložit symbol proměnné místo jejího double či pevně zvoleného textu.
+    // Evaluátor tak použije přesné metadata i pro periodické hodnoty a
+    // prezentace výsledku zůstává řízena globální volbou.
+    append(name, silent: true);
     // R9: jedno potvrzení (dříve speak + announce SnackBaru).
     unawaited(
       announceEvent(
@@ -11695,6 +11705,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   void _applyMemoryPrefs(SharedPreferences prefs) {
     _memory.updateAll((key, value) => 0);
     _memoryOccupied.clear();
+    _rationalMemory.clear();
     final memJson = prefs.getString('memoryVariables');
     if (memJson != null) {
       try {
@@ -11728,6 +11739,33 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         if ((_memory[k] ?? 0) != 0) _memoryOccupied.add(k);
       }
     } catch (_) {}
+    // Verzované přesné hodnoty jsou volitelné. Starší instalace tento klíč
+    // nemají a zůstanou bezpečně pouze numerické; z double nic neodhadujeme.
+    try {
+      final raw = prefs.getString('memoryRationalsV1');
+      if (raw != null) {
+        final root = jsonDecode(raw) as Map<String, dynamic>;
+        if (root['version'] == 1 && root['values'] is Map) {
+          final values = root['values'] as Map;
+          for (final entry in values.entries) {
+            final name = entry.key;
+            final item = entry.value;
+            if (!_memoryOrder.contains(name) ||
+                !_memoryOccupied.contains(name) ||
+                item is! Map) {
+              continue;
+            }
+            final rational = Rational.tryParseStorage(
+              item['n'] as String?,
+              item['d'] as String?,
+            );
+            if (rational != null) _rationalMemory[name] = rational;
+          }
+        }
+      }
+    } catch (_) {
+      _rationalMemory.clear();
+    }
   }
 
   Future<void> _loadStatsData() async {
@@ -11764,6 +11802,24 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           _memoryOccupied.where((k) => _memoryOrder.contains(k)).toList()
             ..sort();
       await prefs.setStringList('memoryOccupied', occ);
+    } catch (_) {}
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final values = <String, Map<String, String>>{};
+      for (final entry in _rationalMemory.entries) {
+        if (!_memoryOccupied.contains(entry.key) ||
+            !_memory.containsKey(entry.key)) {
+          continue;
+        }
+        values[entry.key] = {
+          'n': entry.value.numerator.toString(),
+          'd': entry.value.denominator.toString(),
+        };
+      }
+      await prefs.setString(
+        'memoryRationalsV1',
+        jsonEncode({'version': 1, 'values': values}),
+      );
     } catch (_) {}
   }
 
@@ -13263,9 +13319,13 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   }
 
   Widget _buildDotMatrixDisplay({double fitScale = 1.0}) {
+    final rendered = _renderMemoryOperands(
+      display,
+      _cursorPosition.clamp(0, display.length),
+    );
     String txt = display.isEmpty
         ? (_hasResult ? "" : "_")
-        : "${display.substring(0, _cursorPosition)}_${display.substring(_cursorPosition)}";
+        : "${rendered.text.substring(0, rendered.cursor)}_${rendered.text.substring(rendered.cursor)}";
     final scale = _responsiveScale(context);
     // Vzdušnější rozestupy číslic: základní mezera 0.8 → 1.15 LED jednotky
     // a navíc škálování se systémovým písmem, aby slabozrací uživatelé měli
@@ -13299,6 +13359,63 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       default:
         return label;
     }
+  }
+
+  String _memoryOperandDisplay(String name) {
+    final rational = _rationalMemory[name];
+    final useFraction =
+        _globalResultNotationPreference == ResultNotationPreference.fraction &&
+        rational != null;
+    return useFraction
+        ? rational.toDisplayString()
+        : _formatNumber(_memory[name] ?? 0);
+  }
+
+  @visibleForTesting
+  String renderMemoryExpressionForTest(String expression, int cursor) =>
+      _renderMemoryOperands(expression, cursor).text;
+
+  ({String text, int cursor}) _renderMemoryOperands(
+    String expression,
+    int cursor,
+  ) {
+    final matches = RegExp(r'\b[A-Z]\b').allMatches(expression).where((match) {
+      final name = match.group(0)!;
+      final isExponent =
+          name == 'E' &&
+          match.start > 0 &&
+          match.end + 1 < expression.length &&
+          RegExp(r'\d').hasMatch(expression[match.start - 1]) &&
+          RegExp(r'[+-]\d').hasMatch(expression.substring(match.end));
+      return _memory.containsKey(name) && !isExponent;
+    }).toList();
+    if (matches.isEmpty) return (text: expression, cursor: cursor);
+    final output = StringBuffer();
+    var sourceOffset = 0;
+    var renderedCursor = 0;
+    var cursorMapped = false;
+    for (final match in matches) {
+      output.write(expression.substring(sourceOffset, match.start));
+      if (!cursorMapped && cursor <= match.start) {
+        renderedCursor += cursor - sourceOffset;
+        cursorMapped = true;
+      } else if (!cursorMapped) {
+        renderedCursor += match.start - sourceOffset;
+      }
+      final replacement = _memoryOperandDisplay(match.group(0)!);
+      output.write(replacement);
+      if (cursor >= match.end) {
+        renderedCursor += replacement.length;
+      } else if (cursor > match.start) {
+        renderedCursor += (cursor - match.start).clamp(0, replacement.length);
+        cursorMapped = true;
+      }
+      if (cursor >= match.end) cursorMapped = true;
+      sourceOffset = match.end;
+    }
+    output.write(expression.substring(sourceOffset));
+    if (!cursorMapped) renderedCursor += cursor - sourceOffset;
+    return (text: output.toString(), cursor: renderedCursor);
   }
 
   Widget buildButton(
@@ -18676,6 +18793,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     if (!mounted) return;
     setState(() => _applyMemoryPrefs(prefs));
   }
+
+  @visibleForTesting
+  Future<void> saveMemoryForTest() => _saveMemoryVariables();
 
   @visibleForTesting
   Map<String, double> get memoryForTest => Map.unmodifiable(_memory);

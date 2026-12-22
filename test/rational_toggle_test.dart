@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -256,7 +258,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('STO/RCL roundtrip inserts (n/d)', (tester) async {
+    testWidgets('STO/RCL retains the exact memory symbol', (tester) async {
       final state = await pumpApp(tester);
       await calculate(tester, state, '1/2+1/3');
       state.setDisplayForTest('ANS', 3);
@@ -266,79 +268,151 @@ void main() {
       await tester.pumpAndSettle();
       state.recallMemoryVariable('A');
       await tester.pumpAndSettle();
-      expect(state.displayForTest as String, contains('(5/6)'));
+      expect(state.displayForTest as String, 'A');
+      await calculate(tester, state, 'A');
+      expect(state.lastRationalForTest, rat(5, 6));
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets(
-      'RCL inserts terminating decimals as decimal, integers as int, repeating as (n/d)',
-      (tester) async {
-        final state = await pumpApp(tester);
+    testWidgets('exact memory values survive versioned preference reload', (
+      tester,
+    ) async {
+      final state = await pumpApp(tester);
+      await calculate(tester, state, '100/3');
+      state.clearForTest();
+      await tester.pump();
+      state.setDisplayForTest('100/3', 4);
+      await tester.pump();
+      expect(state.storeCurrentValueToMemory('A'), isTrue);
+      await state.saveMemoryForTest();
 
-        Future<void> checkStoreRecall(
-          String expr,
-          String expectedDisplay,
-          String expectedResult,
-        ) async {
-          state.clearForTest();
-          await tester.pump();
-          state.setDisplayForTest(expr, expr.length);
-          await tester.pump();
-          expect(state.storeCurrentValueToMemory('A'), isTrue);
-          state.clearForTest();
-          await tester.pumpAndSettle();
-          state.recallMemoryVariable('A');
-          await tester.pumpAndSettle();
-          expect(state.displayForTest as String, expectedDisplay);
-          await calculate(tester, state, state.displayForTest as String);
-          expect(state.lastResultForTest as String, expectedResult);
-        }
+      expect(
+        state.renderMemoryExpressionForTest('A', 1),
+        state.formatNumberForTest(100 / 3),
+      );
+      state.setResultNotationPreferenceForTest(
+        ResultNotationPreference.fraction,
+      );
+      await tester.pump();
+      expect(state.renderMemoryExpressionForTest('A', 1), '100/3');
+      state.setResultNotationPreferenceForTest(
+        ResultNotationPreference.decimal,
+      );
+      await tester.pump();
 
-        await checkStoreRecall('23/5', '4.6', '4.6');
-        await checkStoreRecall('1/2', '0.5', '0.5');
-        await checkStoreRecall('3/10', '0.3', '0.3');
-        await checkStoreRecall('7/8', '0.875', '0.875');
-        await checkStoreRecall('-7/8', '-0.875', '-0.875');
-        await checkStoreRecall('42', '42', '42');
-        await checkStoreRecall('5/6', '(5/6)', '0.8(3)');
-        await checkStoreRecall('1/3', '(1/3)', '0.(3)');
+      state.clearMemoryStateForTest();
+      await state.reloadMemoryForTest();
+      expect(state.rationalMemoryForTest['A'], rat(100, 3));
 
-        // Přepsání proměnné novou hodnotou nesmí zanechat zastaralá racionální metadata.
+      state.clearForTest();
+      await tester.pumpAndSettle();
+      state.recallMemoryVariable('A');
+      await tester.pumpAndSettle();
+      expect(state.displayForTest, 'A');
+      await calculate(tester, state, 'A*3');
+      expect(state.lastRationalForTest, rat(100, 1));
+
+      state.clearForTest();
+      await tester.pump();
+      state.setDisplayForTest('sqrt(2)', 7);
+      await tester.pump();
+      expect(state.storeCurrentValueToMemory('A'), isTrue);
+      await state.saveMemoryForTest();
+      state.clearMemoryStateForTest();
+      await state.saveMemoryForTest();
+      await state.reloadMemoryForTest();
+      expect(state.rationalMemoryForTest, isEmpty);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('legacy decimal memory is never promoted to a fraction', (
+      tester,
+    ) async {
+      final state = await pumpApp(tester);
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        'memoryVariables',
+        jsonEncode(<String, double>{'A': 0.3333333333}),
+      );
+      await prefs.setStringList('memoryOccupied', <String>['A']);
+      await prefs.remove('memoryRationalsV1');
+      await state.reloadMemoryForTest();
+      expect(state.rationalMemoryForTest, isEmpty);
+      expect(
+        state.renderMemoryExpressionForTest('A', 1),
+        state.formatNumberForTest(0.3333333333),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('RCL uses exact symbols for terminating and repeating values', (
+      tester,
+    ) async {
+      final state = await pumpApp(tester);
+
+      Future<void> checkStoreRecall(String expr, String expectedDisplay) async {
         state.clearForTest();
         await tester.pump();
-        state.setDisplayForTest('5/6', 3);
-        await tester.pump();
-        expect(state.storeCurrentValueToMemory('A'), isTrue);
-        state.setDisplayForTest('sqrt(2)', 7);
+        state.setDisplayForTest(expr, expr.length);
         await tester.pump();
         expect(state.storeCurrentValueToMemory('A'), isTrue);
         state.clearForTest();
         await tester.pumpAndSettle();
         state.recallMemoryVariable('A');
         await tester.pumpAndSettle();
-        expect(state.displayForTest as String, isNot(contains('5/6')));
-        expect(
-          double.parse(state.displayForTest as String),
-          closeTo(1.4142135, 1e-6),
-        );
-
-        // Zachování matematické správnosti při následném výpočtu s vyvolanou hodnotou.
-        state.clearForTest();
-        await tester.pump();
-        state.setDisplayForTest('23/5', 4);
-        await tester.pump();
-        expect(state.storeCurrentValueToMemory('B'), isTrue);
-        state.clearForTest();
-        await tester.pumpAndSettle();
-        state.recallMemoryVariable('B');
-        state.setDisplayForTest(
-          '${state.displayForTest}*5',
-          ('${state.displayForTest}*5').length,
-        );
+        expect(state.displayForTest as String, expectedDisplay);
         await calculate(tester, state, state.displayForTest as String);
-        expect(state.lastResultForTest as String, '23');
-      },
-    );
+      }
+
+      for (final item in <(String, String)>[
+        ('23/5', 'A'),
+        ('1/2', 'A'),
+        ('3/10', 'A'),
+        ('7/8', 'A'),
+        ('-7/8', 'A'),
+        ('42', 'A'),
+        ('5/6', 'A'),
+        ('1/3', 'A'),
+        ('100/3', 'A'),
+      ]) {
+        await checkStoreRecall(item.$1, item.$2);
+        expect(state.lastRationalForTest, isNotNull);
+      }
+
+      // Přepsání proměnné novou hodnotou nesmí zanechat zastaralá racionální metadata.
+      state.clearForTest();
+      await tester.pump();
+      state.setDisplayForTest('5/6', 3);
+      await tester.pump();
+      expect(state.storeCurrentValueToMemory('A'), isTrue);
+      state.setDisplayForTest('sqrt(2)', 7);
+      await tester.pump();
+      expect(state.storeCurrentValueToMemory('A'), isTrue);
+      state.clearForTest();
+      await tester.pumpAndSettle();
+      state.recallMemoryVariable('A');
+      await tester.pumpAndSettle();
+      expect(state.displayForTest as String, 'A');
+      await calculate(tester, state, 'A');
+      expect(state.lastRationalForTest, isNull);
+      expect(state.lastNumericForTest, closeTo(1.4142135, 1e-6));
+
+      // Zachování matematické správnosti při následném výpočtu s vyvolanou hodnotou.
+      state.clearForTest();
+      await tester.pump();
+      state.setDisplayForTest('23/5', 4);
+      await tester.pump();
+      expect(state.storeCurrentValueToMemory('B'), isTrue);
+      state.clearForTest();
+      await tester.pumpAndSettle();
+      state.recallMemoryVariable('B');
+      state.setDisplayForTest(
+        '${state.displayForTest}*5',
+        ('${state.displayForTest}*5').length,
+      );
+      await calculate(tester, state, state.displayForTest as String);
+      expect(state.lastResultForTest as String, '23');
+    });
 
     testWidgets('history stores rn/rd and inserts (n/d)', (tester) async {
       final state = await pumpApp(tester);

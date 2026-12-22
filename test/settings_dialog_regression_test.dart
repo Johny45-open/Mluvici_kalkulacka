@@ -65,6 +65,114 @@ void main() {
   }
 
   group('Settings dialog regression', () {
+    testWidgets('result radio options expose full contextual names', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'modeQuestionAsked': true,
+        'quickSetupCompleted': true,
+      });
+      mockChannels();
+      final state = await pumpAppEarly(tester);
+      await tester.pumpAndSettle();
+      state.showAccessibilityDialogForTest();
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+      final globalHeader = find.text('Global settings');
+      await tester.tap(
+        globalHeader.evaluate().isNotEmpty
+            ? globalHeader
+            : find.text('Globální nastavení'),
+      );
+      await tester.pumpAndSettle();
+
+      final labels = find
+          .byWidgetPredicate((widget) => widget is RadioListTile)
+          .evaluate()
+          .map((element) => (element.widget as RadioListTile<dynamic>).title)
+          .whereType<Text>()
+          .map((text) => text.semanticsLabel ?? text.data ?? '')
+          .toList();
+      expect(
+        labels,
+        contains(
+          anyOf(
+            'Vzhled výsledkového displeje: Segmentový',
+            'Result display appearance: Segment',
+          ),
+        ),
+      );
+      expect(
+        labels,
+        contains(
+          anyOf(
+            'Výchozí tvar výsledku: Desetinně',
+            'Default result notation: Decimal',
+          ),
+        ),
+      );
+      expect(
+        labels,
+        contains(
+          anyOf(
+            'Formát přesného výsledku v historii: Číselně',
+            'Exact result format in history: Numeric',
+          ),
+        ),
+      );
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('result setting change publishes one complete confirmation', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'modeQuestionAsked': true,
+        'quickSetupCompleted': true,
+      });
+      mockChannels();
+      final state = await pumpAppEarly(tester);
+      await tester.pumpAndSettle();
+      await state.updateGlobalSettingsForTest(
+        (GlobalSettings settings) =>
+            settings.copyWith(screenReaderMode: ScreenReaderMode.on),
+      );
+      await tester.pumpAndSettle();
+      state.showAccessibilityDialogForTest();
+      await tester.pumpAndSettle();
+      final globalHeader = find.text('Global settings');
+      await tester.tap(
+        globalHeader.evaluate().isNotEmpty
+            ? globalHeader
+            : find.text('Globální nastavení'),
+      );
+      await tester.pumpAndSettle();
+
+      final target = find.byWidgetPredicate(
+        (widget) =>
+            widget is RadioListTile &&
+            widget.value.toString().contains('ResultDisplayMode.text'),
+      );
+      expect(target, findsOneWidget);
+      await tester.ensureVisible(target);
+      await tester.pumpAndSettle();
+      final before = state.publishedAnnouncementCountForTest as int;
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+
+      expect(state.publishedAnnouncementCountForTest, before + 1);
+      expect(
+        state.lastAnnouncementForTest,
+        anyOf(
+          contains('Result display appearance changed to Math text'),
+          contains('Vzhled výsledkového displeje změněn na Matematický text'),
+        ),
+      );
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets(
       'Run guide button opens help without changing display or profile',
       (tester) async {
