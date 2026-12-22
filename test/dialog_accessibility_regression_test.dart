@@ -78,6 +78,41 @@ void main() {
 
   group('Regrese přístupnosti dialogů (Windows)', () {
     testWidgets(
+      'Windows + ON: Nápověda po ustálení fokusu odešle celý obsah každé karty přes accessibility kanál',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final announcements = captureWindowsAnnouncements();
+        final state = await pumpApp(tester, mode: ScreenReaderMode.on);
+
+        state.showTutorialDialogForTest();
+        await tester.pumpAndSettle();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        final openingMessages = announcements
+            .where((message) => message.contains('Návod otevřen.'))
+            .toList();
+        expect(openingMessages, hasLength(1));
+        expect(openingMessages.single, contains('Základní ovládání:'));
+        expect(openingMessages.single, contains('Globální zkratky:'));
+        expect(ttsLog, isEmpty);
+
+        announcements.clear();
+        await tester.tap(find.text('Čtečka obrazovky'));
+        await tester.pumpAndSettle();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        final selectedMessages = announcements
+            .where((message) => message.startsWith('Karta 2 z 11:'))
+            .toList();
+        expect(selectedMessages, hasLength(1));
+        expect(selectedMessages.single, contains('Režim čtečky obrazovky'));
+        expect(selectedMessages.single, contains('Omezení a tipy:'));
+        expect(ttsLog, isEmpty);
+      },
+    );
+
+    testWidgets(
       'Globální nastavení má jednu zastávku Tab, ovládá se klávesnicí a zachovává sémantiku',
       (tester) async {
         debugDefaultTargetPlatformOverride = TargetPlatform.windows;

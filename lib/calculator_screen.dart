@@ -21587,6 +21587,7 @@ class _TutorialDialogState extends State<_TutorialDialog>
   late final TabController _tabController;
   final ScrollController _scrollController = ScrollController();
   int? _focusedTabIndex;
+  int _tutorialAnnouncementGeneration = 0;
   late final FocusNode _prevButtonFocusNode;
   late final FocusNode _nextButtonFocusNode;
 
@@ -21599,18 +21600,7 @@ class _TutorialDialogState extends State<_TutorialDialog>
     _nextButtonFocusNode = FocusNode(skipTraversal: true);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final label = widget.tabs.first.label;
-      final text = widget.tabs.first.text;
-      unawaited(
-        widget.parent.announceEvent(
-          widget.parent._s(
-            'Návod otevřen. Karta 1 z ${widget.tabs.length}: $label. $text',
-            'Guide opened. Tab 1 of ${widget.tabs.length}: $label. $text',
-          ),
-          category: SpeechCategory.navigation,
-          interruptCurrentSpeech: true,
-        ),
-      );
+      _announceTutorialTab(opening: true);
     });
     // Po otevření dialogu zajisti, že fokus bude na první záložce (jediný Tab stop na záložku → InkWell).
     // Bez vlastních FocusNode s autofocus TabBar nezíská fokus automaticky.
@@ -21643,21 +21633,47 @@ class _TutorialDialogState extends State<_TutorialDialog>
   void _onTabChanged() {
     if (!_tabController.indexIsChanging) {
       setState(() {});
-      final label = widget.tabs[_tabController.index].label;
-      // R-architektura: jedna navigační hláška jednotným kanálem
-      // (přímé deprecated SemanticsService.announce odstraněno).
-      unawaited(
-        widget.parent.announceEvent(
-          widget.parent._s(
-            'Karta ${_tabController.index + 1} z ${widget.tabs.length}: $label. ${widget.tabs[_tabController.index].text}',
-            'Tab ${_tabController.index + 1} of ${widget.tabs.length}: $label. ${widget.tabs[_tabController.index].text}',
-          ),
-          category: SpeechCategory.navigation,
-        ),
-      );
+      _announceTutorialTab();
       if (_scrollController.hasClients) {
         _scrollController.jumpTo(0);
       }
+    }
+  }
+
+  void _announceTutorialTab({bool opening = false}) {
+    final generation = ++_tutorialAnnouncementGeneration;
+    final index = _tabController.index;
+    final label = widget.tabs[index].label;
+    final text = widget.tabs[index].text;
+    final message = opening
+        ? widget.parent._s(
+            'Návod otevřen. Karta 1 z ${widget.tabs.length}: $label. $text',
+            'Guide opened. Tab 1 of ${widget.tabs.length}: $label. $text',
+          )
+        : widget.parent._s(
+            'Karta ${index + 1} z ${widget.tabs.length}: $label. $text',
+            'Tab ${index + 1} of ${widget.tabs.length}: $label. $text',
+          );
+
+    // Windows may deliver the dialog's initial focus/route events after the
+    // first frame. Let those settle before sending the full card through the
+    // Flutter accessibility bridge, or NVDA can replace/interrupt the alert.
+    // Android keeps its existing immediate live-region announcement path.
+    void publish() {
+      if (!mounted || generation != _tutorialAnnouncementGeneration) return;
+      unawaited(
+        widget.parent.announceEvent(
+          message,
+          category: SpeechCategory.navigation,
+          interruptCurrentSpeech: opening,
+        ),
+      );
+    }
+
+    if (defaultTargetPlatform == TargetPlatform.windows) {
+      Future<void>.delayed(const Duration(milliseconds: 250), publish);
+    } else {
+      publish();
     }
   }
 
