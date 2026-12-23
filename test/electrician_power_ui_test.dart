@@ -78,6 +78,42 @@ void main() {
   });
 
   group('Elektrotecký režim – stejnosměrný výkon (PWR_P)', () {
+    testWidgets(
+      'opakované čtení zachová výslovnost výkonu po výběru jiné operace',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        final state = await pumpAppInTest(tester);
+        state.switchModeForTest(CalculatorMode.electrician);
+        await tester.pumpAndSettle();
+        await tapButton(tester, 'PWR_P');
+        await tapButton(tester, 'Napětí a proud (U × I)');
+        await tapButton(tester, 'Použít vybraný výpočet');
+        await calculate(tester, state, '23;1');
+
+        expect(state.lastResultForTest, '23 W');
+        final expectedSpeech = state.currentResultSpeechForTest() as String;
+        expect(expectedSpeech, contains('wattů'));
+        await tester.ensureVisible(find.text('OHM_V'));
+        await tester.tap(find.text('OHM_V'));
+        await tester.pumpAndSettle();
+        expect(
+          state.selectedElectricianCalculationForTest,
+          ElectricianCalculation.voltage,
+        );
+        ttsLog.clear();
+        final readButton = find.bySemanticsLabel('Přečíst výsledek');
+        expect(readButton, findsOneWidget);
+        await tester.tap(readButton);
+        await tester.pumpAndSettle();
+
+        expect(ttsLog, hasLength(1));
+        expect(ttsLog.single, expectedSpeech);
+        expect(ttsLog.single, isNot(contains('voltů')));
+        expect(tester.takeException(), isNull);
+        semantics.dispose();
+      },
+    );
+
     testWidgets('výchozí kategorie a varianty jsou připravené před oznámením', (
       tester,
     ) async {

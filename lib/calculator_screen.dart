@@ -1241,6 +1241,10 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   // překlíčuje _lastExactKey.
   int _resultGeneration = 0;
   int _lastExactGeneration = -1;
+  // Kompletní hlasová podoba posledního elektrotechnického výsledku.
+  // Generace brání použití po chybě, vymazání nebo obnovení zadání.
+  String? _electricianResultSpeech;
+  int _electricianResultSpeechGeneration = -1;
   // --- Prezentační zlomkový náhled (DEC <-> a/b) ---
   // Čistě prezentační stav: _fractionOverride nikdy nepřepisuje _lastResult,
   // _lastNumericValue, ANS, historii ani exact metadata. Význam:
@@ -2988,6 +2992,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         _lastExactKey = '';
         _resultGeneration++;
         _lastExactGeneration = _resultGeneration;
+        _electricianResultSpeech = null;
+        _electricianResultSpeechGeneration = -1;
         _recomputePendingResult();
         _lastValidPendingString = null;
       });
@@ -3033,6 +3039,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       _lastExactKey = '';
       _resultGeneration++;
       _lastExactGeneration = _resultGeneration;
+      _electricianResultSpeech = null;
+      _electricianResultSpeechGeneration = -1;
       _recomputePendingResult();
       _lastValidPendingString = null;
       variantRestored = _restoreElectricianVariant(entry, operation: operation);
@@ -6193,6 +6201,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       _lastExactKey = '';
       _resultGeneration++;
       _lastExactGeneration = _resultGeneration;
+      _electricianResultSpeech = null;
+      _electricianResultSpeechGeneration = -1;
       _recomputePendingResult();
       _lastValidPendingString = null;
     });
@@ -7792,6 +7802,11 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         spoken = '$spoken $fractionSuffix';
       }
 
+      if (_currentMode == CalculatorMode.electrician) {
+        _electricianResultSpeech = spoken;
+        _electricianResultSpeechGeneration = _resultGeneration;
+      }
+
       // R2/R4: jediná výsledková hláška jednotným kanálem.
       // Při aktivní čtečce oznamuje změna displeje (liveRegion) –
       // žádné paralelní vlastní TTS přes čtečku.
@@ -7861,6 +7876,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         _lastExactKey = '';
         _resultGeneration++;
         _lastExactGeneration = _resultGeneration;
+        _electricianResultSpeech = null;
+        _electricianResultSpeechGeneration = -1;
         // Nech pending pro opravu, ale pokud byl prázdný, vyčisti
       });
       // R4: chyba jednou, jejím kanálem (při SR liveRegion, jinak TTS).
@@ -9053,6 +9070,11 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       final s = _displayFractionString;
       if (s != null) return s.replaceAll('/', _s(' lomeno ', ' over '));
     }
+    if (_electricianResultSpeech != null &&
+        _electricianResultSpeechGeneration == _resultGeneration &&
+        _lastResult != 'Error') {
+      return _electricianResultSpeech!;
+    }
     if (_isForceDecimalActive) {
       if (_lastResult == 'Error') return _s('Chyba', 'Error');
       return _spokenForDisplay(_numericDisplayResult);
@@ -9293,6 +9315,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         _lastExactKey = '';
         _resultGeneration++;
         _lastExactGeneration = _resultGeneration;
+        _electricianResultSpeech = null;
+        _electricianResultSpeechGeneration = -1;
       });
       _addToHistory(
         '${value.toString()} $_unitFrom → $_unitTo',
@@ -9999,7 +10023,12 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   /// Znovu oznámí poslední úspěšně vypočítaný výsledek přes centrální
   /// hlasový kanál. `_hasResult` zahrnuje i chybu, proto ji odmítáme zvlášť.
   Future<void> _readCurrentResult() {
-    final hasValidResult = _hasResult && _lastResult != 'Error';
+    final hasStoredElectricianResult =
+        _electricianResultSpeech != null &&
+        _electricianResultSpeechGeneration == _resultGeneration &&
+        _lastResult != 'Error';
+    final hasValidResult =
+        (_hasResult || hasStoredElectricianResult) && _lastResult != 'Error';
     final message = hasValidResult
         ? _currentResultSpeech()
         : _l10n.infoNoResult;
