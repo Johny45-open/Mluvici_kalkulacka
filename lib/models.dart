@@ -467,6 +467,10 @@ class CalculationHistoryEntry {
   final String? originalInput;
   final String? electricianOperation;
   final String? electricianVariant;
+  final String? conversionCategory;
+  final String? conversionFrom;
+  final String? conversionTo;
+  final double? conversionInputValue;
   final bool success;
   final String? errorMessage;
 
@@ -483,6 +487,10 @@ class CalculationHistoryEntry {
     this.originalInput,
     this.electricianOperation,
     this.electricianVariant,
+    this.conversionCategory,
+    this.conversionFrom,
+    this.conversionTo,
+    this.conversionInputValue,
     this.success = true,
     this.errorMessage,
   });
@@ -516,6 +524,10 @@ class CalculationHistoryEntry {
     String? originalInput,
     String? electricianOperation,
     String? electricianVariant,
+    String? conversionCategory,
+    String? conversionFrom,
+    String? conversionTo,
+    double? conversionInputValue,
     bool success = true,
     String? errorMessage,
   }) {
@@ -532,6 +544,10 @@ class CalculationHistoryEntry {
       originalInput: originalInput,
       electricianOperation: electricianOperation,
       electricianVariant: electricianVariant,
+      conversionCategory: conversionCategory,
+      conversionFrom: conversionFrom,
+      conversionTo: conversionTo,
+      conversionInputValue: conversionInputValue,
       success: success,
       errorMessage: errorMessage,
     );
@@ -551,6 +567,10 @@ class CalculationHistoryEntry {
     if (originalInput != null) 'input': originalInput,
     if (electricianOperation != null) 'elecOp': electricianOperation,
     if (electricianVariant != null) 'elecVariant': electricianVariant,
+    if (conversionCategory != null) 'convCat': conversionCategory,
+    if (conversionFrom != null) 'convFrom': conversionFrom,
+    if (conversionTo != null) 'convTo': conversionTo,
+    if (conversionInputValue != null) 'convIn': conversionInputValue,
     if (!success) 'ok': false,
     if (errorMessage != null) 'error': errorMessage,
   };
@@ -574,6 +594,10 @@ class CalculationHistoryEntry {
       originalInput: asString(json['input']),
       electricianOperation: asString(json['elecOp']),
       electricianVariant: asString(json['elecVariant']),
+      conversionCategory: asString(json['convCat']),
+      conversionFrom: asString(json['convFrom']),
+      conversionTo: asString(json['convTo']),
+      conversionInputValue: asDouble(json['convIn']),
       success: json['ok'] != false,
       errorMessage: asString(json['error']),
     );
@@ -590,6 +614,10 @@ class CalculationHistoryEntry {
         originalInput != null ||
         electricianOperation != null ||
         electricianVariant != null ||
+        conversionCategory != null ||
+        conversionFrom != null ||
+        conversionTo != null ||
+        conversionInputValue != null ||
         !success ||
         errorMessage != null) {
       return jsonEncode(toJson());

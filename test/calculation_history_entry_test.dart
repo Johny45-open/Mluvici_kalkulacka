@@ -56,4 +56,53 @@ void main() {
     expect(successRestored.originalInput, '230;2;30');
     expect(successRestored.electricianVariant, 'reactive');
   });
+
+  test('currency and unit conversion entries round trip and keep legacy compatibility', () {
+    final currency = CalculationHistoryEntry.fromSurd(
+      '100.0 CZK → EUR',
+      '4.073',
+      numericValue: 4.073,
+      mode: 'currency',
+      conversionFrom: 'CZK',
+      conversionTo: 'EUR',
+      conversionInputValue: 100.0,
+    );
+    final currencyRestored = CalculationHistoryEntry.fromStorageString(
+      currency.toStorageString(),
+    );
+    expect(currencyRestored.mode, 'currency');
+    expect(currencyRestored.conversionCategory, isNull);
+    expect(currencyRestored.conversionFrom, 'CZK');
+    expect(currencyRestored.conversionTo, 'EUR');
+    expect(currencyRestored.conversionInputValue, 100.0);
+    expect(currencyRestored.resultDouble, 4.073);
+
+    final unit = CalculationHistoryEntry.fromSurd(
+      '2.0 W → kW',
+      '0.002',
+      numericValue: 0.002,
+      mode: 'unitConversion',
+      conversionCategory: 'Výkon',
+      conversionFrom: 'W',
+      conversionTo: 'kW',
+      conversionInputValue: 2.0,
+    );
+    final unitRestored = CalculationHistoryEntry.fromStorageString(
+      unit.toStorageString(),
+    );
+    expect(unitRestored.mode, 'unitConversion');
+    expect(unitRestored.conversionCategory, 'Výkon');
+    expect(unitRestored.conversionFrom, 'W');
+    expect(unitRestored.conversionTo, 'kW');
+    expect(unitRestored.conversionInputValue, 2.0);
+    expect(unitRestored.resultDouble, 0.002);
+
+    final legacyCurrency = CalculationHistoryEntry.fromStorageString(
+      '100.0 CZK → EUR|4.073',
+    );
+    expect(legacyCurrency.mode, isNull);
+    expect(legacyCurrency.conversionFrom, isNull);
+    expect(legacyCurrency.expression, '100.0 CZK → EUR');
+    expect(legacyCurrency.numericResult, '4.073');
+  });
 }

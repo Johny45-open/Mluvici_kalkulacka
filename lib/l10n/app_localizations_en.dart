@@ -108,7 +108,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tutorialElectrician => 'Electrical mode – Ohm\'s law, DC and AC power, reactance, and wire resistance.\n\nButtons: OHM_V (U) OHM_I (I) OHM_R (resistance – choose the calculation method after pressing) PWR_P (DC power) AC_PWR (AC power) REACT_XC (capacitive reactance) REACT_XL (inductive reactance) C ; 7 8 9 / 4 5 6 * 1 2 3 - 0 . DEL + ANS =.\nFirst choose what to calculate, then enter values separated by ; and press =.\nU = I×R, I = U/R, R = U/I. Result is announced with unit and prefix (milli/kilo/mega). Division by zero is announced.\nOHM_R – wire resistance R = ρ × l / S: after pressing OHM_R, first choose “Wire resistance”, then enter resistivity ρ in Ω·mm²/m, conductor length l in metres, and conductor cross-section S in mm², separated by semicolons in the order ρ;l;S, e.g. 0.0175;100;2.5 → 0.7 Ω. Cross-section S must be greater than zero; resistivity and length must not be negative. The user enters resistivity; the app does not list material tables (copper, aluminium).\nPWR_P – DC power: first choose the known quantities (voltage & current P = U×I, current & resistance P = I²×R, voltage & resistance P = U²/R), then enter two values separated by ; e.g. 12;4 → 48 W.\nAC_PWR – single-phase AC power (U and I are RMS values, angle φ in degrees):\n- Active power P = U × I × cos φ [W]: enter U;I;φ, e.g. 230;2;30 → 398.37 W.\n- Apparent power S = U × I [VA]: enter U;I, e.g. 230;2 → 460 VA.\n- Reactive power Q = U × I × sin φ [var]: enter U;I;φ, e.g. 230;2;30 → 230 var. Positive φ means inductive (+Q), negative φ means capacitive (−Q).\nREACT_XC – capacitive reactance Xc = 1/(2πfC): enter frequency in hertz and capacitance in microfarads, e.g. 50;100 → 31.83 Ω.\nREACT_XL – inductive reactance XL = 2πfL: enter frequency in hertz and inductance in millihenries, e.g. 50;100 → 31.42 Ω.';
 
   @override
-  String get tutorialUnit => 'Unit conversion mode.\n\nCategories: Length, Mass, Area, Volume, Pressure, Time, Voltage, Current, Resistance, Power.\nOn the main screen pick category, From and To units (e.g. m → km), enter a number and press CONVERT or =. Result is announced and added to history (\"Converted from … to …\").\nKeyboard is numeric only (C 0-9 . DEL =).';
+  String get tutorialUnit => 'Unit conversion mode.\n\nCategories: Length, Mass, Area, Volume, Pressure, Time, Voltage, Current, Resistance, Power, Temperature, Speed.\nOn the main screen pick category, From and To units (e.g. m → km), enter a number and press CONVERT or =. Result is announced and added to history (\"Converted from … to …\").\nKeyboard is numeric only (C 0-9 . DEL =).';
 
   @override
   String get tutorialTime => 'Time mode – HH:MM[:SS].\n\nButtons: C : DEL / 7 8 9 * 4 5 6 - 1 2 3 + 0 ; NOW =.\nFormat: 12:34 or 12:34:56. Operators + - add/subtract, ; = DIFF (absolute difference). NOW inserts current time. Advanced: TO_SEC (time→seconds), TO_HMS (seconds→time), DIFF. Example: 02:30 + 01:45 = 04:15:00.';
@@ -1370,6 +1370,78 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get currencyNameJPY => 'Japanese yen';
+
+  @override
+  String get currencyNameAUD => 'Australian dollar';
+
+  @override
+  String get currencyNameBGN => 'Bulgarian lev';
+
+  @override
+  String get currencyNameBRL => 'Brazilian real';
+
+  @override
+  String get currencyNameCAD => 'Canadian dollar';
+
+  @override
+  String get currencyNameCNY => 'Chinese yuan';
+
+  @override
+  String get currencyNameDKK => 'Danish krone';
+
+  @override
+  String get currencyNameHKD => 'Hong Kong dollar';
+
+  @override
+  String get currencyNameIDR => 'Indonesian rupiah';
+
+  @override
+  String get currencyNameILS => 'Israeli new shekel';
+
+  @override
+  String get currencyNameINR => 'Indian rupee';
+
+  @override
+  String get currencyNameISK => 'Icelandic króna';
+
+  @override
+  String get currencyNameKRW => 'South Korean won';
+
+  @override
+  String get currencyNameMXN => 'Mexican peso';
+
+  @override
+  String get currencyNameMYR => 'Malaysian ringgit';
+
+  @override
+  String get currencyNameNOK => 'Norwegian krone';
+
+  @override
+  String get currencyNameNZD => 'New Zealand dollar';
+
+  @override
+  String get currencyNamePHP => 'Philippine peso';
+
+  @override
+  String get currencyNameRON => 'Romanian leu';
+
+  @override
+  String get currencyNameSEK => 'Swedish krona';
+
+  @override
+  String get currencyNameSGD => 'Singapore dollar';
+
+  @override
+  String get currencyNameTHB => 'Thai baht';
+
+  @override
+  String get currencyNameTRY => 'Turkish lira';
+
+  @override
+  String get currencyNameXDR => 'special drawing rights';
+
+  @override
+  String get currencyNameZAR => 'South African rand';
 
   @override
   String get timeNow => 'NOW';

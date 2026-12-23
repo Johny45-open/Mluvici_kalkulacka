@@ -293,7 +293,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutorialUnit.
   ///
   /// In en, this message translates to:
-  /// **'Unit conversion mode.\n\nCategories: Length, Mass, Area, Volume, Pressure, Time, Voltage, Current, Resistance, Power.\nOn the main screen pick category, From and To units (e.g. m → km), enter a number and press CONVERT or =. Result is announced and added to history (\"Converted from … to …\").\nKeyboard is numeric only (C 0-9 . DEL =).'**
+  /// **'Unit conversion mode.\n\nCategories: Length, Mass, Area, Volume, Pressure, Time, Voltage, Current, Resistance, Power, Temperature, Speed.\nOn the main screen pick category, From and To units (e.g. m → km), enter a number and press CONVERT or =. Result is announced and added to history (\"Converted from … to …\").\nKeyboard is numeric only (C 0-9 . DEL =).'**
   String get tutorialUnit;
 
   /// No description provided for @tutorialTime.
@@ -2581,6 +2581,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Japanese yen'**
   String get currencyNameJPY;
+
+  /// No description provided for @currencyNameAUD.
+  ///
+  /// In en, this message translates to:
+  /// **'Australian dollar'**
+  String get currencyNameAUD;
+
+  /// No description provided for @currencyNameBGN.
+  ///
+  /// In en, this message translates to:
+  /// **'Bulgarian lev'**
+  String get currencyNameBGN;
+
+  /// No description provided for @currencyNameBRL.
+  ///
+  /// In en, this message translates to:
+  /// **'Brazilian real'**
+  String get currencyNameBRL;
+
+  /// No description provided for @currencyNameCAD.
+  ///
+  /// In en, this message translates to:
+  /// **'Canadian dollar'**
+  String get currencyNameCAD;
+
+  /// No description provided for @currencyNameCNY.
+  ///
+  /// In en, this message translates to:
+  /// **'Chinese yuan'**
+  String get currencyNameCNY;
+
+  /// No description provided for @currencyNameDKK.
+  ///
+  /// In en, this message translates to:
+  /// **'Danish krone'**
+  String get currencyNameDKK;
+
+  /// No description provided for @currencyNameHKD.
+  ///
+  /// In en, this message translates to:
+  /// **'Hong Kong dollar'**
+  String get currencyNameHKD;
+
+  /// No description provided for @currencyNameIDR.
+  ///
+  /// In en, this message translates to:
+  /// **'Indonesian rupiah'**
+  String get currencyNameIDR;
+
+  /// No description provided for @currencyNameILS.
+  ///
+  /// In en, this message translates to:
+  /// **'Israeli new shekel'**
+  String get currencyNameILS;
+
+  /// No description provided for @currencyNameINR.
+  ///
+  /// In en, this message translates to:
+  /// **'Indian rupee'**
+  String get currencyNameINR;
+
+  /// No description provided for @currencyNameISK.
+  ///
+  /// In en, this message translates to:
+  /// **'Icelandic króna'**
+  String get currencyNameISK;
+
+  /// No description provided for @currencyNameKRW.
+  ///
+  /// In en, this message translates to:
+  /// **'South Korean won'**
+  String get currencyNameKRW;
+
+  /// No description provided for @currencyNameMXN.
+  ///
+  /// In en, this message translates to:
+  /// **'Mexican peso'**
+  String get currencyNameMXN;
+
+  /// No description provided for @currencyNameMYR.
+  ///
+  /// In en, this message translates to:
+  /// **'Malaysian ringgit'**
+  String get currencyNameMYR;
+
+  /// No description provided for @currencyNameNOK.
+  ///
+  /// In en, this message translates to:
+  /// **'Norwegian krone'**
+  String get currencyNameNOK;
+
+  /// No description provided for @currencyNameNZD.
+  ///
+  /// In en, this message translates to:
+  /// **'New Zealand dollar'**
+  String get currencyNameNZD;
+
+  /// No description provided for @currencyNamePHP.
+  ///
+  /// In en, this message translates to:
+  /// **'Philippine peso'**
+  String get currencyNamePHP;
+
+  /// No description provided for @currencyNameRON.
+  ///
+  /// In en, this message translates to:
+  /// **'Romanian leu'**
+  String get currencyNameRON;
+
+  /// No description provided for @currencyNameSEK.
+  ///
+  /// In en, this message translates to:
+  /// **'Swedish krona'**
+  String get currencyNameSEK;
+
+  /// No description provided for @currencyNameSGD.
+  ///
+  /// In en, this message translates to:
+  /// **'Singapore dollar'**
+  String get currencyNameSGD;
+
+  /// No description provided for @currencyNameTHB.
+  ///
+  /// In en, this message translates to:
+  /// **'Thai baht'**
+  String get currencyNameTHB;
+
+  /// No description provided for @currencyNameTRY.
+  ///
+  /// In en, this message translates to:
+  /// **'Turkish lira'**
+  String get currencyNameTRY;
+
+  /// No description provided for @currencyNameXDR.
+  ///
+  /// In en, this message translates to:
+  /// **'special drawing rights'**
+  String get currencyNameXDR;
+
+  /// No description provided for @currencyNameZAR.
+  ///
+  /// In en, this message translates to:
+  /// **'South African rand'**
+  String get currencyNameZAR;
 
   /// No description provided for @timeNow.
   ///

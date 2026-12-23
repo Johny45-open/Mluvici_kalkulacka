@@ -158,5 +158,72 @@ void main() {
       );
       await tester.pump(const Duration(seconds: 1));
     });
+
+    testWidgets('CNB meny maji lokalizovane nazvy i hlasove tvary v historii', (
+      tester,
+    ) async {
+      final state = await pumpCurrency(tester);
+      state.addHistoryEntryForTest(
+        CalculationHistoryEntry.fromSurd(
+          '10.0 AUD → DKK',
+          '46.5',
+          numericValue: 46.5,
+          mode: 'currency',
+          conversionFrom: 'AUD',
+          conversionTo: 'DKK',
+          conversionInputValue: 10.0,
+        ),
+      );
+      state.addHistoryEntryForTest(
+        CalculationHistoryEntry.fromSurd(
+          '2.0 PHP → ISK',
+          '4.8',
+          numericValue: 4.8,
+          mode: 'currency',
+          conversionFrom: 'PHP',
+          conversionTo: 'ISK',
+          conversionInputValue: 2.0,
+        ),
+      );
+
+      final semantics = tester.ensureSemantics();
+      state.showHistoryDialogForTest();
+      await tester.pumpAndSettle();
+
+      final labels = <String>[];
+      final root =
+          tester.binding.pipelineOwner.semanticsOwner?.rootSemanticsNode;
+      void visit(dynamic node) {
+        final label = node.label as String?;
+        if (label != null && label.isNotEmpty) labels.add(label);
+        node.visitChildren((dynamic child) {
+          visit(child);
+          return true;
+        });
+      }
+
+      if (root != null) visit(root);
+
+      expect(
+        labels.any(
+          (l) => l.contains(
+            'Převod měny: 10 australských dolarů na 46,5 dánské koruny.',
+          ),
+        ),
+        isTrue,
+        reason: 'Labels: $labels',
+      );
+      expect(
+        labels.any(
+          (l) => l.contains(
+            'Převod měny: 2 filipínská pesa na 4,8 islandské koruny.',
+          ),
+        ),
+        isTrue,
+        reason: 'Labels: $labels',
+      );
+      semantics.dispose();
+      await tester.pump(const Duration(seconds: 1));
+    });
   });
 }

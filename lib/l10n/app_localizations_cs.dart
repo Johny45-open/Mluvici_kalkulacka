@@ -108,7 +108,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get tutorialElectrician => 'Režim Elektro – Ohmův zákon, stejnosměrný a střídavý výkon, reaktance a odpor vodiče.\n\nTlačítka: OHM_V (U) OHM_I (I) OHM_R (odpor – po stisku zvolte způsob výpočtu) PWR_P (stejnosměrný výkon) AC_PWR (střídavý výkon) REACT_XC (kapacitní reaktance) REACT_XL (induktivní reaktance) C ; 7 8 9 / 4 5 6 * 1 2 3 - 0 . DEL + ANS =.\nNejprve zvolte co počítat, pak zadejte hodnoty oddělené ; a stiskněte =.\nU = I×R, I = U/R, R = U/I. Výsledek se ohlásí s jednotkou a prefixem (mili/kilo/mega). Chyba dělení nulou se ohlásí.\nOHM_R – odpor vodiče R = ρ × l / S: po stisku OHM_R nejprve zvolte „Odpor vodiče“, pak zadejte měrný elektrický odpor ρ v Ω·mm²/m, délku vodiče l v metrech a průřez vodiče S v mm², oddělené středníkem v pořadí ρ;l;S, např. 0,0175;100;2,5 → 0,7 Ω. Průřez S musí být větší než nula, měrný odpor a délka nesmějí být záporné. Měrný odpor zadává uživatel; tabulky materiálů (měď, hliník) aplikace neuvádí.\nPWR_P – stejnosměrný výkon: nejprve zvolte kombinaci známých veličin (napětí a proud P = U×I, proud a odpor P = I²×R, napětí a odpor P = U²/R), pak zadejte dvě hodnoty oddělené středníkem, např. 12;4 → 48 W.\nAC_PWR – jednofázový střídavý výkon (U a I jsou efektivní hodnoty RMS, úhel φ ve stupních):\n- Činný výkon P = U × I × cos φ [W]: zadejte U;I;φ, např. 230;2;30 → 398,37 W.\n- Zdánlivý výkon S = U × I [VA]: zadejte U;I, např. 230;2 → 460 VA.\n- Jalový výkon Q = U × I × sin φ [var]: zadejte U;I;φ, např. 230;2;30 → 230 var. Kladné φ znamená induktivní charakter (+Q), záporné φ kapacitní charakter (−Q).\nREACT_XC – kapacitní reaktance Xc = 1/(2πfC): zadejte frekvenci v hertzech a kapacitu v mikrofaradech, např. 50;100 → 31,83 Ω.\nREACT_XL – induktivní reaktance XL = 2πfL: zadejte frekvenci v hertzech a indukčnost v milihenrych, např. 50;100 → 31,42 Ω.';
 
   @override
-  String get tutorialUnit => 'Režim Převody jednotek.\n\nKategorie: Délka, Hmotnost, Plocha, Objem, Tlak, Čas, Napětí, Proud, Odpor, Výkon.\nNa hlavní obrazovce vyberte kategorii, jednotku Z a Na (např. m → km), zadejte číslo a stiskněte PŘEVÉST nebo =. Výsledek se ohlásí i zapíše do historie (\"Převedeno z … na …\").\nKlávesnice v tomto režimu jen číselná (C 0-9 . DEL =).';
+  String get tutorialUnit => 'Režim Převody jednotek.\n\nKategorie: Délka, Hmotnost, Plocha, Objem, Tlak, Čas, Napětí, Proud, Odpor, Výkon, Teplota, Rychlost.\nNa hlavní obrazovce vyberte kategorii, jednotku Z a Na (např. m → km), zadejte číslo a stiskněte PŘEVÉST nebo =. Výsledek se ohlásí i zapíše do historie (\"Převedeno z … na …\").\nKlávesnice v tomto režimu jen číselná (C 0-9 . DEL =).';
 
   @override
   String get tutorialTime => 'Režim Čas – práce s HH:MM[:SS].\n\nTlačítka: C : DEL / 7 8 9 * 4 5 6 - 1 2 3 + 0 ; NOW =.\nFormát: 12:34 nebo 12:34:56. Operátory + - přičítají/odečítají časy, ; = ROZDÍL (absolutní rozdíl). NOW/TEĎ vloží aktuální čas. Pokročilé: TO_SEC (čas→sekundy), TO_HMS/NA ČAS (sekundy→čas), DIFF. Příklad: 02:30 + 01:45 = 04:15:00.';
@@ -1370,6 +1370,78 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get currencyNameJPY => 'japonský jen';
+
+  @override
+  String get currencyNameAUD => 'australský dolar';
+
+  @override
+  String get currencyNameBGN => 'bulharský lev';
+
+  @override
+  String get currencyNameBRL => 'brazilský real';
+
+  @override
+  String get currencyNameCAD => 'kanadský dolar';
+
+  @override
+  String get currencyNameCNY => 'čínský jüan';
+
+  @override
+  String get currencyNameDKK => 'dánská koruna';
+
+  @override
+  String get currencyNameHKD => 'hongkongský dolar';
+
+  @override
+  String get currencyNameIDR => 'indoneská rupie';
+
+  @override
+  String get currencyNameILS => 'izraelský šekel';
+
+  @override
+  String get currencyNameINR => 'indická rupie';
+
+  @override
+  String get currencyNameISK => 'islandská koruna';
+
+  @override
+  String get currencyNameKRW => 'jihokorejský won';
+
+  @override
+  String get currencyNameMXN => 'mexické peso';
+
+  @override
+  String get currencyNameMYR => 'malajsijský ringgit';
+
+  @override
+  String get currencyNameNOK => 'norská koruna';
+
+  @override
+  String get currencyNameNZD => 'novozélandský dolar';
+
+  @override
+  String get currencyNamePHP => 'filipínské peso';
+
+  @override
+  String get currencyNameRON => 'rumunský leu';
+
+  @override
+  String get currencyNameSEK => 'švédská koruna';
+
+  @override
+  String get currencyNameSGD => 'singapurský dolar';
+
+  @override
+  String get currencyNameTHB => 'thajský baht';
+
+  @override
+  String get currencyNameTRY => 'turecká lira';
+
+  @override
+  String get currencyNameXDR => 'zvláštní práva čerpání';
+
+  @override
+  String get currencyNameZAR => 'jihoafrický rand';
 
   @override
   String get timeNow => 'TEĎ';

@@ -1048,10 +1048,13 @@ class _AdvancedFunctionsDialogState extends State<_AdvancedFunctionsDialog> {
                             if (v == null) return;
                             parent.setState(() => parent._currencyFrom = v);
                             parent._saveCurrencyRates();
-                            parent.speak(
-                              parent._s(
-                                'Z měny ${parent._currencyDisplayName(v)}',
-                                'From ${parent._currencyDisplayName(v)}',
+                            unawaited(
+                              parent.announceEvent(
+                                parent._s(
+                                  'Z měny ${parent._currencyDisplayName(v)}',
+                                  'From ${parent._currencyDisplayName(v)}',
+                                ),
+                                category: SpeechCategory.actionConfirm,
                               ),
                             );
                             setState(() {});
@@ -1085,10 +1088,13 @@ class _AdvancedFunctionsDialogState extends State<_AdvancedFunctionsDialog> {
                             if (v == null) return;
                             parent.setState(() => parent._currencyTo = v);
                             parent._saveCurrencyRates();
-                            parent.speak(
-                              parent._s(
-                                'Na měnu ${parent._currencyDisplayName(v)}',
-                                'To ${parent._currencyDisplayName(v)}',
+                            unawaited(
+                              parent.announceEvent(
+                                parent._s(
+                                  'Na měnu ${parent._currencyDisplayName(v)}',
+                                  'To ${parent._currencyDisplayName(v)}',
+                                ),
+                                category: SpeechCategory.actionConfirm,
                               ),
                             );
                             setState(() {});
@@ -1134,42 +1140,36 @@ class _AdvancedFunctionsDialogState extends State<_AdvancedFunctionsDialog> {
                   Row(
                     children: [
                       Expanded(
-                        child: Semantics(
-                          label: parent._l10n.currencyUpdateButton,
-                          child: FilledButton.icon(
-                            onPressed: parent._currencyLoading
-                                ? null
-                                : () async {
-                                    await parent._updateCurrencyRatesOnline(
-                                      silent: false,
-                                    );
-                                    setState(() {});
-                                  },
-                            icon: parent._currencyLoading
-                                ? const SizedBox(
-                                    width: 16,
-                                    height: 16,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : const Icon(Icons.refresh, size: 18),
-                            label: Text(parent._l10n.currencyUpdateButton),
-                          ),
+                        child: FilledButton.icon(
+                          onPressed: parent._currencyLoading
+                              ? null
+                              : () async {
+                                  await parent._updateCurrencyRatesOnline(
+                                    silent: false,
+                                  );
+                                  setState(() {});
+                                },
+                          icon: parent._currencyLoading
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.refresh, size: 18),
+                          label: Text(parent._l10n.currencyUpdateButton),
                         ),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: Semantics(
-                          label: parent._l10n.currencyManageTitle,
-                          child: OutlinedButton.icon(
-                            onPressed: () =>
-                                parent._showCurrencyManagerDialog(),
-                            icon: const Icon(Icons.settings, size: 18),
-                            label: Text(
-                              parent._l10n.currencyManageButton,
-                              style: const TextStyle(fontSize: 12),
-                            ),
+                        child: OutlinedButton.icon(
+                          onPressed: () =>
+                              parent._showCurrencyManagerDialog(),
+                          icon: const Icon(Icons.settings, size: 18),
+                          label: Text(
+                            parent._l10n.currencyManageButton,
+                            style: const TextStyle(fontSize: 12),
                           ),
                         ),
                       ),

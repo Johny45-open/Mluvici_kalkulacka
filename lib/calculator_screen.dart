@@ -1343,6 +1343,222 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       'base': 'jen',
       'forms': ['jen', 'jeny', 'jenů', 'jenu'],
     },
+    'AUD': {
+      'base': 'australský dolar',
+      'forms': [
+        'australský dolar',
+        'australské dolary',
+        'australských dolarů',
+        'australského dolaru',
+      ],
+    },
+    'BGN': {
+      'base': 'bulharský lev',
+      'forms': [
+        'bulharský lev',
+        'bulharské leva',
+        'bulharských leva',
+        'bulharského leva',
+      ],
+    },
+    'BRL': {
+      'base': 'brazilský real',
+      'forms': [
+        'brazilský real',
+        'brazilské realy',
+        'brazilských realů',
+        'brazilského realu',
+      ],
+    },
+    'CAD': {
+      'base': 'kanadský dolar',
+      'forms': [
+        'kanadský dolar',
+        'kanadské dolary',
+        'kanadských dolarů',
+        'kanadského dolaru',
+      ],
+    },
+    'CNY': {
+      'base': 'čínský jüan',
+      'forms': [
+        'čínský jüan',
+        'čínské jüany',
+        'čínských jüanů',
+        'čínského jüanu',
+      ],
+    },
+    'DKK': {
+      'base': 'dánská koruna',
+      'forms': [
+        'dánská koruna',
+        'dánské koruny',
+        'dánských korun',
+        'dánské koruny',
+      ],
+    },
+    'HKD': {
+      'base': 'hongkongský dolar',
+      'forms': [
+        'hongkongský dolar',
+        'hongkongské dolary',
+        'hongkongských dolarů',
+        'hongkongského dolaru',
+      ],
+    },
+    'IDR': {
+      'base': 'indoneská rupie',
+      'forms': [
+        'indoneská rupie',
+        'indoneské rupie',
+        'indoneských rupií',
+        'indoneské rupie',
+      ],
+    },
+    'ILS': {
+      'base': 'izraelský šekel',
+      'forms': [
+        'izraelský šekel',
+        'izraelské šekely',
+        'izraelských šekelů',
+        'izraelského šekelu',
+      ],
+    },
+    'INR': {
+      'base': 'indická rupie',
+      'forms': [
+        'indická rupie',
+        'indické rupie',
+        'indických rupií',
+        'indické rupie',
+      ],
+    },
+    'ISK': {
+      'base': 'islandská koruna',
+      'forms': [
+        'islandská koruna',
+        'islandské koruny',
+        'islandských korun',
+        'islandské koruny',
+      ],
+    },
+    'KRW': {
+      'base': 'jihokorejský won',
+      'forms': [
+        'jihokorejský won',
+        'jihokorejské wony',
+        'jihokorejských wonů',
+        'jihokorejského wonu',
+      ],
+    },
+    'MXN': {
+      'base': 'mexické peso',
+      'forms': [
+        'mexické peso',
+        'mexická pesa',
+        'mexických pes',
+        'mexického pesa',
+      ],
+    },
+    'MYR': {
+      'base': 'malajsijský ringgit',
+      'forms': [
+        'malajsijský ringgit',
+        'malajsijské ringgity',
+        'malajsijských ringgitů',
+        'malajsijského ringgitu',
+      ],
+    },
+    'NOK': {
+      'base': 'norská koruna',
+      'forms': [
+        'norská koruna',
+        'norské koruny',
+        'norských korun',
+        'norské koruny',
+      ],
+    },
+    'NZD': {
+      'base': 'novozélandský dolar',
+      'forms': [
+        'novozélandský dolar',
+        'novozélandské dolary',
+        'novozélandských dolarů',
+        'novozélandského dolaru',
+      ],
+    },
+    'PHP': {
+      'base': 'filipínské peso',
+      'forms': [
+        'filipínské peso',
+        'filipínská pesa',
+        'filipínských pes',
+        'filipínského pesa',
+      ],
+    },
+    'RON': {
+      'base': 'rumunský leu',
+      'forms': [
+        'rumunský leu',
+        'rumunské lei',
+        'rumunských lei',
+        'rumunského leu',
+      ],
+    },
+    'SEK': {
+      'base': 'švédská koruna',
+      'forms': [
+        'švédská koruna',
+        'švédské koruny',
+        'švédských korun',
+        'švédské koruny',
+      ],
+    },
+    'SGD': {
+      'base': 'singapurský dolar',
+      'forms': [
+        'singapurský dolar',
+        'singapurské dolary',
+        'singapurských dolarů',
+        'singapurského dolaru',
+      ],
+    },
+    'THB': {
+      'base': 'thajský baht',
+      'forms': [
+        'thajský baht',
+        'thajské bahty',
+        'thajských bahtů',
+        'thajského bahtu',
+      ],
+    },
+    'TRY': {
+      'base': 'turecká lira',
+      'forms': [
+        'turecká lira',
+        'turecké liry',
+        'tureckých lir',
+        'turecké liry',
+      ],
+    },
+    'XDR': {
+      'base': 'zvláštní právo čerpání',
+      'forms': [
+        'zvláštní právo čerpání',
+        'zvláštní práva čerpání',
+        'zvláštních práv čerpání',
+        'zvláštního práva čerpání',
+      ],
+    },
+    'ZAR': {
+      'base': 'jihoafrický rand',
+      'forms': [
+        'jihoafrický rand',
+        'jihoafrické randy',
+        'jihoafrických randů',
+        'jihoafrického randu',
+      ],
+    },
   };
 
   final Map<String, Map<String, String>> _currencySpeechDataEn = {
@@ -1354,6 +1570,33 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     'HUF': {'base': 'forint', 'plural': 'forints'},
     'CHF': {'base': 'franc', 'plural': 'francs'},
     'JPY': {'base': 'yen', 'plural': 'yen'},
+    'AUD': {'base': 'Australian dollar', 'plural': 'Australian dollars'},
+    'BGN': {'base': 'Bulgarian lev', 'plural': 'Bulgarian leva'},
+    'BRL': {'base': 'Brazilian real', 'plural': 'Brazilian reals'},
+    'CAD': {'base': 'Canadian dollar', 'plural': 'Canadian dollars'},
+    'CNY': {'base': 'Chinese yuan', 'plural': 'Chinese yuan'},
+    'DKK': {'base': 'Danish krone', 'plural': 'Danish kroner'},
+    'HKD': {'base': 'Hong Kong dollar', 'plural': 'Hong Kong dollars'},
+    'IDR': {'base': 'Indonesian rupiah', 'plural': 'Indonesian rupiahs'},
+    'ILS': {'base': 'Israeli new shekel', 'plural': 'Israeli new shekels'},
+    'INR': {'base': 'Indian rupee', 'plural': 'Indian rupees'},
+    'ISK': {'base': 'Icelandic króna', 'plural': 'Icelandic krónur'},
+    'KRW': {'base': 'South Korean won', 'plural': 'South Korean won'},
+    'MXN': {'base': 'Mexican peso', 'plural': 'Mexican pesos'},
+    'MYR': {'base': 'Malaysian ringgit', 'plural': 'Malaysian ringgits'},
+    'NOK': {'base': 'Norwegian krone', 'plural': 'Norwegian kroner'},
+    'NZD': {'base': 'New Zealand dollar', 'plural': 'New Zealand dollars'},
+    'PHP': {'base': 'Philippine peso', 'plural': 'Philippine pesos'},
+    'RON': {'base': 'Romanian leu', 'plural': 'Romanian lei'},
+    'SEK': {'base': 'Swedish krona', 'plural': 'Swedish kronor'},
+    'SGD': {'base': 'Singapore dollar', 'plural': 'Singapore dollars'},
+    'THB': {'base': 'Thai baht', 'plural': 'Thai baht'},
+    'TRY': {'base': 'Turkish lira', 'plural': 'Turkish liras'},
+    'XDR': {
+      'base': 'special drawing right',
+      'plural': 'special drawing rights',
+    },
+    'ZAR': {'base': 'South African rand', 'plural': 'South African rand'},
   };
 
   String? _lastTtsLocale;
@@ -1571,6 +1814,13 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       'kW': 1000.0,
       'MW': 1000000.0,
       'GW': 1000000000.0,
+    },
+    'Teplota': {'°C': 1.0, '°F': 1.0, 'K': 1.0},
+    'Rychlost': {
+      'm/s': 1.0,
+      'km/h': 1.0 / 3.6,
+      'mph': 0.44704,
+      'kn': 1852.0 / 3600.0,
     },
   };
 
@@ -1916,6 +2166,73 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       'na': 'gigawatty',
       'forms': ['gigawatt', 'gigawatty', 'gigawattů', 'gigawattu'],
     },
+    '°C': {
+      'base': 'stupeň Celsia',
+      'z': 'stupňů Celsia',
+      'na': 'stupně Celsia',
+      'forms': [
+        'stupeň Celsia',
+        'stupně Celsia',
+        'stupňů Celsia',
+        'stupně Celsia',
+      ],
+    },
+    '°F': {
+      'base': 'stupeň Fahrenheita',
+      'z': 'stupňů Fahrenheita',
+      'na': 'stupně Fahrenheita',
+      'forms': [
+        'stupeň Fahrenheita',
+        'stupně Fahrenheita',
+        'stupňů Fahrenheita',
+        'stupně Fahrenheita',
+      ],
+    },
+    'K': {
+      'base': 'kelvin',
+      'z': 'kelvinů',
+      'na': 'kelviny',
+      'forms': ['kelvin', 'kelviny', 'kelvinů', 'kelvinu'],
+    },
+    'm/s': {
+      'base': 'metr za sekundu',
+      'z': 'metrů za sekundu',
+      'na': 'metry za sekundu',
+      'forms': [
+        'metr za sekundu',
+        'metry za sekundu',
+        'metrů za sekundu',
+        'metru za sekundu',
+      ],
+    },
+    'km/h': {
+      'base': 'kilometr za hodinu',
+      'z': 'kilometrů za hodinu',
+      'na': 'kilometry za hodinu',
+      'forms': [
+        'kilometr za hodinu',
+        'kilometry za hodinu',
+        'kilometrů za hodinu',
+        'kilometru za hodinu',
+      ],
+    },
+    'mph': {
+      'base': 'míle za hodinu',
+      'z': 'mil za hodinu',
+      'na': 'míle za hodinu',
+      'forms': [
+        'míle za hodinu',
+        'míle za hodinu',
+        'mil za hodinu',
+        'míle za hodinu',
+      ],
+    },
+    'kn': {
+      'base': 'uzel',
+      'z': 'uzlů',
+      'na': 'uzly',
+      'forms': ['uzel', 'uzly', 'uzlů', 'uzlu'],
+    },
   };
 
   final Map<String, Map<String, String>> _unitSpeechDataEn = {
@@ -1971,6 +2288,13 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     'kW': {'base': 'kilowatt', 'plural': 'kilowatts'},
     'MW': {'base': 'megawatt', 'plural': 'megawatts'},
     'GW': {'base': 'gigawatt', 'plural': 'gigawatts'},
+    '°C': {'base': 'degree Celsius', 'plural': 'degrees Celsius'},
+    '°F': {'base': 'degree Fahrenheit', 'plural': 'degrees Fahrenheit'},
+    'K': {'base': 'kelvin', 'plural': 'kelvins'},
+    'm/s': {'base': 'meter per second', 'plural': 'meters per second'},
+    'km/h': {'base': 'kilometer per hour', 'plural': 'kilometers per hour'},
+    'mph': {'base': 'mile per hour', 'plural': 'miles per hour'},
+    'kn': {'base': 'knot', 'plural': 'knots'},
   };
 
   String _selectedUnitCategory = 'Délka';
@@ -2795,6 +3119,10 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         return _s('Odpor', 'Resistance');
       case 'Výkon':
         return _s('Výkon', 'Power');
+      case 'Teplota':
+        return _s('Teplota', 'Temperature');
+      case 'Rychlost':
+        return _s('Rychlost', 'Speed');
       default:
         return category;
     }
@@ -4395,6 +4723,10 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         '${value.toString()} $_currencyFrom → $_currencyTo',
         resStr,
         numericValue: result,
+        mode: 'currency',
+        conversionFrom: _currencyFrom,
+        conversionTo: _currencyTo,
+        conversionInputValue: value,
       );
       // R4: jedna hláška jednotným kanálem (dříve force-bypass přes SR).
       unawaited(
@@ -9450,6 +9782,39 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     return "${value < 0 ? '-' : ''}$d°$m'$sStr\"";
   }
 
+  /// Převod teploty přes Kelvin s kontrolou absolutní nuly.
+  double _convertTemperature(double value, String from, String to) {
+    if (!value.isFinite) throw Exception('invalid temperature');
+    switch (from) {
+      case '°C':
+        if (value < -273.15) throw Exception('below absolute zero');
+      case '°F':
+        if (value < -459.67) throw Exception('below absolute zero');
+      case 'K':
+        if (value < 0.0) throw Exception('below absolute zero');
+      default:
+        throw Exception('invalid temperature unit');
+    }
+    if (from == to) return value;
+    double kelvin = switch (from) {
+      '°C' => value + 273.15,
+      '°F' => (value + 459.67) * 5.0 / 9.0,
+      'K' => value,
+      _ => throw Exception('invalid temperature unit'),
+    };
+    if (kelvin < 0 && kelvin > -1e-9) {
+      kelvin = 0.0;
+    } else if (kelvin < 0) {
+      throw Exception('below absolute zero');
+    }
+    return switch (to) {
+      '°C' => kelvin - 273.15,
+      '°F' => kelvin * 9.0 / 5.0 - 459.67,
+      'K' => kelvin,
+      _ => throw Exception('invalid temperature unit'),
+    };
+  }
+
   void _convertUnits() {
     try {
       // Zdroj hodnoty jako u měny: displej, jinak poslední výsledek pouze
@@ -9469,20 +9834,25 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       }
       final factors = _unitCategories[_selectedUnitCategory];
       if (factors == null) throw Exception('invalid category');
-      final double? fromFactor = factors[_unitFrom];
-      final double? toFactor = factors[_unitTo];
-      if (fromFactor == null || toFactor == null) {
-        throw Exception('invalid unit');
+      final double result;
+      if (_selectedUnitCategory == 'Teplota') {
+        result = _convertTemperature(value, _unitFrom, _unitTo);
+      } else {
+        final double? fromFactor = factors[_unitFrom];
+        final double? toFactor = factors[_unitTo];
+        if (fromFactor == null || toFactor == null) {
+          throw Exception('invalid unit');
+        }
+        // Oba faktory musí být konečné a nenulové (jako nulové kurzy u měny).
+        // Aktuální konstanty to splňují, kontrola je obrana proti nekonzistenci.
+        if (!fromFactor.isFinite ||
+            !toFactor.isFinite ||
+            fromFactor == 0 ||
+            toFactor == 0) {
+          throw Exception('invalid factor');
+        }
+        result = value * (fromFactor / toFactor);
       }
-      // Oba faktory musí být konečné a nenulové (jako nulové kurzy u měny).
-      // Aktuální konstanty to splňují, kontrola je obrana proti nekonzistenci.
-      if (!fromFactor.isFinite ||
-          !toFactor.isFinite ||
-          fromFactor == 0 ||
-          toFactor == 0) {
-        throw Exception('invalid factor');
-      }
-      double result = value * (fromFactor / toFactor);
       // Platná vstupní nula dává platnou nulu; neplatný je jen NaN/nekonečno.
       if (result.isNaN || result.isInfinite) throw Exception('invalid result');
       String resStr = _formatNumber(result);
@@ -9509,15 +9879,21 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         '${value.toString()} $_unitFrom → $_unitTo',
         resStr,
         numericValue: result,
+        mode: 'unitConversion',
+        conversionCategory: _selectedUnitCategory,
+        conversionFrom: _unitFrom,
+        conversionTo: _unitTo,
+        conversionInputValue: value,
       );
       // R4: jedna hláška jednotným kanálem (dříve force-bypass přes SR).
+      final grammarResult = double.tryParse(resStr) ?? result;
       unawaited(
         announceEvent(
           _l10n.unitConverted(
             _getUnitSpeech(_unitFrom, context: 'z'),
             _getUnitSpeech(_unitTo, context: 'na'),
             resStr,
-            _getUnitSpeech(_unitTo, value: result),
+            _getUnitSpeech(_unitTo, value: grammarResult),
           ),
           category: SpeechCategory.actionConfirm,
           isNumeric: true,
@@ -9577,6 +9953,54 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         return l10n.currencyNameCHF;
       case 'JPY':
         return l10n.currencyNameJPY;
+      case 'AUD':
+        return l10n.currencyNameAUD;
+      case 'BGN':
+        return l10n.currencyNameBGN;
+      case 'BRL':
+        return l10n.currencyNameBRL;
+      case 'CAD':
+        return l10n.currencyNameCAD;
+      case 'CNY':
+        return l10n.currencyNameCNY;
+      case 'DKK':
+        return l10n.currencyNameDKK;
+      case 'HKD':
+        return l10n.currencyNameHKD;
+      case 'IDR':
+        return l10n.currencyNameIDR;
+      case 'ILS':
+        return l10n.currencyNameILS;
+      case 'INR':
+        return l10n.currencyNameINR;
+      case 'ISK':
+        return l10n.currencyNameISK;
+      case 'KRW':
+        return l10n.currencyNameKRW;
+      case 'MXN':
+        return l10n.currencyNameMXN;
+      case 'MYR':
+        return l10n.currencyNameMYR;
+      case 'NOK':
+        return l10n.currencyNameNOK;
+      case 'NZD':
+        return l10n.currencyNameNZD;
+      case 'PHP':
+        return l10n.currencyNamePHP;
+      case 'RON':
+        return l10n.currencyNameRON;
+      case 'SEK':
+        return l10n.currencyNameSEK;
+      case 'SGD':
+        return l10n.currencyNameSGD;
+      case 'THB':
+        return l10n.currencyNameTHB;
+      case 'TRY':
+        return l10n.currencyNameTRY;
+      case 'XDR':
+        return l10n.currencyNameXDR;
+      case 'ZAR':
+        return l10n.currencyNameZAR;
       default:
         return code;
     }
@@ -9779,10 +10203,13 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         if (v == null) return;
         setState(() => _currencyFrom = v);
         _saveCurrencyRates();
-        speak(
-          _s(
-            'Z měny ${_currencyDisplayName(v)}',
-            'From ${_currencyDisplayName(v)}',
+        unawaited(
+          announceEvent(
+            _s(
+              'Z měny ${_currencyDisplayName(v)}',
+              'From ${_currencyDisplayName(v)}',
+            ),
+            category: SpeechCategory.actionConfirm,
           ),
         );
       },
@@ -9802,10 +10229,13 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         if (v == null) return;
         setState(() => _currencyTo = v);
         _saveCurrencyRates();
-        speak(
-          _s(
-            'Na měnu ${_currencyDisplayName(v)}',
-            'To ${_currencyDisplayName(v)}',
+        unawaited(
+          announceEvent(
+            _s(
+              'Na měnu ${_currencyDisplayName(v)}',
+              'To ${_currencyDisplayName(v)}',
+            ),
+            category: SpeechCategory.actionConfirm,
           ),
         );
       },
@@ -12214,6 +12644,10 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     String? originalInput,
     String? electricianOperation,
     String? electricianVariant,
+    String? conversionCategory,
+    String? conversionFrom,
+    String? conversionTo,
+    double? conversionInputValue,
     bool success = true,
     String? errorMessage,
   }) {
@@ -12230,6 +12664,10 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           originalInput: originalInput,
           electricianOperation: electricianOperation,
           electricianVariant: electricianVariant,
+          conversionCategory: conversionCategory,
+          conversionFrom: conversionFrom,
+          conversionTo: conversionTo,
+          conversionInputValue: conversionInputValue,
           success: success,
           errorMessage: errorMessage,
         ),
@@ -19720,6 +20158,113 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     );
   }
 
+  static final RegExp _legacyConversionExpRegExp = RegExp(
+    r'^\s*([+-]?\d+(?:[.,]\d+)?(?:[eE][+-]?\d+)?)\s+(\S+)\s*→\s*(\S+)\s*$',
+  );
+
+  /// Rozpozná strukturovaná metadata konverzního záznamu nebo bezpečný fallback
+  /// pro starší záznamy historie bez metadat (např. "100.0 CZK → EUR").
+  ({String mode, String? category, String from, String to, double inputValue})?
+  _resolveConversionMetadata(CalculationHistoryEntry entry) {
+    final mode = entry.mode;
+    final from = entry.conversionFrom;
+    final to = entry.conversionTo;
+    final inputVal = entry.conversionInputValue;
+    if ((mode == 'currency' || mode == 'unitConversion') &&
+        from != null &&
+        to != null &&
+        inputVal != null &&
+        inputVal.isFinite) {
+      return (
+        mode: mode!,
+        category: entry.conversionCategory,
+        from: from,
+        to: to,
+        inputValue: inputVal,
+      );
+    }
+
+    // Zpětně kompatibilní fallback pouze pro staré záznamy bez metadat.
+    if (mode != null || from != null || to != null || inputVal != null) {
+      return null;
+    }
+    final match = _legacyConversionExpRegExp.firstMatch(entry.expression);
+    if (match == null) return null;
+    final parsedInput = double.tryParse(match.group(1)!.replaceAll(',', '.'));
+    if (parsedInput == null || !parsedInput.isFinite) return null;
+    final legacyFrom = match.group(2)!;
+    final legacyTo = match.group(3)!;
+
+    final isCurrency =
+        (_currencyRates.containsKey(legacyFrom) ||
+            _currencySpeechData.containsKey(legacyFrom)) &&
+        (_currencyRates.containsKey(legacyTo) ||
+            _currencySpeechData.containsKey(legacyTo));
+    if (isCurrency) {
+      return (
+        mode: 'currency',
+        category: null,
+        from: legacyFrom,
+        to: legacyTo,
+        inputValue: parsedInput,
+      );
+    }
+
+    for (final cat in _unitCategories.entries) {
+      if (cat.value.containsKey(legacyFrom) &&
+          cat.value.containsKey(legacyTo)) {
+        return (
+          mode: 'unitConversion',
+          category: cat.key,
+          from: legacyFrom,
+          to: legacyTo,
+          inputValue: parsedInput,
+        );
+      }
+    }
+    return null;
+  }
+
+  /// Jediný společný hlasový formátovač pro konverzní záznamy historie
+  /// (používá se pro Semantics.label položky i oznámení při jejím smazání).
+  String? _conversionHistoryToSpeech(
+    CalculationHistoryEntry entry, {
+    bool trailingPeriod = true,
+  }) {
+    if (!entry.success) return null;
+    final meta = _resolveConversionMetadata(entry);
+    if (meta == null) return null;
+    final resultVal =
+        entry.resultDouble ??
+        double.tryParse(entry.numericResult.replaceAll(',', '.'));
+    if (resultVal == null || !resultVal.isFinite) return null;
+
+    final spokenIn = _formatSpokenNumber(meta.inputValue);
+    final spokenOut = _formatSpokenNumber(resultVal);
+    final grammarIn =
+        double.tryParse(_formatNumber(meta.inputValue)) ?? meta.inputValue;
+    final grammarOut =
+        double.tryParse(_formatNumber(resultVal)) ?? resultVal;
+
+    final String sentence;
+    if (meta.mode == 'currency') {
+      final fromUnit = _getCurrencySpeech(meta.from, grammarIn);
+      final toUnit = _getCurrencySpeech(meta.to, grammarOut);
+      sentence = _s(
+        'Převod měny: $spokenIn $fromUnit na $spokenOut $toUnit',
+        'Currency conversion: $spokenIn $fromUnit to $spokenOut $toUnit',
+      );
+    } else {
+      final fromUnit = _getUnitSpeech(meta.from, value: grammarIn);
+      final toUnit = _getUnitSpeech(meta.to, value: grammarOut);
+      sentence = _s(
+        'Převod jednotek: $spokenIn $fromUnit na $spokenOut $toUnit',
+        'Unit conversion: $spokenIn $fromUnit to $spokenOut $toUnit',
+      );
+    }
+    return trailingPeriod ? '$sentence.' : sentence;
+  }
+
   void _showHistoryDialog() {
     _globalAnnouncementController.clear();
     _historyDialogCompletion = showAppDialog<void>(
@@ -19785,15 +20330,20 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                                 ) ??
                                 _spokenForDisplay(displayResult);
                           }
-                          final semanticDescription = entry.success
-                              ? _s(
-                                  "Výpočet: ${_electricianHistoryExpressionToSpeech(expression, operation: entry.electricianOperation, variant: entry.electricianVariant)}, výsledek: $spokenResult.",
-                                  "Calculation: ${_electricianHistoryExpressionToSpeech(expression, operation: entry.electricianOperation, variant: entry.electricianVariant)}, result: $spokenResult.",
-                                )
-                              : _s(
-                                  'Neúspěšný pokus: ${entry.errorMessage ?? ''}',
-                                  'Failed attempt: ${entry.errorMessage ?? ''}',
-                                );
+                          final conversionSpeech = _conversionHistoryToSpeech(
+                            entry,
+                          );
+                          final semanticDescription =
+                              conversionSpeech ??
+                              (entry.success
+                                  ? _s(
+                                      "Výpočet: ${_electricianHistoryExpressionToSpeech(expression, operation: entry.electricianOperation, variant: entry.electricianVariant)}, výsledek: $spokenResult.",
+                                      "Calculation: ${_electricianHistoryExpressionToSpeech(expression, operation: entry.electricianOperation, variant: entry.electricianVariant)}, result: $spokenResult.",
+                                    )
+                                  : _s(
+                                      'Neúspěšný pokus: ${entry.errorMessage ?? ''}',
+                                      'Failed attempt: ${entry.errorMessage ?? ''}',
+                                    ));
 
                           return Padding(
                             padding: const EdgeInsets.symmetric(vertical: 2.0),
@@ -19892,12 +20442,19 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                                     'Delete record $expression',
                                   ),
                                   onPressed: () {
+                                    final conversionDeleteSpeech =
+                                        _conversionHistoryToSpeech(
+                                          entry,
+                                          trailingPeriod: false,
+                                        );
                                     final identifierMatch =
                                         _matchElectricianHistoryIdentifier(
                                           expression,
                                         );
                                     String spokenExpression;
-                                    if (identifierMatch != null) {
+                                    if (conversionDeleteSpeech != null) {
+                                      spokenExpression = conversionDeleteSpeech;
+                                    } else if (identifierMatch != null) {
                                       spokenExpression =
                                           _electricianHistoryIdentifierToSpeechName(
                                             entry.electricianOperation ??
