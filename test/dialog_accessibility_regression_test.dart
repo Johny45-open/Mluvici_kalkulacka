@@ -78,6 +78,184 @@ void main() {
 
   group('Regrese přístupnosti dialogů (Windows)', () {
     testWidgets(
+      'Android + ON: prázdná historie zaměří vlastní sémantický uzel jednou událostí',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.android;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final semantics = tester.ensureSemantics();
+        final events = <Map<Object?, Object?>>[];
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockDecodedMessageHandler<dynamic>(
+              SystemChannels.accessibility,
+              (dynamic message) async {
+                if (message is Map && message['type'] == 'focus') {
+                  events.add(Map<Object?, Object?>.from(message));
+                }
+                return null;
+              },
+            );
+        addTearDown(() {
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+              .setMockDecodedMessageHandler<dynamic>(
+                SystemChannels.accessibility,
+                null,
+              );
+        });
+
+        final state = await pumpApp(tester, mode: ScreenReaderMode.on);
+        final announcementsBefore =
+            state.publishedAnnouncementCountForTest as int;
+        state.showHistoryDialogForTest();
+        await tester.pumpAndSettle();
+
+        final emptyText = find.text('Historie je prázdná.');
+        expect(emptyText, findsOneWidget);
+        // Find the actual standalone labeled semantics node. The Text finder
+        // can resolve to its render object rather than the enclosing Semantics
+        // node whose ID is used by FocusSemanticEvent.
+        // ignore: deprecated_member_use
+        final root =
+            tester.binding.pipelineOwner.semanticsOwner!.rootSemanticsNode!;
+        final matchingNodes = <SemanticsNode>[];
+        void visit(SemanticsNode node) {
+          if (node.getSemanticsData().label == 'Historie je prázdná.') {
+            matchingNodes.add(node);
+          }
+          node.visitChildren((child) {
+            visit(child);
+            return true;
+          });
+        }
+
+        visit(root);
+        expect(matchingNodes, hasLength(1));
+        expect(events, hasLength(1));
+        expect(events.single['nodeId'], matchingNodes.single.id);
+        expect(state.publishedAnnouncementCountForTest, announcementsBefore);
+        expect(ttsLog, isEmpty);
+        expect(
+          find.byKey(const ValueKey<String>('global_announcement_live_region')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const ValueKey<String>('dialog_announcement_live_region')),
+          findsNothing,
+        );
+        expect(tester.takeException(), isNull);
+        semantics.dispose();
+      },
+    );
+
+    testWidgets(
+      'Android + OFF: prázdná historie zazní jednou přes vlastní TTS',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.android;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final events = <Map<Object?, Object?>>[];
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockDecodedMessageHandler<dynamic>(
+              SystemChannels.accessibility,
+              (dynamic message) async {
+                if (message is Map && message['type'] == 'focus') {
+                  events.add(Map<Object?, Object?>.from(message));
+                }
+                return null;
+              },
+            );
+        addTearDown(() {
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+              .setMockDecodedMessageHandler<dynamic>(
+                SystemChannels.accessibility,
+                null,
+              );
+        });
+
+        final state = await pumpApp(tester, mode: ScreenReaderMode.off);
+        state.showHistoryDialogForTest();
+        await tester.pumpAndSettle();
+
+        expect(ttsLog, hasLength(1));
+        expect(ttsLog.single, 'Historie je prázdná.');
+        expect(events, isEmpty);
+      },
+    );
+
+    testWidgets('Android + ON: neprázdná historie nemění přístupnostní fokus', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final events = <Map<Object?, Object?>>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockDecodedMessageHandler<dynamic>(SystemChannels.accessibility, (
+            dynamic message,
+          ) async {
+            if (message is Map && message['type'] == 'focus') {
+              events.add(Map<Object?, Object?>.from(message));
+            }
+            return null;
+          });
+      addTearDown(() {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockDecodedMessageHandler<dynamic>(
+              SystemChannels.accessibility,
+              null,
+            );
+      });
+
+      final state = await pumpApp(tester, mode: ScreenReaderMode.on);
+      state.addHistoryEntryForTest(
+        CalculationHistoryEntry(expression: '2+2', numericResult: '4'),
+      );
+      final announcementsBefore =
+          state.publishedAnnouncementCountForTest as int;
+      state.showHistoryDialogForTest();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Historie je prázdná.'), findsNothing);
+      expect(events, isEmpty);
+      expect(state.publishedAnnouncementCountForTest, announcementsBefore);
+      expect(ttsLog, isEmpty);
+    });
+
+    testWidgets(
+      'Android: zavření před callbackem zruší fokus prázdného stavu',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.android;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final events = <Map<Object?, Object?>>[];
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockDecodedMessageHandler<dynamic>(
+              SystemChannels.accessibility,
+              (dynamic message) async {
+                if (message is Map && message['type'] == 'focus') {
+                  events.add(Map<Object?, Object?>.from(message));
+                }
+                return null;
+              },
+            );
+        addTearDown(() {
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+              .setMockDecodedMessageHandler<dynamic>(
+                SystemChannels.accessibility,
+                null,
+              );
+        });
+
+        final state = await pumpApp(tester, mode: ScreenReaderMode.on);
+        state.showHistoryDialogForTest();
+        await tester.pump();
+        Navigator.of(state.contextForTest as BuildContext).pop();
+        await tester.pumpAndSettle();
+
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(events, isEmpty);
+        expect(ttsLog, isEmpty);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
       'Windows + ON: Nápověda po ustálení fokusu odešle celý obsah každé karty přes accessibility kanál',
       (tester) async {
         debugDefaultTargetPlatformOverride = TargetPlatform.windows;

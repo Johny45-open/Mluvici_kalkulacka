@@ -19436,6 +19436,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
 
   void _showHistoryDialog() {
     _globalAnnouncementController.clear();
+    final emptyHistorySemanticsKey = GlobalKey();
     _historyDialogCompletion = showAppDialog<void>(
       context: context,
       dialogLabel: _l10n.historyTitle,
@@ -19449,7 +19450,13 @@ class _CalculatorScreenState extends State<CalculatorScreen>
             title: Semantics(header: true, child: Text(_l10n.historyTitle)),
             content: _applyDialogSize(
               historyEmpty
-                  ? Semantics(container: true, child: Text(_l10n.emptyHistory))
+                  ? Semantics(
+                      key: emptyHistorySemanticsKey,
+                      container: true,
+                      label: _l10n.emptyHistory,
+                      excludeSemantics: true,
+                      child: Text(_l10n.emptyHistory),
+                    )
                   : SizedBox(
                       width: double.maxFinite,
                       child: ListView.builder(
@@ -19663,12 +19670,30 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       ),
     );
     if (_history.isEmpty) {
-      unawaited(
-        announceEvent(
-          _l10n.emptyHistory,
-          category: SpeechCategory.actionConfirm,
-        ),
-      );
+      final emptyHistoryMessage = _l10n.emptyHistory;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        // showDialog's first frame may still be installing the modal route's
+        // final semantics tree. Defer once more so the keyed node has its
+        // stable semantics ID before sending an event to it.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          final emptyHistoryContext = emptyHistorySemanticsKey.currentContext;
+          if (emptyHistoryContext == null) return;
+          if (defaultTargetPlatform == TargetPlatform.android &&
+              _isScreenReaderActive == true) {
+            emptyHistoryContext.findRenderObject()?.sendSemanticsEvent(
+              const FocusSemanticEvent(),
+            );
+            return;
+          }
+          unawaited(
+            announceEvent(
+              emptyHistoryMessage,
+              category: SpeechCategory.actionConfirm,
+            ),
+          );
+        });
+      });
     }
   }
 
