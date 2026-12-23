@@ -3204,6 +3204,191 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     return spokenArgs.isEmpty ? name : '$name, ${spokenArgs.join(', ')}';
   }
 
+  _ElectricianAcPowerType? _inferAcPowerTypeFromDisplay(String displayResult) {
+    final parsed = _parseElectricianDisplayResult(displayResult);
+    return switch (parsed?.unitSymbol) {
+      'VA' => _ElectricianAcPowerType.apparent,
+      'var' => _ElectricianAcPowerType.reactive,
+      'W' => _ElectricianAcPowerType.active,
+      _ => null,
+    };
+  }
+
+  ({String numberPart, String prefix, String unitSymbol})?
+  _parseElectricianDisplayResult(String displayResult) {
+    final trimmed = displayResult.trim();
+    if (trimmed.isEmpty) return null;
+
+    const unitSymbols = <String>['VA', 'var', 'V', 'A', '\u03A9', 'W'];
+    const prefixes = <String>[
+      'mili',
+      'mikro',
+      'nano',
+      'piko',
+      'kilo',
+      'mega',
+      'giga',
+    ];
+
+    for (final unit in unitSymbols) {
+      if (!trimmed.endsWith(unit)) continue;
+      final beforeUnit = trimmed.substring(0, trimmed.length - unit.length);
+      var prefix = '';
+      var beforePrefix = beforeUnit;
+      for (final p in prefixes) {
+        if (beforeUnit.endsWith(p)) {
+          prefix = p;
+          beforePrefix = beforeUnit.substring(0, beforeUnit.length - p.length);
+          break;
+        }
+      }
+      // Mezi číslem a jednotkou (s případnou předponou) musí být mezera,
+      // aby se např. běžný text omylem nerozdělil.
+      if (beforePrefix.isEmpty ||
+          !RegExp(r'\s$').hasMatch(beforePrefix)) {
+        continue;
+      }
+      final numberPart = beforePrefix.trimRight();
+      if (numberPart.isEmpty) continue;
+      return (numberPart: numberPart, prefix: prefix, unitSymbol: unit);
+    }
+    return null;
+  }
+
+  ({ElectricianCalculation calculation, _ElectricianAcPowerType? acPowerType})?
+  _resolveElectricianHistoryTarget(
+    String operation, {
+    String? variant,
+    String? displayResult,
+  }) {
+    switch (operation) {
+      case 'OHM_V':
+        return (calculation: ElectricianCalculation.voltage, acPowerType: null);
+      case 'OHM_I':
+        return (calculation: ElectricianCalculation.current, acPowerType: null);
+      case 'OHM_R':
+      case 'WIRE_R':
+        return (
+          calculation: ElectricianCalculation.resistance,
+          acPowerType: null,
+        );
+      case 'PWR_P':
+        return (calculation: ElectricianCalculation.power, acPowerType: null);
+      case 'AC_P':
+        return (
+          calculation: ElectricianCalculation.acPower,
+          acPowerType: _ElectricianAcPowerType.active,
+        );
+      case 'AC_S':
+        return (
+          calculation: ElectricianCalculation.acPower,
+          acPowerType: _ElectricianAcPowerType.apparent,
+        );
+      case 'AC_Q':
+        return (
+          calculation: ElectricianCalculation.acPower,
+          acPowerType: _ElectricianAcPowerType.reactive,
+        );
+      case 'AC_PWR':
+        final resolvedAcType =
+            _ElectricianAcPowerType.values
+                .where((v) => v.name == variant)
+                .firstOrNull ??
+            (displayResult != null
+                ? _inferAcPowerTypeFromDisplay(displayResult)
+                : null);
+        return (
+          calculation: ElectricianCalculation.acPower,
+          acPowerType: resolvedAcType,
+        );
+      case 'REACT_XC':
+        return (
+          calculation: ElectricianCalculation.reactanceCapacitive,
+          acPowerType: null,
+        );
+      case 'REACT_XL':
+        return (
+          calculation: ElectricianCalculation.reactanceInductive,
+          acPowerType: null,
+        );
+      default:
+        return null;
+    }
+  }
+
+  /// Převede výsledek elektrotechnického záznamu historie na přirozenou řeč
+  /// podle vlastních metadat záznamu (nezávisle na aktuálním stavu UI).
+  /// Pro ne-elektrotechnické nebo neúspěšné záznamy vrací null.
+  String? _electricianHistoryResultToSpeech(
+    CalculationHistoryEntry entry,
+    String displayResult,
+  ) {
+    if (!entry.success) return null;
+    final rawOp = entry.electricianOperation;
+    final operation = (rawOp != null && rawOp.isNotEmpty)
+        ? rawOp
+        : _matchElectricianHistoryIdentifier(entry.expression)?.group(1);
+    if (operation == null) return null;
+
+    final target = _resolveElectricianHistoryTarget(
+      operation,
+      variant: entry.electricianVariant,
+      displayResult: displayResult,
+    );
+    if (target == null) return null;
+
+    final numericValue = entry.resultDouble;
+    if (numericValue != null && numericValue.isFinite) {
+      final scaledData = _getScaledValueAndPrefix(numericValue);
+      final scaledValue = scaledData['value'] as double;
+      final prefix = scaledData['prefix'] as String;
+      final spokenNumber = _formatSpokenNumber(scaledValue);
+      final unitSpeech = _getElectricianUnitSpeech(
+        target.calculation,
+        scaledValue,
+        prefix,
+        acPowerType: target.acPowerType,
+      );
+      return '$spokenNumber $unitSpeech';
+    }
+
+    // Zpětná kompatibilita pro starší záznamy bez resultDouble.
+    final parsed = _parseElectricianDisplayResult(displayResult);
+    if (parsed != null) {
+      final numericForGrammar =
+          double.tryParse(
+            parsed.numberPart.replaceAll(',', '.').replaceAll(' ', ''),
+          ) ??
+          0.0;
+      final spokenNumber = _spokenForDisplay(parsed.numberPart);
+      final unitSpeech = _getElectricianUnitSpeech(
+        target.calculation,
+        numericForGrammar,
+        parsed.prefix,
+        acPowerType: target.acPowerType,
+      );
+      return '$spokenNumber $unitSpeech';
+    }
+
+    final trimmed = displayResult.trim();
+    if (trimmed.isNotEmpty) {
+      final plainNumber = double.tryParse(
+        trimmed.replaceAll(',', '.').replaceAll(' ', ''),
+      );
+      if (plainNumber != null) {
+        final spokenNumber = _spokenForDisplay(trimmed);
+        final unitSpeech = _getElectricianUnitSpeech(
+          target.calculation,
+          plainNumber,
+          '',
+          acPowerType: target.acPowerType,
+        );
+        return '$spokenNumber $unitSpeech';
+      }
+    }
+    return null;
+  }
+
   String _getElectricianInputDescription(ElectricianCalculation calculation) {
     switch (calculation) {
       case ElectricianCalculation.voltage:
@@ -3250,8 +3435,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   String _getElectricianUnitSpeech(
     ElectricianCalculation calculation,
     double value,
-    String prefix,
-  ) {
+    String prefix, {
+    _ElectricianAcPowerType? acPowerType,
+  }) {
     // Prefix je např. 'mili', 'kilo', ''
     // value je jiż přeškálovaná hodnota
     final absValue = value.abs();
@@ -3274,7 +3460,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           unit = 'watt';
           break;
         case ElectricianCalculation.acPower:
-          switch (_electricianAcPowerType) {
+          switch (acPowerType) {
             case _ElectricianAcPowerType.apparent:
               unit = 'volt-ampere';
               break;
@@ -3336,7 +3522,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         unit = 'watt';
         break;
       case ElectricianCalculation.acPower:
-        switch (_electricianAcPowerType) {
+        switch (acPowerType) {
           case _ElectricianAcPowerType.apparent:
             unit = 'voltampér';
             break;
@@ -7584,6 +7770,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           calculation,
           scaledValue,
           prefix,
+          acPowerType: _electricianAcPowerType,
         );
         spoken = _l10n.elecResult(calculationName, spokenResult, unitSpeech);
         currentExpression =
@@ -19591,7 +19778,12 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                               '${entryRational.numerator} over ${entryRational.denominator}',
                             );
                           } else {
-                            spokenResult = _spokenForDisplay(displayResult);
+                            spokenResult =
+                                _electricianHistoryResultToSpeech(
+                                  entry,
+                                  displayResult,
+                                ) ??
+                                _spokenForDisplay(displayResult);
                           }
                           final semanticDescription = entry.success
                               ? _s(
