@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mluvici_kalkulacka/main.dart';
@@ -613,5 +614,208 @@ void main() {
       semantics.dispose();
       await tester.pump(const Duration(seconds: 1));
     });
+  });
+
+  group('F) SemanticsNode strom a obnova konverzí z historie', () {
+    testWidgets(
+      'CS: SemanticsNode strom neobsahuje kódy měn ani symboly jednotek a tlačítka fungují',
+      (tester) async {
+        final state = await pumpApp(tester);
+        state.addHistoryEntryForTest(
+          CalculationHistoryEntry.fromSurd(
+            '100.0 CZK → EUR',
+            '4.073',
+            numericValue: 4.073,
+            mode: 'currency',
+            conversionFrom: 'CZK',
+            conversionTo: 'EUR',
+            conversionInputValue: 100.0,
+          ),
+        );
+        state.addHistoryEntryForTest(
+          CalculationHistoryEntry.fromSurd(
+            '5.0 m → km',
+            '0.005',
+            numericValue: 0.005,
+            mode: 'unitConversion',
+            conversionCategory: 'Délka',
+            conversionFrom: 'm',
+            conversionTo: 'km',
+            conversionInputValue: 5.0,
+          ),
+        );
+
+        final semantics = tester.ensureSemantics();
+        state.showHistoryDialogForTest();
+        await tester.pumpAndSettle();
+
+        // Vizuální text zůstává zachovaný.
+        expect(find.text('100,0 CZK → EUR'), findsOneWidget);
+        expect(find.text('5,0 m → km'), findsOneWidget);
+
+        final nodeTexts = <String>[];
+        var foundFocusableTappableConversion = false;
+        final root =
+            tester.binding.pipelineOwner.semanticsOwner?.rootSemanticsNode;
+        void visit(dynamic node) {
+          final data = node.getSemanticsData();
+          final label = data.label as String;
+          final tooltip = data.tooltip as String;
+          if (label.isNotEmpty) nodeTexts.add(label);
+          if (tooltip.isNotEmpty) nodeTexts.add(tooltip);
+          if (label.startsWith('Převod měny:') &&
+              data.hasFlag(SemanticsFlag.isFocusable) &&
+              data.hasAction(SemanticsAction.tap)) {
+            foundFocusableTappableConversion = true;
+          }
+          node.visitChildren((dynamic child) {
+            visit(child);
+            return true;
+          });
+        }
+
+        if (root != null) visit(root);
+        expect(foundFocusableTappableConversion, isTrue);
+
+        for (final text in nodeTexts) {
+          expect(
+            text.contains('CZK') ||
+                text.contains('EUR') ||
+                text.contains('→'),
+            isFalse,
+            reason: 'Surový konverzní zápis unikl do SemanticsNode: $text',
+          );
+        }
+
+        expect(
+          nodeTexts.any((t) => t == 'Obnovit výpočet'),
+          isTrue,
+          reason: 'Node texts: $nodeTexts',
+        );
+        expect(
+          nodeTexts.any((t) => t == 'Vložit výsledek'),
+          isTrue,
+          reason: 'Node texts: $nodeTexts',
+        );
+        expect(
+          nodeTexts.any(
+            (t) => t.startsWith('Smazat záznam Převod jednotek:'),
+          ),
+          isTrue,
+          reason: 'Node texts: $nodeTexts',
+        );
+        expect(
+          nodeTexts.any(
+            (t) => t.startsWith('Smazat záznam Převod měny:'),
+          ),
+          isTrue,
+          reason: 'Node texts: $nodeTexts',
+        );
+
+        // Obnovení jednotkového převodu z historie vloží čisté číslo na displej.
+        await tester.tap(find.text('Obnovit výpočet').first);
+        await tester.pumpAndSettle();
+        expect(state.displayForTest, '5');
+
+        semantics.dispose();
+        await tester.pump(const Duration(seconds: 1));
+      },
+    );
+
+    testWidgets(
+      'EN: SemanticsNode strom neobsahuje kódy měn ani symboly jednotek',
+      (tester) async {
+        final state = await pumpApp(tester, locale: const Locale('en'));
+        state.addHistoryEntryForTest(
+          CalculationHistoryEntry.fromSurd(
+            '100.0 CZK → EUR',
+            '4.073',
+            numericValue: 4.073,
+            mode: 'currency',
+            conversionFrom: 'CZK',
+            conversionTo: 'EUR',
+            conversionInputValue: 100.0,
+          ),
+        );
+        state.addHistoryEntryForTest(
+          CalculationHistoryEntry.fromSurd(
+            '2.0 W → kW',
+            '0.002',
+            numericValue: 0.002,
+            mode: 'unitConversion',
+            conversionCategory: 'Výkon',
+            conversionFrom: 'W',
+            conversionTo: 'kW',
+            conversionInputValue: 2.0,
+          ),
+        );
+
+        final semantics = tester.ensureSemantics();
+        state.showHistoryDialogForTest();
+        await tester.pumpAndSettle();
+
+        final nodeTexts = <String>[];
+        var foundFocusableTappableConversion = false;
+        final root =
+            tester.binding.pipelineOwner.semanticsOwner?.rootSemanticsNode;
+        void visit(dynamic node) {
+          final data = node.getSemanticsData();
+          final label = data.label as String;
+          final tooltip = data.tooltip as String;
+          if (label.isNotEmpty) nodeTexts.add(label);
+          if (tooltip.isNotEmpty) nodeTexts.add(tooltip);
+          if (label.startsWith('Currency conversion:') &&
+              data.hasFlag(SemanticsFlag.isFocusable) &&
+              data.hasAction(SemanticsAction.tap)) {
+            foundFocusableTappableConversion = true;
+          }
+          node.visitChildren((dynamic child) {
+            visit(child);
+            return true;
+          });
+        }
+
+        if (root != null) visit(root);
+        expect(foundFocusableTappableConversion, isTrue);
+
+        for (final text in nodeTexts) {
+          expect(
+            text.contains('CZK') ||
+                text.contains('EUR') ||
+                text.contains('→'),
+            isFalse,
+            reason: 'Raw conversion text leaked to SemanticsNode: $text',
+          );
+        }
+        expect(
+          nodeTexts.any(
+            (t) => t.contains('Currency conversion: 100 korunas to 4.073 euros.'),
+          ),
+          isTrue,
+        );
+        expect(
+          nodeTexts.any(
+            (t) => t.contains('Unit conversion: 2 watts to 0.002 kilowatts.'),
+          ),
+          isTrue,
+        );
+        expect(
+          nodeTexts.any((t) => t == 'Restore calculation'),
+          isTrue,
+        );
+        expect(
+          nodeTexts.any((t) => t == 'Insert result'),
+          isTrue,
+        );
+
+        // Obnovení měnového převodu z historie vloží čisté číslo na displej.
+        await tester.tap(find.text('Restore calculation').last);
+        await tester.pumpAndSettle();
+        expect(state.displayForTest, '100');
+
+        semantics.dispose();
+        await tester.pump(const Duration(seconds: 1));
+      },
+    );
   });
 }

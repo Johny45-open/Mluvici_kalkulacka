@@ -3304,6 +3304,73 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         entry.electricianOperation ??
         _matchElectricianHistoryIdentifier(entry.expression)?.group(1);
     if (operation == null) {
+      final conversionMeta = _resolveConversionMetadata(entry);
+      if (conversionMeta != null) {
+        setState(() {
+          if (conversionMeta.mode == 'currency') {
+            _currentMode = CalculatorMode.currency;
+            if (_currencyRates.containsKey(conversionMeta.from)) {
+              _currencyFrom = conversionMeta.from;
+            }
+            if (_currencyRates.containsKey(conversionMeta.to)) {
+              _currencyTo = conversionMeta.to;
+            }
+          } else {
+            _currentMode = CalculatorMode.unitConversion;
+            String? targetCategory =
+                (conversionMeta.category != null &&
+                    _unitCategories.containsKey(conversionMeta.category))
+                ? conversionMeta.category
+                : null;
+            targetCategory ??= _unitCategories.entries
+                .where(
+                  (e) =>
+                      e.value.containsKey(conversionMeta.from) &&
+                      e.value.containsKey(conversionMeta.to),
+                )
+                .map((e) => e.key)
+                .firstOrNull;
+            if (targetCategory != null) {
+              _selectedUnitCategory = targetCategory;
+              final units = _unitCategories[targetCategory]!;
+              if (units.containsKey(conversionMeta.from)) {
+                _unitFrom = conversionMeta.from;
+              }
+              if (units.containsKey(conversionMeta.to)) {
+                _unitTo = conversionMeta.to;
+              }
+            }
+          }
+          display = _formatNumber(conversionMeta.inputValue);
+          _cursorPosition = display.length;
+          _pendingNegOpens.clear();
+          _hasResult = false;
+          _lastResult = '';
+          _lastResultIsPlainNumeric = false;
+          _invalidateApproxStatFractionFlags();
+          _fractionOverride = null;
+          _lastExact = null;
+          _lastExactKey = '';
+          _resultGeneration++;
+          _lastExactGeneration = _resultGeneration;
+          _electricianResultSpeech = null;
+          _electricianResultSpeechGeneration = -1;
+          _recomputePendingResult();
+          _lastValidPendingString = null;
+        });
+        final dialogCompletion = _historyDialogCompletion;
+        Navigator.pop(context);
+        if (dialogCompletion != null) await dialogCompletion;
+        await _waitForHistoryRestoreFocus();
+        if (!mounted) return;
+        final restoredExpression =
+            _conversionHistoryToSpeech(entry, trailingPeriod: false) ??
+            _expressionToSpeech(entry.expression);
+        final message = _l10n.historyCalculationRestored(restoredExpression);
+        await announceEvent(message, category: SpeechCategory.actionConfirm);
+        return;
+      }
+
       setState(() {
         display = (entry.originalInput ?? entry.expression).replaceAll(
           ',',
@@ -20265,6 +20332,70 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     return trailingPeriod ? '$sentence.' : sentence;
   }
 
+  /// Jediný společný hlasový formátovač pro záznamy historie
+  /// (používá se pro Semantics.label položky, tooltip i hlášení smazání).
+  String _historyEntryToSpeech(
+    CalculationHistoryEntry entry, {
+    String? displayResult,
+    bool forDelete = false,
+  }) {
+    final conversionSpeech = _conversionHistoryToSpeech(
+      entry,
+      trailingPeriod: !forDelete,
+    );
+    if (conversionSpeech != null) {
+      return conversionSpeech;
+    }
+
+    if (forDelete) {
+      final identifierMatch = _matchElectricianHistoryIdentifier(
+        entry.expression,
+      );
+      final operation =
+          (entry.electricianOperation != null &&
+              entry.electricianOperation!.isNotEmpty)
+          ? entry.electricianOperation
+          : identifierMatch?.group(1);
+      if (operation != null) {
+        return _electricianHistoryIdentifierToSpeechName(
+          operation,
+          variant: entry.electricianVariant,
+        );
+      }
+      return _expressionToSpeech(entry.expression).toLowerCase();
+    }
+
+    if (!entry.success) {
+      return _s(
+        'Neúspěšný pokus: ${entry.errorMessage ?? ''}',
+        'Failed attempt: ${entry.errorMessage ?? ''}',
+      );
+    }
+
+    final resolvedDisplay = displayResult ?? _historyDisplayResult(entry);
+    final entryRational = entry.rational;
+    final String spokenResult;
+    if (entryRational != null && entryRational.denominator != BigInt.one) {
+      spokenResult = _s(
+        '${entryRational.numerator} lomeno ${entryRational.denominator}',
+        '${entryRational.numerator} over ${entryRational.denominator}',
+      );
+    } else {
+      spokenResult =
+          _electricianHistoryResultToSpeech(entry, resolvedDisplay) ??
+          _spokenForDisplay(resolvedDisplay);
+    }
+    final spokenExpression = _electricianHistoryExpressionToSpeech(
+      entry.expression,
+      operation: entry.electricianOperation,
+      variant: entry.electricianVariant,
+    );
+    return _s(
+      'Výpočet: $spokenExpression, výsledek: $spokenResult.',
+      'Calculation: $spokenExpression, result: $spokenResult.',
+    );
+  }
+
   void _showHistoryDialog() {
     _globalAnnouncementController.clear();
     _historyDialogCompletion = showAppDialog<void>(
@@ -20313,159 +20444,131 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                                     ? entry.numericResult
                                     : expression);
 
-                          // Hlas řádku: racionální tvar jako "n lomeno d",
-                          // jinak dosavadní řeč zobrazeného tvaru.
-                          final String spokenResult;
-                          if (entryRational != null &&
-                              entryRational.denominator != BigInt.one) {
-                            spokenResult = _s(
-                              '${entryRational.numerator} lomeno ${entryRational.denominator}',
-                              '${entryRational.numerator} over ${entryRational.denominator}',
-                            );
-                          } else {
-                            spokenResult =
-                                _electricianHistoryResultToSpeech(
-                                  entry,
-                                  displayResult,
-                                ) ??
-                                _spokenForDisplay(displayResult);
-                          }
-                          final conversionSpeech = _conversionHistoryToSpeech(
+                          final semanticDescription = _historyEntryToSpeech(
                             entry,
+                            displayResult: displayResult,
                           );
-                          final semanticDescription =
-                              conversionSpeech ??
-                              (entry.success
-                                  ? _s(
-                                      "Výpočet: ${_electricianHistoryExpressionToSpeech(expression, operation: entry.electricianOperation, variant: entry.electricianVariant)}, výsledek: $spokenResult.",
-                                      "Calculation: ${_electricianHistoryExpressionToSpeech(expression, operation: entry.electricianOperation, variant: entry.electricianVariant)}, result: $spokenResult.",
-                                    )
-                                  : _s(
-                                      'Neúspěšný pokus: ${entry.errorMessage ?? ''}',
-                                      'Failed attempt: ${entry.errorMessage ?? ''}',
-                                    ));
+                          final deleteLabel = _historyEntryToSpeech(
+                            entry,
+                            displayResult: displayResult,
+                            forDelete: true,
+                          );
 
                           return Padding(
                             padding: const EdgeInsets.symmetric(vertical: 2.0),
                             child: Row(
                               children: [
                                 Expanded(
-                                  child: Semantics(
-                                    label: semanticDescription,
-                                    container: true,
-                                    child: InkWell(
-                                      onTap: entry.success
-                                          ? () =>
-                                                _insertFromHistory(insertResult)
-                                          : null,
-                                      child: Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 16.0,
-                                          vertical: 12.0,
-                                        ),
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            _PeriodicText(
-                                              expression,
-                                              style: const TextStyle(
-                                                fontSize: 14,
-                                              ),
-                                              overlineThickness:
-                                                  _overlineThickness,
-                                              overlineHeight: _overlineHeight,
-                                            ),
-                                            if (displayResult.isNotEmpty) ...[
-                                              const SizedBox(height: 2),
-                                              _PeriodicText(
-                                                displayResult,
-                                                style: const TextStyle(
-                                                  fontWeight: FontWeight.bold,
-                                                  fontSize: 18,
-                                                  color: Colors.blue,
-                                                ),
-                                                overlineThickness:
-                                                    _overlineThickness,
-                                                overlineHeight: _overlineHeight,
-                                              ),
-                                            ],
-                                            if (!entry.success &&
-                                                entry.errorMessage != null)
-                                              Padding(
-                                                padding: const EdgeInsets.only(
-                                                  top: 4,
-                                                ),
-                                                child: Text(
-                                                  entry.errorMessage!,
-                                                ),
-                                              ),
-                                            Wrap(
-                                              spacing: 8,
-                                              children: [
-                                                TextButton(
-                                                  onPressed: () => unawaited(
-                                                    _restoreCalculationFromHistory(
-                                                      entry,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16.0,
+                                      vertical: 12.0,
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Semantics(
+                                          label: semanticDescription,
+                                          container: true,
+                                          child: InkWell(
+                                            onTap: entry.success
+                                                ? () => _insertFromHistory(
+                                                    insertResult,
+                                                  )
+                                                : null,
+                                            child: SizedBox(
+                                              width: double.infinity,
+                                              child: ExcludeSemantics(
+                                                child: Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
+                                                  children: [
+                                                    _PeriodicText(
+                                                      expression,
+                                                      style: const TextStyle(
+                                                        fontSize: 14,
+                                                      ),
+                                                      overlineThickness:
+                                                          _overlineThickness,
+                                                      overlineHeight:
+                                                          _overlineHeight,
                                                     ),
-                                                  ),
-                                                  child: Text(
-                                                    entry.success
-                                                        ? _l10n
-                                                              .historyRestoreCalculation
-                                                        : _l10n
-                                                              .historyCorrectInput,
-                                                  ),
-                                                ),
-                                                if (entry.success)
-                                                  TextButton(
-                                                    onPressed: () =>
-                                                        _insertFromHistory(
-                                                          insertResult,
+                                                    if (displayResult
+                                                        .isNotEmpty) ...[
+                                                      const SizedBox(height: 2),
+                                                      _PeriodicText(
+                                                        displayResult,
+                                                        style: const TextStyle(
+                                                          fontWeight:
+                                                              FontWeight.bold,
+                                                          fontSize: 18,
+                                                          color: Colors.blue,
                                                         ),
-                                                    child: Text(
-                                                      _l10n.historyInsertResult,
-                                                    ),
-                                                  ),
-                                              ],
+                                                        overlineThickness:
+                                                            _overlineThickness,
+                                                        overlineHeight:
+                                                            _overlineHeight,
+                                                      ),
+                                                    ],
+                                                    if (!entry.success &&
+                                                        entry.errorMessage !=
+                                                            null)
+                                                      Padding(
+                                                        padding:
+                                                            const EdgeInsets.only(
+                                                              top: 4,
+                                                            ),
+                                                        child: Text(
+                                                          entry.errorMessage!,
+                                                        ),
+                                                      ),
+                                                  ],
+                                                ),
+                                              ),
                                             ),
+                                          ),
+                                        ),
+                                        Wrap(
+                                          spacing: 8,
+                                          children: [
+                                            TextButton(
+                                              onPressed: () => unawaited(
+                                                _restoreCalculationFromHistory(
+                                                  entry,
+                                                ),
+                                              ),
+                                              child: Text(
+                                                entry.success
+                                                    ? _l10n
+                                                          .historyRestoreCalculation
+                                                    : _l10n.historyCorrectInput,
+                                              ),
+                                            ),
+                                            if (entry.success)
+                                              TextButton(
+                                                onPressed: () =>
+                                                    _insertFromHistory(
+                                                      insertResult,
+                                                    ),
+                                                child: Text(
+                                                  _l10n.historyInsertResult,
+                                                ),
+                                              ),
                                           ],
                                         ),
-                                      ),
+                                      ],
                                     ),
                                   ),
                                 ),
                                 IconButton(
                                   icon: const Icon(Icons.delete_outline),
                                   tooltip: _s(
-                                    'Smazat záznam $expression',
-                                    'Delete record $expression',
+                                    'Smazat záznam $deleteLabel',
+                                    'Delete record $deleteLabel',
                                   ),
                                   onPressed: () {
-                                    final conversionDeleteSpeech =
-                                        _conversionHistoryToSpeech(
-                                          entry,
-                                          trailingPeriod: false,
-                                        );
-                                    final identifierMatch =
-                                        _matchElectricianHistoryIdentifier(
-                                          expression,
-                                        );
-                                    String spokenExpression;
-                                    if (conversionDeleteSpeech != null) {
-                                      spokenExpression = conversionDeleteSpeech;
-                                    } else if (identifierMatch != null) {
-                                      spokenExpression =
-                                          _electricianHistoryIdentifierToSpeechName(
-                                            entry.electricianOperation ??
-                                                identifierMatch.group(1)!,
-                                            variant: entry.electricianVariant,
-                                          );
-                                    } else {
-                                      spokenExpression = _expressionToSpeech(
-                                        expression,
-                                      ).toLowerCase();
-                                    }
+                                    final spokenExpression = deleteLabel;
                                     setState(() {
                                       _history.removeAt(index);
                                       _saveHistory();

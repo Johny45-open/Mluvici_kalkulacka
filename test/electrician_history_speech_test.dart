@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mluvici_kalkulacka/main.dart';
@@ -367,6 +368,164 @@ void main() {
       expect(labels[5], contains('výsledek: 5.'));
       expect(labels[6], contains('výsledek: 1 lomeno 2.'));
       expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'CS: SemanticsNode strom neobsahuje interní identifikátory a tlačítka zůstávají přístupná',
+    (tester) async {
+      final state = await pumpAppInTest(tester, locale: const Locale('cs'));
+      final entries = <CalculationHistoryEntry>[
+        CalculationHistoryEntry.fromSurd(
+          'OHM_V(12;2)',
+          '24 V',
+          numericValue: 24,
+          mode: 'electrician',
+          electricianOperation: 'OHM_V',
+        ),
+        CalculationHistoryEntry.fromSurd(
+          'OHM_I(10;5)',
+          '2 A',
+          numericValue: 2,
+          mode: 'electrician',
+          electricianOperation: 'OHM_I',
+        ),
+        CalculationHistoryEntry.fromSurd(
+          'OHM_R(12;12)',
+          '1 \u03A9',
+          numericValue: 1,
+          mode: 'electrician',
+          electricianOperation: 'OHM_R',
+        ),
+        CalculationHistoryEntry.fromSurd(
+          'WIRE_R(0.0175;100;0.35)',
+          '5 \u03A9',
+          numericValue: 5,
+          mode: 'electrician',
+          electricianOperation: 'WIRE_R',
+        ),
+        CalculationHistoryEntry.fromSurd(
+          'AC_P(230;2;0)',
+          '460 W',
+          numericValue: 460,
+          mode: 'electrician',
+          electricianOperation: 'AC_P',
+          electricianVariant: 'active',
+        ),
+        CalculationHistoryEntry.fromSurd(
+          'AC_S(230;2)',
+          '460 VA',
+          numericValue: 460,
+          mode: 'electrician',
+          electricianOperation: 'AC_S',
+          electricianVariant: 'apparent',
+        ),
+        CalculationHistoryEntry.fromSurd(
+          'AC_Q(230;2;30)',
+          '230 var',
+          numericValue: 230,
+          mode: 'electrician',
+          electricianOperation: 'AC_Q',
+          electricianVariant: 'reactive',
+        ),
+        CalculationHistoryEntry.fromSurd(
+          'REACT_XC(50;0.001)',
+          '3.18 \u03A9',
+          numericValue: 3.18,
+          mode: 'electrician',
+          electricianOperation: 'REACT_XC',
+        ),
+        CalculationHistoryEntry.fromSurd(
+          'REACT_XL(50;0.01)',
+          '3.14 \u03A9',
+          numericValue: 3.14,
+          mode: 'electrician',
+          electricianOperation: 'REACT_XL',
+        ),
+        CalculationHistoryEntry.fromSurd(
+          'OHM_R(12;0)',
+          '',
+          mode: 'electrician',
+          electricianOperation: 'OHM_R',
+          success: false,
+          errorMessage: 'Nelze dělit nulou',
+        ),
+      ];
+
+      for (final e in entries.reversed) {
+        state.addHistoryEntryForTest(e);
+      }
+
+      final semantics = tester.ensureSemantics();
+      state.showHistoryDialogForTest();
+      await tester.pumpAndSettle();
+
+      // Vizuální text zůstává zachovaný.
+      expect(find.text('OHM_V(12;2)'), findsOneWidget);
+      expect(find.text('24 V'), findsOneWidget);
+      expect(find.text('2 A'), findsOneWidget);
+
+      final nodeTexts = <String>[];
+      var foundFocusableTappableExample = false;
+      final root =
+          tester.binding.pipelineOwner.semanticsOwner?.rootSemanticsNode;
+      void visit(dynamic node) {
+        final data = node.getSemanticsData();
+        final label = data.label as String;
+        final tooltip = data.tooltip as String;
+        if (label.isNotEmpty) nodeTexts.add(label);
+        if (tooltip.isNotEmpty) nodeTexts.add(tooltip);
+        if (label.startsWith('Výpočet: napětí,') &&
+            data.hasFlag(SemanticsFlag.isFocusable) &&
+            data.hasAction(SemanticsAction.tap)) {
+          foundFocusableTappableExample = true;
+        }
+        node.visitChildren((dynamic child) {
+          visit(child);
+          return true;
+        });
+      }
+
+      if (root != null) visit(root);
+      expect(foundFocusableTappableExample, isTrue);
+
+      const forbiddenTokens = <String>[
+        'OHM_V',
+        'OHM_I',
+        'OHM_R',
+        'WIRE_R',
+        'AC_P',
+        'AC_S',
+        'AC_Q',
+        'REACT_XC',
+        'REACT_XL',
+      ];
+      for (final text in nodeTexts) {
+        for (final token in forbiddenTokens) {
+          expect(
+            text.contains(token),
+            isFalse,
+            reason: 'Interní identifikátor "$token" unikl do SemanticsNode: $text',
+          );
+        }
+      }
+      expect(nodeTexts.any((t) => t == '24 V' || t == '2 A'), isFalse);
+
+      // Ovládací tlačítka jsou samostatně přístupná v SemanticsNode stromu.
+      expect(nodeTexts.any((t) => t == 'Obnovit výpočet'), isTrue);
+      expect(nodeTexts.any((t) => t == 'Vložit výsledek'), isTrue);
+      expect(nodeTexts.any((t) => t == 'Opravit zadání'), isTrue);
+      expect(
+        nodeTexts.any((t) => t == 'Smazat záznam napětí'),
+        isTrue,
+        reason: 'Node texts: $nodeTexts',
+      );
+      expect(
+        nodeTexts.any((t) => t == 'Smazat záznam odpor vodiče'),
+        isTrue,
+        reason: 'Node texts: $nodeTexts',
+      );
+      semantics.dispose();
     },
   );
 }
