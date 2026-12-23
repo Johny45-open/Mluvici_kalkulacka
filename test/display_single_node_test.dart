@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart'
+    show debugDefaultTargetPlatformOverride;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -119,6 +121,96 @@ void main() {
   ).where((n) => n.getSemanticsData().flagsCollection.isTextField).length;
 
   group('Jediný přístupný prvek displeje', () {
+    testWidgets(
+      'dlouhý vstup na Androidu nemá anonymní scroll uzel a zůstává posuvný',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        debugDefaultTargetPlatformOverride = TargetPlatform.android;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        try {
+          final state = await pumpApp(tester);
+          const expression =
+              '123456789012345678901234567890123456789012345678901234567890';
+          final cursor = expression.length ~/ 2;
+          state.setDisplayForTest(expression, cursor);
+          await tester.pumpAndSettle();
+
+          final inputScrollView = find
+              .ancestor(
+                of: find.byType(CustomPaint).first,
+                matching: find.byWidgetPredicate(
+                  (widget) =>
+                      widget is SingleChildScrollView &&
+                      widget.scrollDirection == Axis.horizontal &&
+                      widget.controller != null,
+                ),
+              )
+              .first;
+          final scrollable = find.descendant(
+            of: inputScrollView,
+            matching: find.byType(Scrollable),
+          );
+          expect(scrollable, findsOneWidget);
+          final scrollState = tester.state<ScrollableState>(scrollable);
+          expect(
+            scrollState.position.maxScrollExtent,
+            greaterThan(0),
+            reason: 'Výraz musí skutečně přetékat přes horní viewport',
+          );
+
+          final displayNodes = displejNodes(tester);
+          expect(displayNodes, hasLength(1));
+          final displayData = displayNodes.single.getSemanticsData();
+          expect(displayData.flagsCollection.isTextField, isTrue);
+          expect(displayData.flagsCollection.isReadOnly, isTrue);
+          expect(displayData.value, contains(expression));
+          expect(
+            displayData.textSelection,
+            TextSelection.collapsed(offset: cursor),
+          );
+          expect(
+            displayData.hasAction(SemanticsAction.moveCursorForwardByCharacter),
+            isTrue,
+          );
+          expect(
+            displayData.hasAction(
+              SemanticsAction.moveCursorBackwardByCharacter,
+            ),
+            isTrue,
+          );
+
+          final resultNodes = allNodes(tester)
+              .where((node) => node.getSemanticsData().label == 'Výsledek')
+              .toList();
+          expect(resultNodes, hasLength(1));
+          expect(resultNodes.single.getSemanticsData().value, contains('0'));
+
+          final nodes = allNodes(tester);
+          final displayIndex = nodes.indexOf(displayNodes.single);
+          final resultIndex = nodes.indexOf(resultNodes.single);
+          expect(resultIndex, greaterThan(displayIndex));
+          for (final node
+              in nodes
+                  .skip(displayIndex + 1)
+                  .take(resultIndex - displayIndex - 1)) {
+            final data = node.getSemanticsData();
+            if (data.label.isEmpty) {
+              expect(data.hasAction(SemanticsAction.scrollLeft), isFalse);
+              expect(data.hasAction(SemanticsAction.scrollRight), isFalse);
+            }
+          }
+
+          await tester.drag(inputScrollView, const Offset(-160, 0));
+          await tester.pumpAndSettle();
+          expect(scrollState.position.pixels, greaterThan(0));
+          expect(displejNodes(tester), hasLength(1));
+          expect(resultNodes.single.getSemanticsData().value, contains('0'));
+        } finally {
+          handle.dispose();
+        }
+      },
+    );
+
     testWidgets('1.+2. neprázdný: jeden uzel Displej = textové pole se vším', (
       tester,
     ) async {

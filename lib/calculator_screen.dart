@@ -21299,21 +21299,28 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                                               alignment: _alignInputLeft
                                                   ? Alignment.centerLeft
                                                   : Alignment.center,
-                                              child: SingleChildScrollView(
-                                                controller: _scrollControllerH,
-                                                scrollDirection:
-                                                    Axis.horizontal,
-                                                // Čistě vizuální
-                                                // renderer vstupu
-                                                // (pro čtečku
-                                                // vyloučen);
-                                                // přístupnou
-                                                // reprezentací je
-                                                // překryvná proxy
-                                                // (viz níže).
-                                                child: ExcludeSemantics(
-                                                  child: _buildDotMatrixDisplay(
-                                                    fitScale: fitScale,
+                                              child: ExcludeSemantics(
+                                                excluding:
+                                                    defaultTargetPlatform ==
+                                                    TargetPlatform.android,
+                                                // Android otherwise exposes
+                                                // the scroll viewport itself
+                                                // as an unlabeled stop. Keep
+                                                // the Windows and other
+                                                // platform tree unchanged.
+                                                child: SingleChildScrollView(
+                                                  controller: _scrollControllerH,
+                                                  scrollDirection:
+                                                      Axis.horizontal,
+                                                  // Čistě vizuální renderer
+                                                  // vstupu; přístupnou
+                                                  // reprezentací je překryvná
+                                                  // proxy.
+                                                  child: ExcludeSemantics(
+                                                    child:
+                                                        _buildDotMatrixDisplay(
+                                                          fitScale: fitScale,
+                                                        ),
                                                   ),
                                                 ),
                                               ),
