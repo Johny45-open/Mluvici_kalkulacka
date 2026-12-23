@@ -8,6 +8,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mluvici_kalkulacka/main.dart';
+import 'package:mluvici_kalkulacka/surd.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Výchozí klíč oznamovací oblasti dialogu. Centrálně ji přidává

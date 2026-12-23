@@ -114,9 +114,13 @@ Widget _buildTransientAnnouncementRegion(
 }
 
 class _DialogAnnouncementRegion extends StatefulWidget {
-  const _DialogAnnouncementRegion({required this.parent});
+  const _DialogAnnouncementRegion({
+    required this.parent,
+    this.announceWhenOpened,
+  });
 
   final _CalculatorScreenState parent;
+  final String? announceWhenOpened;
 
   /// Výchozí klíč živého uzlu oblasti. Centrálně ji přidává
   /// `showAppDialog` do každé dialogové trasy, takže ho sdílí všechny
@@ -136,6 +140,44 @@ class _DialogAnnouncementRegionState extends State<_DialogAnnouncementRegion> {
       _TransientAnnouncementController();
 
   late final void Function(String) _publisher = _announcementController.publish;
+  ModalRoute<dynamic>? _route;
+  Animation<double>? _routeAnimation;
+  bool _openingAnnouncementSent = false;
+
+  void _handleRouteStatus(AnimationStatus status) {
+    if (status != AnimationStatus.completed || _openingAnnouncementSent) return;
+    _openingAnnouncementSent = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _route?.isCurrent != true) return;
+      final message = widget.announceWhenOpened;
+      if (message != null && message.isNotEmpty) {
+        unawaited(
+          widget.parent.announceEvent(
+            message,
+            category: SpeechCategory.actionConfirm,
+          ),
+        );
+      }
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (widget.announceWhenOpened == null ||
+        widget.announceWhenOpened!.isEmpty) {
+      return;
+    }
+    final route = ModalRoute.of(context);
+    if (identical(route, _route)) return;
+    _routeAnimation?.removeStatusListener(_handleRouteStatus);
+    _route = route;
+    _routeAnimation = route?.animation;
+    _routeAnimation?.addStatusListener(_handleRouteStatus);
+    if (_routeAnimation?.status == AnimationStatus.completed) {
+      _handleRouteStatus(AnimationStatus.completed);
+    }
+  }
 
   @override
   void initState() {
@@ -145,6 +187,7 @@ class _DialogAnnouncementRegionState extends State<_DialogAnnouncementRegion> {
 
   @override
   void dispose() {
+    _routeAnimation?.removeStatusListener(_handleRouteStatus);
     widget.parent._unregisterDialogAnnouncementPublisher(this);
     _announcementController.dispose();
     super.dispose();
@@ -11658,6 +11701,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     bool barrierDismissible = true,
     RouteSettings? routeSettings,
     bool announceRouteNameOnWindows = true,
+    String? announceWhenOpened,
     required WidgetBuilder builder,
   }) {
     // Jediný zdroj názvu: dialogLabel, jinak jméno trasy.
@@ -11726,7 +11770,10 @@ class _CalculatorScreenState extends State<CalculatorScreen>
             Positioned(
               top: 0,
               left: 0,
-              child: _DialogAnnouncementRegion(parent: this),
+              child: _DialogAnnouncementRegion(
+                parent: this,
+                announceWhenOpened: announceWhenOpened,
+              ),
             ),
             dialog,
           ],
@@ -19459,11 +19506,11 @@ class _CalculatorScreenState extends State<CalculatorScreen>
 
   void _showHistoryDialog() {
     _globalAnnouncementController.clear();
-    final emptyHistorySemanticsKey = GlobalKey();
     _historyDialogCompletion = showAppDialog<void>(
       context: context,
       dialogLabel: _l10n.historyTitle,
       announceRouteNameOnWindows: false,
+      announceWhenOpened: _history.isEmpty ? _l10n.emptyHistory : null,
       builder: (context) => StatefulBuilder(
         builder: (context, setStateDialog) {
           final bool historyEmpty = _history.isEmpty;
@@ -19474,7 +19521,6 @@ class _CalculatorScreenState extends State<CalculatorScreen>
             content: _applyDialogSize(
               historyEmpty
                   ? Semantics(
-                      key: emptyHistorySemanticsKey,
                       container: true,
                       label: _l10n.emptyHistory,
                       excludeSemantics: true,
@@ -19692,32 +19738,6 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         },
       ),
     );
-    if (_history.isEmpty) {
-      final emptyHistoryMessage = _l10n.emptyHistory;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        // showDialog's first frame may still be installing the modal route's
-        // final semantics tree. Defer once more so the keyed node has its
-        // stable semantics ID before sending an event to it.
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted) return;
-          final emptyHistoryContext = emptyHistorySemanticsKey.currentContext;
-          if (emptyHistoryContext == null) return;
-          if (defaultTargetPlatform == TargetPlatform.android &&
-              _isScreenReaderActive == true) {
-            emptyHistoryContext.findRenderObject()?.sendSemanticsEvent(
-              const FocusSemanticEvent(),
-            );
-            return;
-          }
-          unawaited(
-            announceEvent(
-              emptyHistoryMessage,
-              category: SpeechCategory.actionConfirm,
-            ),
-          );
-        });
-      });
-    }
   }
 
   void _showClearHistoryConfirmation() {

@@ -78,18 +78,18 @@ void main() {
 
   group('Regrese přístupnosti dialogů (Windows)', () {
     testWidgets(
-      'Android + ON: prázdná historie zaměří vlastní sémantický uzel jednou událostí',
+      'Android + ON: prázdná historie publikuje jedno oznámení do dialogového live regionu',
       (tester) async {
         debugDefaultTargetPlatformOverride = TargetPlatform.android;
         addTearDown(() => debugDefaultTargetPlatformOverride = null);
         final semantics = tester.ensureSemantics();
-        final events = <Map<Object?, Object?>>[];
+        final focusEvents = <Map<Object?, Object?>>[];
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockDecodedMessageHandler<dynamic>(
               SystemChannels.accessibility,
               (dynamic message) async {
                 if (message is Map && message['type'] == 'focus') {
-                  events.add(Map<Object?, Object?>.from(message));
+                  focusEvents.add(Map<Object?, Object?>.from(message));
                 }
                 return null;
               },
@@ -105,21 +105,18 @@ void main() {
         final state = await pumpApp(tester, mode: ScreenReaderMode.on);
         final announcementsBefore =
             state.publishedAnnouncementCountForTest as int;
+        ttsLog.clear();
         state.showHistoryDialogForTest();
         await tester.pumpAndSettle();
 
         final emptyText = find.text('Historie je prázdná.');
         expect(emptyText, findsOneWidget);
-        // Find the actual standalone labeled semantics node. The Text finder
-        // can resolve to its render object rather than the enclosing Semantics
-        // node whose ID is used by FocusSemanticEvent.
-        // ignore: deprecated_member_use
-        final root =
+        final tree =
             tester.binding.pipelineOwner.semanticsOwner!.rootSemanticsNode!;
-        final matchingNodes = <SemanticsNode>[];
+        var emptyStateAccessible = false;
         void visit(SemanticsNode node) {
-          if (node.getSemanticsData().label == 'Historie je prázdná.') {
-            matchingNodes.add(node);
+          if (node.getSemanticsData().label.contains('Historie je prázdná.')) {
+            emptyStateAccessible = true;
           }
           node.visitChildren((child) {
             visit(child);
@@ -127,19 +124,31 @@ void main() {
           });
         }
 
-        visit(root);
-        expect(matchingNodes, hasLength(1));
-        expect(events, hasLength(1));
-        expect(events.single['nodeId'], matchingNodes.single.id);
-        expect(state.publishedAnnouncementCountForTest, announcementsBefore);
-        expect(ttsLog, isEmpty);
+        visit(tree);
+        expect(emptyStateAccessible, isTrue);
         expect(
-          find.byKey(const ValueKey<String>('global_announcement_live_region')),
-          findsNothing,
+          state.publishedAnnouncementCountForTest,
+          announcementsBefore + 1,
         );
+        expect(state.lastAnnouncementForTest, 'Historie je prázdná.');
+        final liveRegion = find.byKey(
+          const ValueKey<String>('dialog_announcement_live_region'),
+        );
+        expect(liveRegion, findsOneWidget);
+        final liveData = tester.getSemantics(liveRegion).getSemanticsData();
+        expect(liveData.label, 'Historie je prázdná.');
+        expect(liveData.hasFlag(SemanticsFlag.isLiveRegion), isTrue);
+        expect(focusEvents, isEmpty);
+        expect(ttsLog, isEmpty);
+        await tester.pump(const Duration(seconds: 5));
         expect(
           find.byKey(const ValueKey<String>('dialog_announcement_live_region')),
           findsNothing,
+        );
+        expect(find.text('Historie je prázdná.'), findsOneWidget);
+        expect(
+          state.publishedAnnouncementCountForTest,
+          announcementsBefore + 1,
         );
         expect(tester.takeException(), isNull);
         semantics.dispose();
@@ -215,6 +224,46 @@ void main() {
       expect(find.text('Historie je prázdná.'), findsNothing);
       expect(events, isEmpty);
       expect(state.publishedAnnouncementCountForTest, announcementsBefore);
+      expect(ttsLog, isEmpty);
+    });
+
+    testWidgets('Android + AUTO: detekovaný TalkBack použije live region', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      const accessibilityChannel = MethodChannel(
+        'com.example.mluvici_kalkulacka/accessibility',
+      );
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(
+        accessibilityChannel,
+        (_) async => true,
+      );
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(accessibilityChannel, null),
+      );
+
+      final state = await pumpApp(tester, mode: ScreenReaderMode.auto);
+      await state.refreshAccessibilityStateForTest();
+      expect(state.isScreenReaderActiveForTest, isTrue);
+      final before = state.publishedAnnouncementCountForTest as int;
+      state.showHistoryDialogForTest();
+      await tester.pumpAndSettle();
+
+      expect(state.publishedAnnouncementCountForTest, before + 1);
+      expect(
+        tester
+            .getSemantics(
+              find.byKey(
+                const ValueKey<String>('dialog_announcement_live_region'),
+              ),
+            )
+            .getSemanticsData()
+            .label,
+        'Historie je prázdná.',
+      );
       expect(ttsLog, isEmpty);
     });
 
