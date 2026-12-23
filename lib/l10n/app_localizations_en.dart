@@ -636,6 +636,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get infoNoResult => 'Calculate a result first.';
 
   @override
+  String get readResult => 'Read result';
+
+  @override
   String get infoNotInteger => 'Positive integers only';
 
   @override

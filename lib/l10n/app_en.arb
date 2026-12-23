@@ -262,6 +262,7 @@
   "infoDivisors": "Divisors",
   "infoRead": "READ ALOUD",
   "infoNoResult": "Calculate a result first.",
+  "readResult": "Read result",
   "infoNotInteger": "Positive integers only",
   "infoNotApplicable": "N/A",
   "dialogSizeSetting": "Dialog size",

@@ -1160,4 +1160,146 @@ void main() {
       });
     });
   });
+
+  group('Přečíst výsledek', () {
+    testWidgets('před výpočtem aktivní tlačítko oznámí, že výsledek chybí', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      addTearDown(semantics.dispose);
+      final state = await pumpApp(tester);
+      await setReaderMode(tester, state, ScreenReaderMode.on);
+      ttsLog.clear();
+      final before = state.publishedAnnouncementCountForTest as int;
+
+      final button = find.bySemanticsLabel('Přečíst výsledek');
+      expect(button, findsOneWidget);
+      final data = tester.getSemantics(button).getSemanticsData();
+      expect(data.hasAction(SemanticsAction.tap), isTrue);
+      await tester.tap(button);
+      await pumpAnnouncement(tester);
+
+      expect(state.publishedAnnouncementCountForTest as int, before + 1);
+      expect(state.lastAnnouncementForTest, 'Nejprve vypočítejte výsledek.');
+      expect(ttsLog, isEmpty);
+    });
+
+    testWidgets('znovu čte výsledek přes jediný TTS výstup', (tester) async {
+      final semantics = tester.ensureSemantics();
+      addTearDown(semantics.dispose);
+      final state = await pumpApp(tester);
+      await setReaderMode(tester, state, ScreenReaderMode.off);
+      state.setDisplayForTest('2+2', 3);
+      state.calculateForTest();
+      await tester.pumpAndSettle();
+      ttsLog.clear();
+
+      await tester.tap(find.bySemanticsLabel('Přečíst výsledek'));
+      await tester.pumpAndSettle();
+
+      expect(ttsLog, hasLength(1));
+      expect(ttsLog.single, contains('4'));
+      expect(state.lastResultForTest, '4');
+    });
+
+    testWidgets('po chybě neoznamuje Error jako výsledek', (tester) async {
+      final semantics = tester.ensureSemantics();
+      addTearDown(semantics.dispose);
+      final state = await pumpApp(tester);
+      await setReaderMode(tester, state, ScreenReaderMode.on);
+      state.setDisplayForTest('1/0', 3);
+      state.calculateForTest();
+      await pumpAnnouncement(tester);
+      ttsLog.clear();
+      final before = state.publishedAnnouncementCountForTest as int;
+
+      await tester.tap(find.bySemanticsLabel('Přečíst výsledek'));
+      await pumpAnnouncement(tester);
+
+      expect(state.publishedAnnouncementCountForTest as int, before + 1);
+      expect(state.lastAnnouncementForTest, 'Nejprve vypočítejte výsledek.');
+      expect(state.lastAnnouncementForTest, isNot(contains('Error')));
+      expect(ttsLog, isEmpty);
+    });
+
+    testWidgets('po vymazání oznámí, že výsledek není dostupný', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      addTearDown(semantics.dispose);
+      final state = await pumpApp(tester);
+      await setReaderMode(tester, state, ScreenReaderMode.on);
+      state.setDisplayForTest('2+2', 3);
+      state.calculateForTest();
+      await pumpAnnouncement(tester);
+      state.clearForTest();
+      await pumpAnnouncement(tester);
+      final before = state.publishedAnnouncementCountForTest as int;
+
+      await tester.tap(find.bySemanticsLabel('Přečíst výsledek'));
+      await pumpAnnouncement(tester);
+
+      expect(state.publishedAnnouncementCountForTest as int, before + 1);
+      expect(state.lastAnnouncementForTest, 'Nejprve vypočítejte výsledek.');
+    });
+
+    testWidgets('zlomkový výsledek se čte podle aktivního nastavení', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      addTearDown(semantics.dispose);
+      final state = await pumpApp(tester);
+      await setReaderMode(tester, state, ScreenReaderMode.on);
+      state.setResultNotationPreferenceForTest(ResultNotationPreference.fraction);
+      state.setDisplayForTest('1/3', 3);
+      state.calculateForTest();
+      await pumpAnnouncement(tester);
+      final expected = state.currentResultSpeechForTest() as String;
+      final before = state.publishedAnnouncementCountForTest as int;
+
+      await tester.tap(find.bySemanticsLabel('Přečíst výsledek'));
+      await pumpAnnouncement(tester);
+
+      expect(expected, contains('lomeno'));
+      expect(state.publishedAnnouncementCountForTest as int, before + 1);
+      expect(state.lastAnnouncementForTest, expected);
+    });
+
+    testWidgets('automatická detekce aktivní čtečky použije Semantics', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      addTearDown(semantics.dispose);
+      accessibilityMockResult = true;
+      final state = await pumpApp(tester);
+      await tester.pumpAndSettle();
+      expect(state.isScreenReaderActiveForTest, isTrue);
+      state.setDisplayForTest('2+2', 3);
+      state.calculateForTest();
+      await pumpAnnouncement(tester);
+      ttsLog.clear();
+      final before = state.publishedAnnouncementCountForTest as int;
+
+      await tester.tap(find.bySemanticsLabel('Přečíst výsledek'));
+      await pumpAnnouncement(tester);
+
+      expect(state.publishedAnnouncementCountForTest as int, before + 1);
+      expect(ttsLog, isEmpty);
+    });
+
+    testWidgets('anglický přístupný název je lokalizovaný', (tester) async {
+      final semantics = tester.ensureSemantics();
+      addTearDown(semantics.dispose);
+      await pumpApp(tester, locale: const Locale('en'));
+
+      final button = find.bySemanticsLabel('Read result');
+      expect(button, findsOneWidget);
+      expect(
+        tester.getSemantics(button).getSemanticsData().hasAction(
+          SemanticsAction.tap,
+        ),
+        isTrue,
+      );
+    });
+  });
 }

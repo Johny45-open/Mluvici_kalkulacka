@@ -636,6 +636,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get infoNoResult => 'Nejprve vypočítejte výsledek.';
 
   @override
+  String get readResult => 'Přečíst výsledek';
+
+  @override
   String get infoNotInteger => 'Pouze pro celá kladná čísla';
 
   @override

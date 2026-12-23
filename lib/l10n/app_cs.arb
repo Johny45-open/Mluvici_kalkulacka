@@ -334,6 +334,7 @@
   "infoDivisors": "Dělitele",
   "infoRead": "PŘEČÍST",
   "infoNoResult": "Nejprve vypočítejte výsledek.",
+  "readResult": "Přečíst výsledek",
   "infoNotInteger": "Pouze pro celá kladná čísla",
   "infoNotApplicable": "nedostupné",
   "dialogSizeSetting": "Velikost dialogů",

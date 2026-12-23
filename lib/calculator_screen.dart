@@ -9927,6 +9927,15 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           Flexible(child: _buildFractionToggle(s)),
           SizedBox(width: 8 * s),
           _buildFractionInsertButton(s),
+          SizedBox(width: 4 * s),
+          buildButton(
+            '',
+            icon: Icons.volume_up_outlined,
+            semanticLabel: _l10n.readResult,
+            onPressed: _readCurrentResult,
+            expanded: false,
+          ),
+          SizedBox(width: 4 * s),
           Flexible(
             child: buildButton(
               _s('Mezikroky', 'Steps'),
@@ -9941,6 +9950,20 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           ),
         ],
       ),
+    );
+  }
+
+  /// Znovu oznámí poslední úspěšně vypočítaný výsledek přes centrální
+  /// hlasový kanál. `_hasResult` zahrnuje i chybu, proto ji odmítáme zvlášť.
+  Future<void> _readCurrentResult() {
+    final hasValidResult = _hasResult && _lastResult != 'Error';
+    final message = hasValidResult
+        ? _currentResultSpeech()
+        : _l10n.infoNoResult;
+    return announceEvent(
+      message,
+      category: SpeechCategory.actionConfirm,
+      interruptCurrentSpeech: true,
     );
   }
 

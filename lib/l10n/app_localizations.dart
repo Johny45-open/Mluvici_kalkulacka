@@ -1274,6 +1274,12 @@ abstract class AppLocalizations {
   /// **'Calculate a result first.'**
   String get infoNoResult;
 
+  /// No description provided for @readResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Read result'**
+  String get readResult;
+
   /// No description provided for @infoNotInteger.
   ///
   /// In en, this message translates to:
