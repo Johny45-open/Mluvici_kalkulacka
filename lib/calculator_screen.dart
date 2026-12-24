@@ -6757,6 +6757,35 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           _toggleScientificFunctionsPage();
           return KeyEventResult.ignored;
         }
+      } else if (isControl &&
+          isShift &&
+          event.logicalKey == LogicalKeyboardKey.keyF) {
+        // Přepínač fokusu mezi Displejem a Výsledkem (Ctrl+Shift+F).
+        if (_displayA11yFocusNode.hasFocus) {
+          _resultFocusNode.requestFocus();
+          if (_isScreenReaderActive != true) {
+            say(_currentResultSpeech());
+          }
+        } else {
+          _displayA11yFocusNode.requestFocus();
+          if (_isScreenReaderActive != true) {
+            say(
+              display.isEmpty
+                  ? _l10n.displayEmpty
+                  : _expressionToSpeech(display),
+            );
+          }
+        }
+        return KeyEventResult.ignored;
+      } else if (isControl &&
+          event.logicalKey == LogicalKeyboardKey.semicolon) {
+        // Vložení středníku ve vědeckém, statistickém a elektrotechnickém režimu.
+        if (_currentMode == CalculatorMode.scientific ||
+            _currentMode == CalculatorMode.statistics ||
+            _currentMode == CalculatorMode.electrician) {
+          _handleButtonPressed(';');
+        }
+        return KeyEventResult.ignored;
       } else if (char == '±') {
         _handleNegativeButton();
         return KeyEventResult.ignored;
