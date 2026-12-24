@@ -524,11 +524,33 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     if (!_configLoaded.isCompleted) _configLoaded.complete();
   }
 
+  // Serializace TTS operací na sdílené instanci FlutterTts. Každá operace
+  // čeká na dokončení předchozí, takže speak/stop/settings nikdy neprobíhají
+  // souběžně. Přerušení (stop + speak) je atomické: běží v rámci jednoho
+  // _ttsRun volání.
+  Future<void> _ttsLock = Future.value();
+
+  Future<R> _ttsRun<R>(Future<R> Function() action) async {
+    await _ttsLock;
+    final release = Completer<void>();
+    _ttsLock = release.future;
+    try {
+      return await action();
+    } finally {
+      release.complete();
+    }
+  }
+
   Future<void> get _waitForTtsReady async {
     if (_ttsReady.isCompleted) return;
     try {
-      await _ttsReady.future.timeout(const Duration(seconds: 5));
-    } catch (_) {}
+      final ready = await _ttsReady.future.timeout(const Duration(seconds: 5));
+      if (!ready) {
+        debugPrint('TTS initialization failed — engine may not be ready.');
+      }
+    } catch (_) {
+      debugPrint('TTS readiness timeout — engine may not be ready.');
+    }
   }
 
   // --- Per-profile accessibility (nový model) ---
@@ -765,29 +787,37 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       unawaited(_refreshAccessibilityState());
     }
     if (prev == null || updated.speechRate != prev.speechRate) {
-      tts.setSpeechRate(updated.speechRate).catchError((e) {
-        debugPrint('TTS setSpeechRate Error: $e');
-      });
+      unawaited(
+        _ttsRun(() => tts.setSpeechRate(updated.speechRate)).catchError((e) {
+          debugPrint('TTS setSpeechRate Error: $e');
+        }),
+      );
     }
     if (prev == null || updated.speechVolume != prev.speechVolume) {
-      tts.setVolume(updated.speechVolume).catchError((e) {
-        debugPrint('TTS setVolume Error: $e');
-      });
+      unawaited(
+        _ttsRun(() => tts.setVolume(updated.speechVolume)).catchError((e) {
+          debugPrint('TTS setVolume Error: $e');
+        }),
+      );
     }
     if (prev == null || updated.ttsEngine != prev.ttsEngine) {
       if (!Platform.isWindows && updated.ttsEngine != null) {
-        tts.setEngine(updated.ttsEngine!).catchError((e) {
-          debugPrint('TTS setEngine Error: $e');
-        });
+        unawaited(
+          _ttsRun(() => tts.setEngine(updated.ttsEngine!)).catchError((e) {
+            debugPrint('TTS setEngine Error: $e');
+          }),
+        );
       }
     }
     if (prev == null || updated.ttsVoice != prev.ttsVoice) {
       if (updated.ttsVoice != null) {
-        tts.setVoice(updated.ttsVoice!).catchError((e) {
-          debugPrint('TTS setVoice Error: $e');
-        });
+        unawaited(
+          _ttsRun(() => tts.setVoice(updated.ttsVoice!)).catchError((e) {
+            debugPrint('TTS setVoice Error: $e');
+          }),
+        );
       } else if (prev == null || prev.ttsVoice != null) {
-        tts.clearVoice();
+        unawaited(_ttsRun(() => tts.clearVoice()));
       }
     }
   }
@@ -2523,7 +2553,11 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     final lang = _isEnglish() ? 'en-US' : 'cs-CZ';
     if (_lastTtsLocale == lang) return;
     _lastTtsLocale = lang;
-    tts.setLanguage(lang);
+    unawaited(
+      _ttsRun(() => tts.setLanguage(lang)).catchError((e) {
+        debugPrint('TTS setLanguage Error: $e');
+      }),
+    );
     if (_ttsVoice != null) {
       unawaited(
         _updateGlobalSettingsWith(
@@ -6282,9 +6316,11 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   Future<int?> _speakTts(String formatted, {bool interrupt = false}) async {
     if (!ttsEnabled || !mounted) return null;
     try {
-      if (interrupt) await tts.stop();
-      final result = await tts.speak(formatted);
-      return result;
+      return await _ttsRun(() async {
+        if (interrupt) await tts.stop();
+        final result = await tts.speak(formatted);
+        return result;
+      });
     } catch (e) {
       debugPrint('TTS Error: $e');
       return 0;
@@ -6400,9 +6436,11 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     }
     // QUEUE_FLUSH zajistí, že nová mluva okamžitě přeruší tu aktuální.
     try {
-      if (force) await tts.stop();
-      final result = await tts.speak(_formatForSpeech(text));
-      return result;
+      return await _ttsRun(() async {
+        if (force) await tts.stop();
+        final result = await tts.speak(_formatForSpeech(text));
+        return result;
+      });
     } catch (e) {
       debugPrint('TTS Error: $e');
       return 0;
