@@ -2039,10 +2039,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get financialWizardPrefilledCurrent => 'Prefilled from the current calculation.';
 
   @override
-  String get financialWizardPrefilledHistory => 'Prefilled from history.';
+  String get financialWizardPrefilledHistory => 'I am using values from the last successful financial calculation in the history. You can edit them.';
 
   @override
-  String get financialWizardEmpty => 'The inputs are empty; please fill them in.';
+  String get financialWizardEmpty => 'No prefilled values are available. You will enter the data step by step in the following steps.';
 
   @override
   String get financialWizardCancelled => 'Wizard cancelled; the calculation is unchanged.';

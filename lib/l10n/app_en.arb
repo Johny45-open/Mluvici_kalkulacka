@@ -1278,8 +1278,8 @@
   "financialWizardCalculate": "Calculate",
   "financialWizardCancel": "Cancel",
   "financialWizardPrefilledCurrent": "Prefilled from the current calculation.",
-  "financialWizardPrefilledHistory": "Prefilled from history.",
-  "financialWizardEmpty": "The inputs are empty; please fill them in.",
+  "financialWizardPrefilledHistory": "I am using values from the last successful financial calculation in the history. You can edit them.",
+  "financialWizardEmpty": "No prefilled values are available. You will enter the data step by step in the following steps.",
   "financialWizardCancelled": "Wizard cancelled; the calculation is unchanged.",
   "financialWizardSubmitError": "Could not perform the calculation. Check the entered values."
 }

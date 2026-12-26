@@ -175,6 +175,8 @@ class _FinancialWizardDialogState extends State<FinancialWizardDialog> {
       _stepTitle(),
     );
     final buffer = StringBuffer(text);
+    buffer.write(' ');
+    buffer.write(_stepHelp());
     if (_step == 1) {
       buffer.write(' ');
       buffer.write(
@@ -184,9 +186,6 @@ class _FinancialWizardDialogState extends State<FinancialWizardDialog> {
             ? widget.l10n.financialWizardPrefilledCurrent
             : widget.l10n.financialWizardPrefilledHistory,
       );
-    } else {
-      buffer.write(' ');
-      buffer.write(_stepHelp());
     }
     await widget.announce(
       buffer.toString(),

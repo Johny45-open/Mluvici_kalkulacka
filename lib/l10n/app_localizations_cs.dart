@@ -2039,10 +2039,10 @@ class AppLocalizationsCs extends AppLocalizations {
   String get financialWizardPrefilledCurrent => 'Předvyplněno z aktuálního výpočtu.';
 
   @override
-  String get financialWizardPrefilledHistory => 'Předvyplněno z historie.';
+  String get financialWizardPrefilledHistory => 'Používám hodnoty z posledního úspěšného finančního výpočtu v historii. Můžete je upravit.';
 
   @override
-  String get financialWizardEmpty => 'Vstupy jsou prázdné; vyplňte je.';
+  String get financialWizardEmpty => 'Nejsou k dispozici žádné předvyplněné hodnoty. Údaje zadáte postupně v následujících krocích.';
 
   @override
   String get financialWizardCancelled => 'Průvodce zrušen; výpočet zůstal beze změny.';

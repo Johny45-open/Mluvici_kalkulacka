@@ -291,7 +291,7 @@ void main() {
 
     await openWizard(tester);
     expect(
-      ttsLog.any((m) => m.contains('Vstupy jsou prázdné')),
+      ttsLog.any((m) => m.contains('Nejsou k dispozici žádné předvyplněné hodnoty')),
       isTrue,
     );
     await tester.tap(find.byKey(const ValueKey('financial_wizard_next')));
@@ -363,7 +363,7 @@ void main() {
     );
     expect(segmented.selected, contains(FinancialMethod.simple));
     expect(
-      ttsLog.any((m) => m.contains('Předvyplněno z historie')),
+      ttsLog.any((m) => m.contains('Používám hodnoty z posledního úspěšného finančního výpočtu v historii')),
       isTrue,
     );
     await tester.tap(find.byKey(const ValueKey('financial_wizard_next')));
@@ -414,5 +414,103 @@ void main() {
       ),
       isTrue,
     );
+  });
+
+  testWidgets('první krok oznamuje i nápovědu', (tester) async {
+    final state = await pumpApp(tester);
+    state.switchModeForTest(CalculatorMode.financial);
+    await tester.pumpAndSettle();
+    state.clearForTest();
+    await tester.pumpAndSettle();
+    ttsLog.clear();
+
+    await openWizard(tester);
+    expect(find.text('Krok 1 z 5'), findsOneWidget);
+    expect(find.text('Metoda úročení'), findsOneWidget);
+    expect(find.text('Vyberte, zda počítat jednoduché nebo složené úročení.'), findsOneWidget);
+    expect(
+      ttsLog.any(
+        (m) =>
+            m.contains('Krok 1 z 5') &&
+            m.contains('Metoda úročení') &&
+            m.contains('Vyberte, zda počítat jednoduché nebo složené úročení.'),
+      ),
+      isTrue,
+    );
+  });
+
+  testWidgets('neplatný aktuální vstup a prázdná historie oznamí prázdné vstupy', (
+    tester,
+  ) async {
+    final state = await pumpApp(tester);
+    state.switchModeForTest(CalculatorMode.financial);
+    state.setDisplayForTest('abc;15;5;3', 0);
+    await tester.pump();
+    state.clearForTest();
+    await tester.pumpAndSettle();
+    ttsLog.clear();
+
+    await openWizard(tester);
+    expect(find.byType(FinancialWizardDialog), findsOneWidget);
+    expect(find.text('Krok 1 z 5'), findsOneWidget);
+    expect(
+      ttsLog.any((m) => m.contains('Nejsou k dispozici žádné předvyplněné hodnoty')),
+      isTrue,
+    );
+    expect(
+      ttsLog.any((m) => m.contains('Předvyplněno z historie')),
+      isFalse,
+    );
+  });
+
+  testWidgets('platný aktuální vstup má přednost před historií', (tester) async {
+    final state = await pumpApp(tester);
+    state.switchModeForTest(CalculatorMode.financial);
+    state.setDisplayForTest('10000;15;5;3', 12);
+    await tester.pump();
+    state.addHistoryEntryForTest(
+      CalculationHistoryEntry(
+        expression: '20000;10;3;4',
+        numericResult: '22000',
+        mode: 'financial',
+        financialMethod: 'simple',
+        originalInput: '20000;10;3;4',
+      ),
+    );
+    await tester.pumpAndSettle();
+    ttsLog.clear();
+
+    await openWizard(tester);
+    expect(find.byType(FinancialWizardDialog), findsOneWidget);
+    expect(
+      ttsLog.any((m) => m.contains('Předvyplněno z aktuálního výpočtu')),
+      isTrue,
+    );
+    expect(
+      ttsLog.any((m) => m.contains('Předvyplněno z historie')),
+      isFalse,
+    );
+  });
+
+  testWidgets('prázdné vstupy a historie se při jednom otevření neoznámí současně', (
+    tester,
+  ) async {
+    final state = await pumpApp(tester);
+    state.switchModeForTest(CalculatorMode.financial);
+    state.setDisplayForTest('abc', 0);
+    await tester.pump();
+    state.clearForTest();
+    await tester.pumpAndSettle();
+    ttsLog.clear();
+
+    await openWizard(tester);
+    final announcements = <String>[];
+    for (final m in ttsLog) {
+      if (m.contains('Předvyplněno z historie') ||
+          m.contains('Nejsou k dispozici žádné předvyplněné hodnoty')) {
+        announcements.add(m);
+      }
+    }
+    expect(announcements.length, 1);
   });
 }
