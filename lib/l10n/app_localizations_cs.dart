@@ -1927,4 +1927,113 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get financialHelpTooltip => 'Nápověda k finančnímu režimu';
+
+  @override
+  String get financialWizardTooltip => 'Průvodce finančním výpočtem';
+
+  @override
+  String get financialWizardTitle => 'Průvodce finančním výpočtem';
+
+  @override
+  String financialWizardStepHeader(int step) {
+    return 'Krok $step z 5';
+  }
+
+  @override
+  String financialWizardStepAnnouncement(int step, String title) {
+    return 'Krok $step z 5. $title';
+  }
+
+  @override
+  String get financialWizardStep1Title => 'Metoda úročení';
+
+  @override
+  String get financialWizardStep1Help => 'Vyberte, zda počítat jednoduché nebo složené úročení.';
+
+  @override
+  String get financialWizardStep2Title => 'Počáteční vklad';
+
+  @override
+  String get financialWizardStep2Help => 'Zadejte nezáporný počáteční vklad.';
+
+  @override
+  String get financialWizardStep2Label => 'Počáteční vklad (K0)';
+
+  @override
+  String get financialWizardStep2Hint => 'Např. 10000';
+
+  @override
+  String get financialWizardStep2Helper => 'Formát: K0;d;u;n';
+
+  @override
+  String get financialWizardStep3Title => 'Daň z úroku';
+
+  @override
+  String get financialWizardStep3Help => 'Zadejte daň z úroku v procentech.';
+
+  @override
+  String get financialWizardStep3Label => 'Daň z úroku (d, %)';
+
+  @override
+  String get financialWizardStep3Hint => '0 až 100';
+
+  @override
+  String get financialWizardStep3Helper => 'Povolený rozsah: 0–100 %';
+
+  @override
+  String get financialWizardStep4Title => 'Roční úrok';
+
+  @override
+  String get financialWizardStep4Help => 'Zadejte roční úrokovou sazbu v procentech.';
+
+  @override
+  String get financialWizardStep4Label => 'Roční úrok (u, %)';
+
+  @override
+  String get financialWizardStep4Hint => 'Např. 5';
+
+  @override
+  String get financialWizardStep4Helper => 'Vzorec: r = (u / 100) × (1 - d / 100)';
+
+  @override
+  String get financialWizardStep5Title => 'Počet let';
+
+  @override
+  String get financialWizardStep5Help => 'Zadejte počet celých let.';
+
+  @override
+  String get financialWizardStep5Label => 'Počet let (n)';
+
+  @override
+  String get financialWizardStep5Hint => 'Např. 3';
+
+  @override
+  String get financialWizardStep5Helper => 'Nezáporné celé číslo';
+
+  @override
+  String get financialWizardNext => 'Další';
+
+  @override
+  String get financialWizardBack => 'Zpět';
+
+  @override
+  String get financialWizardCalculate => 'Spočítat';
+
+  @override
+  String get financialWizardCancel => 'Zrušit';
+
+  @override
+  String get financialWizardPrefilledCurrent => 'Předvyplněno z aktuálního výpočtu.';
+
+  @override
+  String get financialWizardPrefilledHistory => 'Předvyplněno z historie.';
+
+  @override
+  String get financialWizardEmpty => 'Vstupy jsou prázdné; vyplňte je.';
+
+  @override
+  String get financialWizardCancelled => 'Průvodce zrušen; výpočet zůstal beze změny.';
+
+  @override
+  String get financialWizardSubmitError => 'Výpočet se nepodařilo provést. Zkontrolujte zadané hodnoty.';
 }

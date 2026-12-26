@@ -10758,7 +10758,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                 IconButton(
                   key: const ValueKey('financial_wizard_button'),
                   icon: const Icon(Icons.assistant),
-                  tooltip: 'Průvodce výpočtem',
+                  tooltip: l10n.financialWizardTooltip,
                   onPressed: _showFinancialWizardDialog,
                 ),
                 SizedBox(width: 4 * s),
@@ -14521,115 +14521,82 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     );
   }
 
+  ({String input, FinancialMethod method, FinancialWizardPrefillSource source})?
+      _prefillFinancialWizard() {
+    final current = display.trim();
+    if (current.isNotEmpty && _isFinancialInput(current)) {
+      return (
+        input: current,
+        method: _selectedFinancialMethod,
+        source: FinancialWizardPrefillSource.current,
+      );
+    }
+    for (final entry in _history) {
+      final input = entry.originalInput;
+      if (!entry.success ||
+          entry.financialMethod == null ||
+          input == null ||
+          !_isFinancialInput(input)) {
+        continue;
+      }
+      return (
+        input: input,
+        method: _financialMethodFromHistory(entry.financialMethod!),
+        source: FinancialWizardPrefillSource.history,
+      );
+    }
+    return null;
+  }
+
+  FinancialMethod _financialMethodFromHistory(String value) {
+    return value == 'simple' ? FinancialMethod.simple : FinancialMethod.compound;
+  }
+
+  bool _isFinancialInput(String value) {
+    try {
+      parseFinancialInput(value);
+      return true;
+    } on FinancialInputException {
+      return false;
+    }
+  }
+
   void _showFinancialWizardDialog() {
     final l10n = _l10n;
-    FinancialMethod method = _selectedFinancialMethod;
-    final k0Controller = TextEditingController();
-    final dController = TextEditingController();
-    final uController = TextEditingController();
-    final nController = TextEditingController();
-    int step = 1;
-    String? errorText;
-
-    showAppDialog(
+    final prefill = _prefillFinancialWizard();
+    showAppDialog<void>(
       context: context,
-      dialogLabel: 'Financial wizard',
-      builder: (context) => StatefulBuilder(
-        builder: (context, setD) {
-          Widget content;
-          switch (step) {
-            case 1:
-              content = Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SegmentedButton<FinancialMethod>(
-                    segments: [
-                      ButtonSegment(
-                        value: FinancialMethod.simple,
-                        label: Text(l10n.financialSimpleLabel),
-                      ),
-                      ButtonSegment(
-                        value: FinancialMethod.compound,
-                        label: Text(l10n.financialCompoundLabel),
-                      ),
-                    ],
-                    selected: {method},
-                    onSelectionChanged: (s) {
-                      if (s.isEmpty) return;
-                      setD(() => method = s.first);
-                    },
-                  ),
-                ],
-              );
-              break;
-            case 2:
-              content = TextField(
-                controller: k0Controller,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                decoration: InputDecoration(
-                    labelText: 'Počáteční vklad (K0)', errorText: errorText),
-              );
-              break;
-            case 3:
-              content = TextField(
-                controller: dController,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                decoration: InputDecoration(
-                    labelText: 'Daň z úroku v % (d)', errorText: errorText),
-              );
-              break;
-            case 4:
-              content = TextField(
-                controller: uController,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                decoration: InputDecoration(
-                    labelText: 'Roční úroková sazba v % (u)', errorText: errorText),
-              );
-              break;
-            default:
-              content = TextField(
-                controller: nController,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                    labelText: 'Počet celých let (n)', errorText: errorText),
-              );
-          }
-          return AlertDialog(
-            semanticLabel: 'Průvodce finančním výpočtem',
-            title: Text('Krok $step z 5'),
-            content: content,
-            actions: [
-              if (step > 1)
-                TextButton(
-                  onPressed: () => setD(() {
-                    step--;
-                    errorText = null;
-                  }),
-                  child: const Text('Zpět'),
-                ),
-              TextButton(
-                onPressed: () {
-                  if (step < 5) {
-                    setD(() {
-                      step++;
-                      errorText = null;
-                    });
-                  } else {
-                    setState(() {
-                      _selectedFinancialMethod = method;
-                      display =
-                          '${k0Controller.text};${dController.text};${uController.text};${nController.text}';
-                    });
-                    Navigator.pop(context);
-                    calculateResult();
-                  }
-                },
-                child: Text(step < 5 ? 'Další' : 'Spočítat'),
-              ),
-            ],
+      dialogLabel: l10n.financialWizardTitle,
+      barrierDismissible: false,
+      builder: (dialogContext) => FinancialWizardDialog(
+        l10n: l10n,
+        initialMethod: prefill?.method ?? _selectedFinancialMethod,
+        initialInput: prefill?.input ?? '',
+        prefillSource: prefill?.source ?? FinancialWizardPrefillSource.none,
+        onCancel: () {
+          unawaited(
+            announceEvent(
+              l10n.financialWizardCancelled,
+              category: SpeechCategory.actionConfirm,
+              interruptCurrentSpeech: true,
+            ),
+          );
+        },
+        onSubmit: (method, rawInput) {
+          setState(() {
+            _selectedFinancialMethod = method;
+            display = rawInput;
+          });
+          calculateResult();
+        },
+        announce: (message, {required FinancialWizardAnnouncementKind kind,
+            bool interruptCurrentSpeech = false}) async {
+          await announceEvent(
+            message,
+            category: kind == FinancialWizardAnnouncementKind.error
+                ? SpeechCategory.error
+                : SpeechCategory.navigation,
+            interruptCurrentSpeech: interruptCurrentSpeech,
           );
         },
       ),

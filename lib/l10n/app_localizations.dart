@@ -3583,6 +3583,216 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Financial mode help'**
   String get financialHelpTooltip;
+
+  /// No description provided for @financialWizardTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Financial calculator wizard'**
+  String get financialWizardTooltip;
+
+  /// No description provided for @financialWizardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Financial calculator wizard'**
+  String get financialWizardTitle;
+
+  /// No description provided for @financialWizardStepHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step} of 5'**
+  String financialWizardStepHeader(int step);
+
+  /// No description provided for @financialWizardStepAnnouncement.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step} of 5. {title}'**
+  String financialWizardStepAnnouncement(int step, String title);
+
+  /// No description provided for @financialWizardStep1Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Interest method'**
+  String get financialWizardStep1Title;
+
+  /// No description provided for @financialWizardStep1Help.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose whether to calculate simple or compound interest.'**
+  String get financialWizardStep1Help;
+
+  /// No description provided for @financialWizardStep2Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Initial principal'**
+  String get financialWizardStep2Title;
+
+  /// No description provided for @financialWizardStep2Help.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a non-negative initial principal.'**
+  String get financialWizardStep2Help;
+
+  /// No description provided for @financialWizardStep2Label.
+  ///
+  /// In en, this message translates to:
+  /// **'Initial principal (K0)'**
+  String get financialWizardStep2Label;
+
+  /// No description provided for @financialWizardStep2Hint.
+  ///
+  /// In en, this message translates to:
+  /// **'E.g. 10000'**
+  String get financialWizardStep2Hint;
+
+  /// No description provided for @financialWizardStep2Helper.
+  ///
+  /// In en, this message translates to:
+  /// **'Format: K0;d;u;n'**
+  String get financialWizardStep2Helper;
+
+  /// No description provided for @financialWizardStep3Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Interest tax'**
+  String get financialWizardStep3Title;
+
+  /// No description provided for @financialWizardStep3Help.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the interest tax in percent.'**
+  String get financialWizardStep3Help;
+
+  /// No description provided for @financialWizardStep3Label.
+  ///
+  /// In en, this message translates to:
+  /// **'Interest tax (d, %)'**
+  String get financialWizardStep3Label;
+
+  /// No description provided for @financialWizardStep3Hint.
+  ///
+  /// In en, this message translates to:
+  /// **'0 to 100'**
+  String get financialWizardStep3Hint;
+
+  /// No description provided for @financialWizardStep3Helper.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed range: 0–100%'**
+  String get financialWizardStep3Helper;
+
+  /// No description provided for @financialWizardStep4Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Annual interest rate'**
+  String get financialWizardStep4Title;
+
+  /// No description provided for @financialWizardStep4Help.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the annual interest rate in percent.'**
+  String get financialWizardStep4Help;
+
+  /// No description provided for @financialWizardStep4Label.
+  ///
+  /// In en, this message translates to:
+  /// **'Annual interest rate (u, %)'**
+  String get financialWizardStep4Label;
+
+  /// No description provided for @financialWizardStep4Hint.
+  ///
+  /// In en, this message translates to:
+  /// **'E.g. 5'**
+  String get financialWizardStep4Hint;
+
+  /// No description provided for @financialWizardStep4Helper.
+  ///
+  /// In en, this message translates to:
+  /// **'Formula: r = (u / 100) × (1 - d / 100)'**
+  String get financialWizardStep4Helper;
+
+  /// No description provided for @financialWizardStep5Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Number of years'**
+  String get financialWizardStep5Title;
+
+  /// No description provided for @financialWizardStep5Help.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the number of whole years.'**
+  String get financialWizardStep5Help;
+
+  /// No description provided for @financialWizardStep5Label.
+  ///
+  /// In en, this message translates to:
+  /// **'Number of years (n)'**
+  String get financialWizardStep5Label;
+
+  /// No description provided for @financialWizardStep5Hint.
+  ///
+  /// In en, this message translates to:
+  /// **'E.g. 3'**
+  String get financialWizardStep5Hint;
+
+  /// No description provided for @financialWizardStep5Helper.
+  ///
+  /// In en, this message translates to:
+  /// **'Non-negative whole number'**
+  String get financialWizardStep5Helper;
+
+  /// No description provided for @financialWizardNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get financialWizardNext;
+
+  /// No description provided for @financialWizardBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get financialWizardBack;
+
+  /// No description provided for @financialWizardCalculate.
+  ///
+  /// In en, this message translates to:
+  /// **'Calculate'**
+  String get financialWizardCalculate;
+
+  /// No description provided for @financialWizardCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get financialWizardCancel;
+
+  /// No description provided for @financialWizardPrefilledCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Prefilled from the current calculation.'**
+  String get financialWizardPrefilledCurrent;
+
+  /// No description provided for @financialWizardPrefilledHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Prefilled from history.'**
+  String get financialWizardPrefilledHistory;
+
+  /// No description provided for @financialWizardEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'The inputs are empty; please fill them in.'**
+  String get financialWizardEmpty;
+
+  /// No description provided for @financialWizardCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Wizard cancelled; the calculation is unchanged.'**
+  String get financialWizardCancelled;
+
+  /// No description provided for @financialWizardSubmitError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not perform the calculation. Check the entered values.'**
+  String get financialWizardSubmitError;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -1281,5 +1281,57 @@
   "financialErrorNegativeYears": "Počet let nesmí být záporný.",
   "financialErrorOverflow": "Výsledek přesahuje povolený číselný rozsah.",
   "financialHelpTitle": "Nápověda k finančnímu režimu",
-  "financialHelpTooltip": "Nápověda k finančnímu režimu"
+  "financialHelpTooltip": "Nápověda k finančnímu režimu",
+  "financialWizardTooltip": "Průvodce finančním výpočtem",
+  "financialWizardTitle": "Průvodce finančním výpočtem",
+  "financialWizardStepHeader": "Krok {step} z 5",
+  "@financialWizardStepHeader": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "financialWizardStepAnnouncement": "Krok {step} z 5. {title}",
+  "@financialWizardStepAnnouncement": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "financialWizardStep1Title": "Metoda úročení",
+  "financialWizardStep1Help": "Vyberte, zda počítat jednoduché nebo složené úročení.",
+  "financialWizardStep2Title": "Počáteční vklad",
+  "financialWizardStep2Help": "Zadejte nezáporný počáteční vklad.",
+  "financialWizardStep2Label": "Počáteční vklad (K0)",
+  "financialWizardStep2Hint": "Např. 10000",
+  "financialWizardStep2Helper": "Formát: K0;d;u;n",
+  "financialWizardStep3Title": "Daň z úroku",
+  "financialWizardStep3Help": "Zadejte daň z úroku v procentech.",
+  "financialWizardStep3Label": "Daň z úroku (d, %)",
+  "financialWizardStep3Hint": "0 až 100",
+  "financialWizardStep3Helper": "Povolený rozsah: 0–100 %",
+  "financialWizardStep4Title": "Roční úrok",
+  "financialWizardStep4Help": "Zadejte roční úrokovou sazbu v procentech.",
+  "financialWizardStep4Label": "Roční úrok (u, %)",
+  "financialWizardStep4Hint": "Např. 5",
+  "financialWizardStep4Helper": "Vzorec: r = (u / 100) × (1 - d / 100)",
+  "financialWizardStep5Title": "Počet let",
+  "financialWizardStep5Help": "Zadejte počet celých let.",
+  "financialWizardStep5Label": "Počet let (n)",
+  "financialWizardStep5Hint": "Např. 3",
+  "financialWizardStep5Helper": "Nezáporné celé číslo",
+  "financialWizardNext": "Další",
+  "financialWizardBack": "Zpět",
+  "financialWizardCalculate": "Spočítat",
+  "financialWizardCancel": "Zrušit",
+  "financialWizardPrefilledCurrent": "Předvyplněno z aktuálního výpočtu.",
+  "financialWizardPrefilledHistory": "Předvyplněno z historie.",
+  "financialWizardEmpty": "Vstupy jsou prázdné; vyplňte je.",
+  "financialWizardCancelled": "Průvodce zrušen; výpočet zůstal beze změny.",
+  "financialWizardSubmitError": "Výpočet se nepodařilo provést. Zkontrolujte zadané hodnoty."
 }

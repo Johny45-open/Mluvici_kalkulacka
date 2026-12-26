@@ -1209,5 +1209,57 @@
   "financialErrorNegativeYears": "Number of years must not be negative.",
   "financialErrorOverflow": "Result exceeds the allowed numeric range.",
   "financialHelpTitle": "Financial mode help",
-  "financialHelpTooltip": "Financial mode help"
+  "financialHelpTooltip": "Financial mode help",
+  "financialWizardTooltip": "Financial calculator wizard",
+  "financialWizardTitle": "Financial calculator wizard",
+  "financialWizardStepHeader": "Step {step} of 5",
+  "@financialWizardStepHeader": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "financialWizardStepAnnouncement": "Step {step} of 5. {title}",
+  "@financialWizardStepAnnouncement": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "financialWizardStep1Title": "Interest method",
+  "financialWizardStep1Help": "Choose whether to calculate simple or compound interest.",
+  "financialWizardStep2Title": "Initial principal",
+  "financialWizardStep2Help": "Enter a non-negative initial principal.",
+  "financialWizardStep2Label": "Initial principal (K0)",
+  "financialWizardStep2Hint": "E.g. 10000",
+  "financialWizardStep2Helper": "Format: K0;d;u;n",
+  "financialWizardStep3Title": "Interest tax",
+  "financialWizardStep3Help": "Enter the interest tax in percent.",
+  "financialWizardStep3Label": "Interest tax (d, %)",
+  "financialWizardStep3Hint": "0 to 100",
+  "financialWizardStep3Helper": "Allowed range: 0–100%",
+  "financialWizardStep4Title": "Annual interest rate",
+  "financialWizardStep4Help": "Enter the annual interest rate in percent.",
+  "financialWizardStep4Label": "Annual interest rate (u, %)",
+  "financialWizardStep4Hint": "E.g. 5",
+  "financialWizardStep4Helper": "Formula: r = (u / 100) × (1 - d / 100)",
+  "financialWizardStep5Title": "Number of years",
+  "financialWizardStep5Help": "Enter the number of whole years.",
+  "financialWizardStep5Label": "Number of years (n)",
+  "financialWizardStep5Hint": "E.g. 3",
+  "financialWizardStep5Helper": "Non-negative whole number",
+  "financialWizardNext": "Next",
+  "financialWizardBack": "Back",
+  "financialWizardCalculate": "Calculate",
+  "financialWizardCancel": "Cancel",
+  "financialWizardPrefilledCurrent": "Prefilled from the current calculation.",
+  "financialWizardPrefilledHistory": "Prefilled from history.",
+  "financialWizardEmpty": "The inputs are empty; please fill them in.",
+  "financialWizardCancelled": "Wizard cancelled; the calculation is unchanged.",
+  "financialWizardSubmitError": "Could not perform the calculation. Check the entered values."
 }

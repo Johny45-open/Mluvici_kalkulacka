@@ -1927,4 +1927,113 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get financialHelpTooltip => 'Financial mode help';
+
+  @override
+  String get financialWizardTooltip => 'Financial calculator wizard';
+
+  @override
+  String get financialWizardTitle => 'Financial calculator wizard';
+
+  @override
+  String financialWizardStepHeader(int step) {
+    return 'Step $step of 5';
+  }
+
+  @override
+  String financialWizardStepAnnouncement(int step, String title) {
+    return 'Step $step of 5. $title';
+  }
+
+  @override
+  String get financialWizardStep1Title => 'Interest method';
+
+  @override
+  String get financialWizardStep1Help => 'Choose whether to calculate simple or compound interest.';
+
+  @override
+  String get financialWizardStep2Title => 'Initial principal';
+
+  @override
+  String get financialWizardStep2Help => 'Enter a non-negative initial principal.';
+
+  @override
+  String get financialWizardStep2Label => 'Initial principal (K0)';
+
+  @override
+  String get financialWizardStep2Hint => 'E.g. 10000';
+
+  @override
+  String get financialWizardStep2Helper => 'Format: K0;d;u;n';
+
+  @override
+  String get financialWizardStep3Title => 'Interest tax';
+
+  @override
+  String get financialWizardStep3Help => 'Enter the interest tax in percent.';
+
+  @override
+  String get financialWizardStep3Label => 'Interest tax (d, %)';
+
+  @override
+  String get financialWizardStep3Hint => '0 to 100';
+
+  @override
+  String get financialWizardStep3Helper => 'Allowed range: 0–100%';
+
+  @override
+  String get financialWizardStep4Title => 'Annual interest rate';
+
+  @override
+  String get financialWizardStep4Help => 'Enter the annual interest rate in percent.';
+
+  @override
+  String get financialWizardStep4Label => 'Annual interest rate (u, %)';
+
+  @override
+  String get financialWizardStep4Hint => 'E.g. 5';
+
+  @override
+  String get financialWizardStep4Helper => 'Formula: r = (u / 100) × (1 - d / 100)';
+
+  @override
+  String get financialWizardStep5Title => 'Number of years';
+
+  @override
+  String get financialWizardStep5Help => 'Enter the number of whole years.';
+
+  @override
+  String get financialWizardStep5Label => 'Number of years (n)';
+
+  @override
+  String get financialWizardStep5Hint => 'E.g. 3';
+
+  @override
+  String get financialWizardStep5Helper => 'Non-negative whole number';
+
+  @override
+  String get financialWizardNext => 'Next';
+
+  @override
+  String get financialWizardBack => 'Back';
+
+  @override
+  String get financialWizardCalculate => 'Calculate';
+
+  @override
+  String get financialWizardCancel => 'Cancel';
+
+  @override
+  String get financialWizardPrefilledCurrent => 'Prefilled from the current calculation.';
+
+  @override
+  String get financialWizardPrefilledHistory => 'Prefilled from history.';
+
+  @override
+  String get financialWizardEmpty => 'The inputs are empty; please fill them in.';
+
+  @override
+  String get financialWizardCancelled => 'Wizard cancelled; the calculation is unchanged.';
+
+  @override
+  String get financialWizardSubmitError => 'Could not perform the calculation. Check the entered values.';
 }

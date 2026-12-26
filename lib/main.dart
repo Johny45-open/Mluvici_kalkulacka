@@ -33,6 +33,7 @@ import 'intermediate_evaluation.dart';
 import 'dialogs/intermediate_steps_dialog.dart';
 import 'electrician_calculations.dart';
 import 'financial_calculations.dart';
+import 'financial_wizard_dialog.dart';
 import 'auto_import.dart';
 import 'backup_archive.dart';
 
