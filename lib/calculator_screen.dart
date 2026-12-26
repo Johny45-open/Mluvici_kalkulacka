@@ -16256,7 +16256,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   }
 
   Widget _buildMainKeyboard() {
-    List<String> btns = [];
+    List<String?> btns = [];
     switch (_currentMode) {
       case CalculatorMode.basic:
         btns = [
@@ -16476,21 +16476,13 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         break;
       case CalculatorMode.financial:
         btns = [
-          'C',
-          'DEL',
-          ';',
-          '=',
-          '7',
-          '8',
-          '9',
-          '4',
-          '5',
-          '6',
-          '1',
-          '2',
-          '3',
-          '0',
-          '.',
+          'C', 'DEL', ';', '=',
+          '7', '8', '9', null,
+          '4', '5', '6', null,
+          '1', '2', '3', null,
+          null, '0', '.', null,
+          null, null, null, null,
+          null, null, null, null,
         ];
         break;
     }
@@ -16577,14 +16569,18 @@ class _CalculatorScreenState extends State<CalculatorScreen>
 
         final List<Widget> cells = List<Widget>.generate(
           _kKeypadCellCount,
-          (i) => i < btns.length
-              ? SizedBox(height: rowH, child: buttonFor(btns[i], fitScale))
-              : SizedBox(
-                  height: rowH,
-                  child: const ExcludeFocus(
-                    child: ExcludeSemantics(child: SizedBox.shrink()),
-                  ),
+          (i) {
+            final b = btns[i];
+            if (b == null) {
+              return SizedBox(
+                height: rowH,
+                child: const ExcludeFocus(
+                  child: ExcludeSemantics(child: SizedBox.shrink()),
                 ),
+              );
+            }
+            return SizedBox(height: rowH, child: buttonFor(b, fitScale));
+          },
         );
 
         final List<Widget> rows = <Widget>[];

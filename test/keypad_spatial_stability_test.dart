@@ -232,6 +232,38 @@ void main() {
       '.',
     ],
   };
+
+  /// Finanční režim: explicitní 7×4 rastr, null = prázdná buňka.
+  const expectedFinancialGrid = [
+    'C',
+    'DEL',
+    ';',
+    '=',
+    '7',
+    '8',
+    '9',
+    null,
+    '4',
+    '5',
+    '6',
+    null,
+    '1',
+    '2',
+    '3',
+    null,
+    null,
+    '0',
+    '.',
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+  ];
   const expectedScientificNum = [
     'C',
     '(',
@@ -322,6 +354,34 @@ void main() {
       center.dx,
       closeTo(rowRect.left + column * (cellWidth + gap) + cellWidth / 2, 1.0),
       reason: '$label is not in column $column',
+    );
+    expect(
+      center.dy,
+      closeTo(rowRect.center.dy, 1.0),
+      reason: '$label is not in row $row',
+    );
+  }
+
+  void expectFinancialButtonPosition(
+    WidgetTester tester,
+    String label,
+    int row,
+    int col,
+  ) {
+    final button = find.descendant(
+      of: keypadGrid(),
+      matching: find.text(label),
+    );
+    expect(button, findsOneWidget, reason: '$label missing at row $row col $col');
+
+    final rowRect = tester.getRect(keypadRow(row));
+    final center = tester.getCenter(button);
+    const gap = 2.0;
+    final cellWidth = (rowRect.width - 3 * gap) / 4;
+    expect(
+      center.dx,
+      closeTo(rowRect.left + col * (cellWidth + gap) + cellWidth / 2, 1.0),
+      reason: '$label is not in column $col',
     );
     expect(
       center.dy,
@@ -504,6 +564,20 @@ void main() {
                   await tester.pumpAndSettle();
                 }
               }
+            }
+          } else if (mode == CalculatorMode.financial) {
+            for (int i = 0; i < expectedFinancialGrid.length; i++) {
+              final label = expectedFinancialGrid[i];
+              if (label == null) continue;
+              final expRow = i ~/ 4, expCol = i % 4;
+              expectFinancialButtonPosition(tester, label, expRow, expCol);
+            }
+            // 15 skutečných tlačítek, žádné duplikáty, žádné chybějící
+            final realLabels = [
+              'C', 'DEL', ';', '=', '7', '8', '9', '4', '5', '6', '1', '2', '3', '0', '.',
+            ];
+            for (final l in realLabels) {
+              expect(find.text(l), findsOneWidget, reason: 'financial $l missing');
             }
           } else {
             final btns = expectedBtns[mode]!;
@@ -705,6 +779,54 @@ void main() {
     });
 
     testWidgets(
+      'T7 - financial layout: 7x4 na telefonu, tabletu, portrétu i na šířku',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({'modeQuestionAsked': true});
+        mockChannels();
+        final sizes = [
+          const Size(360, 640),
+          const Size(412, 860),
+          const Size(600, 900),
+          const Size(1280, 800),
+        ];
+        final state = await pumpApp(tester, size: sizes.first);
+        await switchMode(tester, state, CalculatorMode.financial);
+        for (final sz in sizes) {
+          tester.view.physicalSize = sz;
+          await tester.pumpAndSettle();
+          expect(keypadGrid(), findsOneWidget, reason: 'grid missing at $sz');
+          for (int r = 0; r < 7; r++) {
+            expect(
+              keypadRow(r),
+              findsOneWidget,
+              reason: 'row $r missing at $sz',
+            );
+            final row = tester.widget<Row>(keypadRow(r));
+            expect(
+              row.children.where((w) => w is Expanded).length,
+              4,
+              reason: 'row $r must have 4 Expanded at $sz',
+            );
+          }
+          expect(
+            find.descendant(of: keypadGrid(), matching: find.byType(Wrap)),
+            findsNothing,
+            reason: 'Wrap in financial keypad at $sz',
+          );
+          expect(
+            find.ancestor(
+              of: keypadGrid(),
+              matching: find.byType(SingleChildScrollView),
+            ),
+            findsNothing,
+            reason: 'vertical scroll in financial keypad at $sz',
+          );
+        }
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
       'T6 - prazdne bunky: unitConversion 15 real, 13 placeholderu, nejsou focus/semantics',
       (tester) async {
         SharedPreferences.setMockInitialValues({'modeQuestionAsked': true});
@@ -749,6 +871,41 @@ void main() {
         expect(find.text('C'), findsWidgets);
         expect(find.text('1'), findsWidgets);
         expect(find.text('='), findsWidgets);
+
+        // Finanční režim: 15 reálných, 13 placeholderů, nejsou focus/semantics
+        await switchMode(tester, state, CalculatorMode.financial);
+        expect(state.currentModeForTest, CalculatorMode.financial);
+        final financialExcludeFocus = find.descendant(
+          of: keypadGrid(),
+          matching: find.byType(ExcludeFocus),
+        );
+        expect(
+          financialExcludeFocus.evaluate().length,
+          13,
+          reason: 'financial placeholder ExcludeFocus count 13',
+        );
+        for (final w in tester.widgetList<ExcludeFocus>(financialExcludeFocus)) {
+          expect(w.excluding, isTrue);
+        }
+        int financialPlaceholderExCount = 0;
+        for (final ef in tester.widgetList<ExcludeFocus>(financialExcludeFocus)) {
+          if (ef.child is ExcludeSemantics) financialPlaceholderExCount++;
+        }
+        expect(
+          financialPlaceholderExCount,
+          13,
+          reason: 'financial placeholder ExcludeSemantics inside ExcludeFocus count 13',
+        );
+        // Žádný prázdný Placeholder není ve sémantickém stromu: v gridu je přesně 15 Semantics(button:true)
+        final semanticButtons = find.descendant(
+          of: keypadGrid(),
+          matching: find.byType(Semantics),
+        );
+        expect(
+          semanticButtons.evaluate().length,
+          15,
+          reason: 'financial grid has exactly 15 semantic buttons',
+        );
         expect(tester.takeException(), isNull);
       },
     );

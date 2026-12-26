@@ -222,4 +222,80 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);
   });
+
+  testWidgets('zadání výrazu 10000;15;5;3 přes klávesnici a výpočet finančního výsledku', (
+    tester,
+  ) async {
+    final state = await pumpApp(tester);
+    state.switchModeForTest(CalculatorMode.financial);
+    await tester.pumpAndSettle();
+
+    expect(state.currentModeForTest, CalculatorMode.financial);
+    expect(state.selectedFinancialMethodForTest, FinancialMethod.compound);
+
+    // Sémantický popisek středníku jako oddělovače hodnot
+    final keypadGrid = find.byKey(const ValueKey('keypad_grid'));
+    final sepFinder = find.descendant(of: keypadGrid, matching: find.text(';'));
+    expect(sepFinder, findsOneWidget);
+    final sem = tester.getSemantics(sepFinder);
+    expect(
+      sem.getSemanticsData().label,
+      contains('Oddělovač hodnot'),
+    );
+
+    Future<void> tapKey(String label) async {
+      final button = find.descendant(
+        of: keypadGrid,
+        matching: find.text(label),
+      );
+      expect(button, findsOneWidget, reason: '$label not on financial keypad');
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+    }
+
+    // Zadání 10000;15;5;3 pomocí tlačítek klávesnice
+    for (final label in [
+      '1', '0', '0', '0', '0', ';', '1', '5', ';', '5', ';', '3',
+    ]) {
+      await tapKey(label);
+    }
+    expect(state.displayForTest, '10000;15;5;3');
+
+    // Výpočet složeného úročení
+    await tapKey('=');
+    await tester.pumpAndSettle();
+
+    expect(state.lastNumericForTest, closeTo(11329.95515625, 1e-9));
+    expect(
+      state.currentResultSpeechForTest(),
+      contains('Složené úročení. Konečná částka je 11 329,96.'),
+    );
+
+    // Přepnutí na jednoduché úročení
+    await tester.tap(find.text('Jednoduché úročení'));
+    await tester.pumpAndSettle();
+    expect(state.selectedFinancialMethodForTest, FinancialMethod.simple);
+
+    // Vymazání a zadání znovu přes klávesnici
+    await tapKey('C');
+    await tester.pumpAndSettle();
+    expect(state.displayForTest, '');
+
+    for (final label in [
+      '1', '0', '0', '0', '0', ';', '1', '5', ';', '5', ';', '3',
+    ]) {
+      await tapKey(label);
+    }
+    expect(state.displayForTest, '10000;15;5;3');
+
+    // Výpočet jednoduchého úročení
+    await tapKey('=');
+    await tester.pumpAndSettle();
+
+    expect(state.lastNumericForTest, closeTo(11275.0, 1e-9));
+    expect(
+      state.currentResultSpeechForTest(),
+      contains('Jednoduché úročení. Konečná částka je 11 275.'),
+    );
+  });
 }
