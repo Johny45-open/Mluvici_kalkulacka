@@ -13,7 +13,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  const memoryVars = ['A', 'B', 'C', 'D', 'E', 'F', 'X', 'Y', 'M'];
+  const memoryVars = [
+    'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M',
+    'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z',
+  ];
   final List<String> ttsLog = [];
 
   setUp(() {
@@ -233,6 +236,7 @@ void main() {
       expect(ok, isTrue);
       expect(state.memoryForTest['B'], 0.0);
       expect((state.occupiedMemoryForTest as Set).contains('B'), isTrue);
+      await tester.pumpAndSettle();
       ttsLog.clear();
       await state.handleButtonPressedForTest('CLR');
       await tester.pumpAndSettle();

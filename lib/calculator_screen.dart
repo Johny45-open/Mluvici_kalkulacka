@@ -1634,16 +1634,17 @@ class _CalculatorScreenState extends State<CalculatorScreen>
 
   String? _lastTtsLocale;
 
+  /// Kanonický seznam všech paměťových proměnných A–Z.
+  /// Jediné autoritativní místo, kde je definováno, které znaky jsou
+  /// platné paměťové proměnné. Používá se pro inicializaci _memory,
+  /// _memoryOrder, filtraci při načítání/ukládání prefs a pro dialogy.
+  static const List<String> kMemoryVariables = [
+    'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M',
+    'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z',
+  ];
+
   final Map<String, double> _memory = {
-    'A': 0,
-    'B': 0,
-    'C': 0,
-    'D': 0,
-    'E': 0,
-    'F': 0,
-    'X': 0,
-    'Y': 0,
-    'M': 0,
+    for (final v in kMemoryVariables) v: 0,
   };
 
   /// Evidence obsazenosti paměťových proměnných (včetně explicitně uložené 0).
@@ -1653,18 +1654,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   /// 'memoryOccupied' (formát `memoryVariables` se nemění).
   final Set<String> _memoryOccupied = {};
 
-  /// Kanonické pořadí paměťových proměnných A,B,C,D,E,F,X,Y,M.
-  static const List<String> _memoryOrder = [
-    'A',
-    'B',
-    'C',
-    'D',
-    'E',
-    'F',
-    'X',
-    'Y',
-    'M',
-  ];
+  /// Kanonické pořadí paměťových proměnných — shodné s [kMemoryVariables].
+  static const List<String> _memoryOrder = kMemoryVariables;
 
   // Přesná metadata paměťových proměnných jsou uložena odděleně od
   // zpětně kompatibilní mapy double v memoryVariables.
@@ -20215,6 +20206,14 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       _showClearMemoryConfirmation(dialogContext: dialogContext);
 
   @visibleForTesting
+  bool clearSingleMemoryVariableForTest(String name) =>
+      _clearSingleMemoryVariable(name);
+
+  @visibleForTesting
+  void showDeleteSingleMemoryConfirmationForTest(String name) =>
+      _showDeleteSingleMemoryConfirmation(name);
+
+  @visibleForTesting
   void setDisplayFormatForTest(DisplayFormat f) {
     setState(() => _displayFormat = f);
   }
@@ -21325,6 +21324,95 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       ),
     );
     speak(question);
+  }
+
+  /// Zobrazí potvrzovací dialog pro smazání jedné konkrétní paměťové proměnné.
+  /// Po potvrzení se smaže pouze tato proměnná (hodnota na nulu, odstranění
+  /// z _memoryOccupied a _rationalMemory, ostatní proměnné zůstanou zachovány).
+  void _showDeleteSingleMemoryConfirmation(String name) {
+    if (!_memory.containsKey(name) || !_memoryOccupied.contains(name)) {
+      return;
+    }
+    final valStrVis =
+        _formatNumberSmart(_memory[name]!).replaceAll('.', ',');
+    final question = _l10n.memoryDeleteSingleConfirmation(name, valStrVis);
+    showAppDialog<void>(
+      context: context,
+      dialogLabel: _l10n.memoryDeleteSingleTitle(name),
+      builder: (ctx) => AlertDialog(
+        semanticLabel: _l10n.memoryDeleteSingleTitle(name),
+        insetPadding: _dialogInsetPadding(),
+        title: Semantics(
+          header: true,
+          child: Text(_l10n.memoryDeleteSingleTitle(name)),
+        ),
+        content: Text(question),
+        actions: [
+          TextButton(
+            onPressed: () {
+              setState(() {
+                _memory[name] = 0;
+                _memoryOccupied.remove(name);
+                _rationalMemory.remove(name);
+              });
+              _saveStatsData();
+              unawaited(
+                announceEvent(
+                  _l10n.memoryClearedSingle(name),
+                  category: SpeechCategory.actionConfirm,
+                ),
+              );
+              if (mounted) {
+                _showAccessibleSnackBar(
+                  _l10n.memoryClearedSingle(name),
+                  announce: false,
+                );
+              }
+              Navigator.pop(ctx);
+            },
+            child: Semantics(
+              label: _s('Ano, smazat proměnnou', 'Yes, delete variable'),
+              child: Text(_l10n.yesDelete),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Semantics(
+              label: _s('Ne, ponechat proměnnou', 'No, keep variable'),
+              child: Text(_l10n.noStay),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Smaže jednu konkrétní paměťovou proměnnou bez potvrzovacího dialogu
+  /// (používá se programově, např. z testů nebo z jiných cest).
+  /// Vrací true pokud byla proměnná nalezena a smazána, false jinak.
+  bool _clearSingleMemoryVariable(String name) {
+    if (!_memory.containsKey(name) || !_memoryOccupied.contains(name)) {
+      return false;
+    }
+    setState(() {
+      _memory[name] = 0;
+      _memoryOccupied.remove(name);
+      _rationalMemory.remove(name);
+    });
+    _saveStatsData();
+    unawaited(
+      announceEvent(
+        _l10n.memoryClearedSingle(name),
+        category: SpeechCategory.actionConfirm,
+      ),
+    );
+    if (mounted) {
+      _showAccessibleSnackBar(
+        _l10n.memoryClearedSingle(name),
+        announce: false,
+      );
+    }
+    return true;
   }
 
   void _addValuesToStats(List<StatisticsRecord> records, int count) {

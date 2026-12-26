@@ -887,6 +887,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get memoryOverviewTitle => 'Variables overview';
 
   @override
+  String get memoryDeleteSingleAction => 'Delete one variable';
+
+  @override
+  String memoryDeleteSingleTitle(String name) {
+    return 'Delete variable $name';
+  }
+
+  @override
+  String memoryDeleteSingleConfirmation(String name, String value) {
+    return 'Are you sure you want to delete variable $name (value: $value)?';
+  }
+
+  @override
   String insertedValue(String value) {
     return 'Inserted $value';
   }

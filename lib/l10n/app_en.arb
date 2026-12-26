@@ -463,6 +463,26 @@
   "memoryOverviewAction": "Show variables",
   "memoryClearAction": "Clear memory",
   "memoryOverviewTitle": "Variables overview",
+  "memoryDeleteSingleAction": "Delete one variable",
+  "memoryDeleteSingleTitle": "Delete variable {name}",
+  "memoryDeleteSingleConfirmation": "Are you sure you want to delete variable {name} (value: {value})?",
+  "@memoryDeleteSingleTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@memoryDeleteSingleConfirmation": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "insertedValue": "Inserted {value}",
   "@insertedValue": {
     "placeholders": {

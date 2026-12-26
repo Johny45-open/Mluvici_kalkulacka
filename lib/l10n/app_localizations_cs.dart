@@ -887,6 +887,19 @@ class AppLocalizationsCs extends AppLocalizations {
   String get memoryOverviewTitle => 'Přehled proměnných';
 
   @override
+  String get memoryDeleteSingleAction => 'Vymazat jednu proměnnou';
+
+  @override
+  String memoryDeleteSingleTitle(String name) {
+    return 'Vymazat proměnnou $name';
+  }
+
+  @override
+  String memoryDeleteSingleConfirmation(String name, String value) {
+    return 'Opravdu chcete smazat proměnnou $name (hodnota: $value)?';
+  }
+
+  @override
   String insertedValue(String value) {
     return 'Vloženo $value';
   }

@@ -1531,9 +1531,8 @@ class _AdvancedFunctionsDialogState extends State<_AdvancedFunctionsDialog> {
                   alignment: WrapAlignment.center,
                   spacing: 4,
                   runSpacing: 4,
-                  children: ['A', 'B', 'C', 'D', 'E', 'F', 'X', 'Y', 'M'].map((
-                    b,
-                  ) {
+                  children:
+                      _CalculatorScreenState.kMemoryVariables.map((b) {
                     return LayoutBuilder(
                       builder: (lbCtx, lbConstraints) {
                         final lbWidth = lbConstraints.maxWidth.isFinite
@@ -1827,22 +1826,14 @@ class _QuickMemoryDialog extends StatefulWidget {
 }
 
 class _QuickMemoryDialogState extends State<_QuickMemoryDialog> {
-  static const List<String> _variables = [
-    'A',
-    'B',
-    'C',
-    'D',
-    'E',
-    'F',
-    'X',
-    'Y',
-    'M',
-  ];
+  static const List<String> _variables = _CalculatorScreenState.kMemoryVariables;
 
   /// Režim rychlého dialogu. Výchozí je vložení symbolu — samotné otevření
   /// dialogu nesmí implicitně znamenat „uložit hodnotu".
   _QuickMemAction _action = _QuickMemAction.insert;
   bool _showOverview = false;
+  bool _showDeleteSingle = false;
+  String? _deleteSingleSelected;
 
   @override
   void initState() {
@@ -1914,6 +1905,22 @@ class _QuickMemoryDialogState extends State<_QuickMemoryDialog> {
         ),
         const SizedBox(height: 8),
         ElevatedButton.icon(
+          icon: const Icon(Icons.delete, size: 18),
+          label: Text(parent._l10n.memoryDeleteSingleAction),
+          onPressed: () {
+            final occupied = parent._occupiedMemoryVariableNames();
+            if (occupied.isEmpty) {
+              return;
+            }
+            setState(() {
+              _showDeleteSingle = true;
+              _showOverview = false;
+              _deleteSingleSelected = null;
+            });
+          },
+        ),
+        const SizedBox(height: 8),
+        ElevatedButton.icon(
           icon: const Icon(Icons.delete_forever, size: 18),
           label: Text(parent._l10n.memoryClearAction),
           style: ElevatedButton.styleFrom(
@@ -1972,6 +1979,77 @@ class _QuickMemoryDialogState extends State<_QuickMemoryDialog> {
     );
   }
 
+  /// Seznam pouze obsazených proměnných pro výběr konkrétní k smazání.
+  /// Každá položka zobrazuje název a aktuální hodnotu.
+  Widget _deleteSingleList() {
+    final parent = widget.parent;
+    final occupied = parent._occupiedMemoryVariableNames();
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            parent._l10n.memoryDeleteSingleTitle(
+              parent._s('Proměnná', 'Variable'),
+            ),
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+        ),
+        const SizedBox(height: 8),
+        if (occupied.isEmpty)
+          Text(
+            parent._l10n.memoryAlreadyEmpty,
+            style: const TextStyle(fontStyle: FontStyle.italic),
+          )
+        else
+          ...occupied.map((k) {
+            final raw = parent._memory[k] ?? 0;
+            final vis = parent._formatNumberSmart(raw).replaceAll('.', ',');
+            final isSelected = _deleteSingleSelected == k;
+            return Semantics(
+              label: '${parent._l10n.variableName(k)}: $vis',
+              excludeSemantics: true,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: ElevatedButton.icon(
+                  icon: Icon(
+                    isSelected ? Icons.radio_button_checked
+                        : Icons.radio_button_unchecked,
+                    size: 18,
+                    color: isSelected ? Colors.redAccent : null,
+                  ),
+                  label: Text('$k = $vis'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: isSelected
+                        ? Colors.redAccent.withOpacity(0.15)
+                        : null,
+                    foregroundColor: isSelected ? Colors.redAccent : null,
+                    alignment: Alignment.centerLeft,
+                  ),
+                  onPressed: () {
+                    setState(() {
+                      _deleteSingleSelected = k;
+                    });
+                    parent._showDeleteSingleMemoryConfirmation(k);
+                  },
+                ),
+              ),
+            );
+          }).toList(),
+        const SizedBox(height: 8),
+        TextButton(
+          onPressed: () => setState(() {
+            _showDeleteSingle = false;
+            _deleteSingleSelected = null;
+          }),
+          child: Text(parent._s('ZPĚT', 'BACK')),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final parent = widget.parent;
@@ -1981,6 +2059,8 @@ class _QuickMemoryDialogState extends State<_QuickMemoryDialog> {
     final List<Widget> content;
     if (_showOverview) {
       content = [_overviewList()];
+    } else if (_showDeleteSingle) {
+      content = [_deleteSingleList()];
     } else {
       content = [
         Text(

@@ -1712,6 +1712,24 @@ abstract class AppLocalizations {
   /// **'Variables overview'**
   String get memoryOverviewTitle;
 
+  /// No description provided for @memoryDeleteSingleAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete one variable'**
+  String get memoryDeleteSingleAction;
+
+  /// No description provided for @memoryDeleteSingleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete variable {name}'**
+  String memoryDeleteSingleTitle(String name);
+
+  /// No description provided for @memoryDeleteSingleConfirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to delete variable {name} (value: {value})?'**
+  String memoryDeleteSingleConfirmation(String name, String value);
+
   /// No description provided for @insertedValue.
   ///
   /// In en, this message translates to:

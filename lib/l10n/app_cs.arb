@@ -535,6 +535,26 @@
   "memoryOverviewAction": "Přehled proměnných",
   "memoryClearAction": "Vymazat paměť",
   "memoryOverviewTitle": "Přehled proměnných",
+  "memoryDeleteSingleAction": "Vymazat jednu proměnnou",
+  "memoryDeleteSingleTitle": "Vymazat proměnnou {name}",
+  "memoryDeleteSingleConfirmation": "Opravdu chcete smazat proměnnou {name} (hodnota: {value})?",
+  "@memoryDeleteSingleTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@memoryDeleteSingleConfirmation": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "insertedValue": "Vloženo {value}",
   "@insertedValue": {
     "placeholders": {
