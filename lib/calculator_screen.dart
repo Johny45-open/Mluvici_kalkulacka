@@ -12828,8 +12828,14 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         if (ex != null) return formatSurd(ex);
         final ra = e.rational;
         // Jmenovatel 1 se zobrazuje jako celé číslo, nikdy jako n/1
-        // (Rational.toDisplayString to garantuje).
-        if (ra != null) return ra.toDisplayString();
+        // (Rational.toDisplayString to garantuje). Zlomkový tvar se
+        // zobrazuje pouze při zlomkové notaci; v desetinné notaci se
+        // zobrazuje numerická hodnota.
+        if (ra != null &&
+            _globalResultNotationPreference ==
+                ResultNotationPreference.fraction) {
+          return ra.toDisplayString();
+        }
         if (e.isLegacyExactUnknown) {
           final fb = trySurdFromExpression(e.expression);
           if (fb != null) return formatSurd(fb);
@@ -20440,12 +20446,16 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     }
 
     final resolvedDisplay = displayResult ?? _historyDisplayResult(entry);
-    final entryRational = entry.rational;
     final String spokenResult;
-    if (entryRational != null && entryRational.denominator != BigInt.one) {
+    if (resolvedDisplay.contains('/')) {
+      // Zobrazený zlomkový tvar (např. "1/9") se čte slovně ("1 lomeno 9"),
+      // aby hlas odpovídal modře zobrazenému výsledku, nikoli metadata.
+      final slashIndex = resolvedDisplay.indexOf('/');
+      final numerator = resolvedDisplay.substring(0, slashIndex);
+      final denominator = resolvedDisplay.substring(slashIndex + 1);
       spokenResult = _s(
-        '${entryRational.numerator} lomeno ${entryRational.denominator}',
-        '${entryRational.numerator} over ${entryRational.denominator}',
+        '$numerator lomeno $denominator',
+        '$numerator over $denominator',
       );
     } else {
       spokenResult =
@@ -20504,9 +20514,10 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                           final insertResult = !entry.success
                               ? ''
                               : (entryRational != null &&
-                                    entryRational.denominator != BigInt.one &&
+                                    entryRational.denominator !=
+                                        BigInt.one &&
                                     entry.numericResult.isNotEmpty)
-                              ? '(${entryRational.numerator}/${entryRational.denominator})'
+                              ? displayResult
                               : (entry.numericResult.isNotEmpty
                                     ? entry.numericResult
                                     : expression);

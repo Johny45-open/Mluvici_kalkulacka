@@ -366,7 +366,7 @@ void main() {
       expect(labels[3], contains('výsledek: 230 varů.'));
       expect(labels[4], 'Neúspěšný pokus: Nelze dělit nulou');
       expect(labels[5], contains('výsledek: 5.'));
-      expect(labels[6], contains('výsledek: 1 lomeno 2.'));
+      expect(labels[6], contains('výsledek: 0,5.'));
       expect(tester.takeException(), isNull);
     },
   );
