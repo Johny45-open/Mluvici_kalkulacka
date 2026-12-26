@@ -26,8 +26,9 @@
   "tutorialTabUnit": "Units",
   "tutorialTabTime": "Time",
   "tutorialTabCurrency": "Currency",
+  "tutorialTabFinancial": "Financial",
   "tutorialTabStatsManagement": "Sets & Reading",
-  "tutorialIntro": "Welcome to Talking Calculator.\n\nBasic controls:\n- On-screen buttons or keyboard.\n- With TalkBack/NVDA use gestures or Tab.\n- Each button announces its function.\n- Result after '=' / Enter is announced automatically.\n- History, Advanced functions and Accessibility in the top bar.\n\nGlobal shortcuts:\n- Enter: =  • Backspace: DEL  • Esc/Delete: C  • Ctrl+1 to Ctrl+7: switch mode  • Ctrl+, : accessibility  • Ctrl+Tab / Shift+Ctrl+Tab: next/previous mode\n\nStatistics help: See tabs Statistics and Sets & Reading for details. Quick help is also in Advanced functions via Statistics Help. Reading order of the summary is set directly in the STATS dialog with the Reading order button.",
+  "tutorialIntro": "Welcome to Talking Calculator.\n\nBasic controls:\n- On-screen buttons or keyboard.\n- With TalkBack/NVDA use gestures or Tab.\n- Each button announces its function.\n- Result after '=' / Enter is announced automatically.\n- History, Advanced functions and Accessibility in the top bar.\n\nGlobal shortcuts:\n- Enter: =  • Backspace: DEL  • Esc/Delete: C  • Ctrl+1 to Ctrl+8: switch mode  • Ctrl+, : accessibility  • Ctrl+Tab / Shift+Ctrl+Tab: next/previous mode\n\nStatistics help: See tabs Statistics and Sets & Reading for details. Quick help is also in Advanced functions via Statistics Help. Reading order of the summary is set directly in the STATS dialog with the Reading order button.",
   "tutorialScreenReader": "Screen reader mode\n\nFind it in Accessibility settings. This setting controls where the app sends its spoken announcements; it does not turn the system screen reader on or off.\n\nOptions:\n- Automatic (default): follows the detected system screen-reader state. When a screen reader is active, announcements go to it; otherwise the calculator voice is used if enabled.\n- On: sends calculator announcements to the screen reader instead of using the calculator's own voice for those announcements.\n- Off: speaks calculator announcements with its own voice, if enabled. The system screen reader may still read controls independently.\n\nWhat works: button names and functions can be browsed with a screen reader; the app announces entered values, results, and important changes or errors. A physical keyboard and Tab can also be used on computers.\n\nLimitations and tips: Automatic detection can vary by operating system and device. If announcements are silent or use the wrong output, select On or Off manually and check that the system screen reader or calculator voice is enabled. Gestures, speech rate, and reading detail are controlled by the screen reader itself. Moving the cursor within an expression may vary by screen reader and device.",
   "tutorialBasic": "Basic mode – everyday calculations.\n\nButtons: C (clear), ( ) parentheses, / * - + operators, 0-9 . decimal point, … repeating decimal (tap toggles period, long press opens editor), % percent, DEL, =.\n\nTip: Enter repeating decimals as e.g. 0.1(6) and continue. Short press … moves period left, long press opens manual editor.",
   "tutorialScientific": "Scientific mode – two pages.\n\nNumbers page: C ( ) / 7 8 9 * 4 5 6 - 1 2 3 + 0 . … EXP % DEL = DMS ;. DMS is also available here to enter degrees, minutes and seconds in sequence. Semicolon (;) serves as an argument separator, e.g. for logarithm with custom base LOG(argument;base), such as LOG(8;2) = 3. Standard LOG(x) computes base-10 logarithm.\nFunctions page (FUNCTIONS): SIN COS TAN ASIN ACOS ATAN √ ∛ ⁿ√ ! LOG LN x² x³ ^ π DMS °→' '→° ABS ANS C DEL =.\nToggle NUMBERS/FUNCTIONS at bottom, Ctrl+PageUp/PageDown. DEG/RAD switches degrees/radians. Memory STO/RCL/CLR + variables A-F,X,Y,M and Advanced functions (Trigonometry, Functions, Memory, Repeating, Display NORM/FIX/SCI/ENG).",
@@ -36,6 +37,7 @@
   "tutorialUnit": "Unit conversion mode.\n\nCategories: Length, Mass, Area, Volume, Pressure, Time, Voltage, Current, Resistance, Power, Temperature, Speed.\nOn the main screen pick category, From and To units (e.g. m → km), enter a number and press CONVERT or =. Result is announced and added to history (\"Converted from … to …\").\nKeyboard is numeric only (C 0-9 . DEL =).",
   "tutorialTime": "Time mode – HH:MM[:SS].\n\nButtons: C : DEL / 7 8 9 * 4 5 6 - 1 2 3 + 0 ; NOW =.\nFormat: 12:34 or 12:34:56. Operators + - add/subtract, ; = DIFF (absolute difference). NOW inserts current time. Advanced: TO_SEC (time→seconds), TO_HMS (seconds→time), DIFF. Example: 02:30 + 01:45 = 04:15:00.",
   "tutorialCurrency": "Currency mode – rates relative to CZK.\n\nNumeric keyboard, pick From / To currency with full names right on the main screen, CONVERT or =. Buttons MANAGE RATES (edit/add/delete, CZK=1 fixed) and UPDATE RATES (online CNB, announces \"Updating…\" / \"Rates updated\" / offline error). Last update is shown. Result: \"Converted X EUR to Y USD. Result …\". Rates are persisted.",
+  "tutorialFinancial": "Financial mode – simple and compound interest.\n\nInput order on the display (separated by semicolons ;):\nK0;d;u;n\n- K0 = initial principal (non-negative)\n- d = interest tax in percent (0 to 100%)\n- u = annual interest rate in percent (non-negative)\n- n = number of whole years (non-negative integer)\n\nExample: 10000;15;5;3 (principal 10,000, tax 15%, annual interest 5%, 3 years).\n\nCalculation methods:\n- Net annual rate: r = (u / 100) × (1 - d / 100). Tax is deducted from interest each year before compounding.\n- Simple interest: Kn = K0 × (1 + n × r) → 11,275 for the example.\n- Compound interest (default): Kn = K0 × (1 + r)^n → approx. 11,329.96 for the example.\n\nKeyboard shortcuts: Ctrl+8 switches to financial mode, Ctrl+; inserts a semicolon.",
   "tutorialStatsManagement": "Managing statistics sets and reading order.\n\nSETS dialog:\n- Search by name, sort by Last used / Name / Count, filter All / No folder / specific folder, toggle Show archived.\n- Each set card has color (8) and icon (8), pinned/archived badge, value count and folder name.\n- ⋮ menu: Select, Rename, Edit fields (+units), Color & icon, Move to folder, Copy to folder, Duplicate, Pin/Unpin (pinned stay on top), Archive/Restore, Delete (with confirmation).\n- Buttons: Create new set and More (Quick create, Guided wizard, Voice creation) and Folders (New folder / Manage folders – rename/delete, folder color+icon; sets stay in No folder after deletion).\n- Creating a set: name, field count, field names and optional units (categories Length…Power). Units appear in the summary and are spoken.\n\nSTATS – Statistics summary:\n- Header with active set name and field switcher (tap cycles, announced via voice and screen reader).\n- Checkbox Read values in memory – off hides the All values in memory section and skips it in speech.\n- Sections All values in memory (sorted, with unit) and Computed statistics (table N + items in custom order).\n- Reading order button (reorder icon) opens the dedicated dialog. Previously in Accessibility settings, now directly in the summary.\n\nReading order dialog:\n- Top: Quick presets (Default / Values first / Stats first) – 1 Tab for whole group, arrows and Enter select preset and set all without arrows.\n- Middle: Reading order list – 3 items (Header / Values / Computed), 1 Tab for whole list, arrows change selection, Alt+Arrow Up/Down moves, Home/End to edges, Up/Down buttons work with mouse and as screen reader actions (Move up/down). Buttons Restore default and Play preview.\n- Bottom: List inside Computed statistics – 13 items MEAN, SUM, VAR, SD, MED, MIN, MAX, MODE, CV, WMEAN, WVAR, WSD, WCV, same 1 Tab + arrows + Alt+Arrow, synced with table.\n- Changes are saved automatically and announced via voice and screen reader (including position X of Y).\n\nAccessibility: All important announcements (save, delete, order change) go via calculator voice and screen reader (liveRegion/announce) according to Screen reader mode.",
   "tutorialAccessibilityProfiles": "What is an accessibility profile?\n\nA profile is a saved set of calculator appearance and behavior adjustments. For example, you could use one profile for larger text and easier-to-read results, and another for spoken announcements of expressions. Profiles belong to the app: they do not change your device settings or turn on its screen reader.\n\nBuilt-in profiles:\n- Standard: the usual default settings.\n- Blind: enables spoken announcements of the entered expression.\n- Low vision: enlarges text, results, and display elements, and uses wider dialogs.\n\nTo use a profile:\n1. Open Accessibility Settings from the top bar.\n2. Under Accessibility profile, choose one from the list.\n3. Press Activate to use it. The active profile is marked separately.\n\nSelecting a profile in the list is for managing it; it does not switch profiles by itself. Press Edit to change its settings and save your changes. When editing the active profile, changes appear as a live preview; Cancel restores the previous settings.\n\nCreate a profile with New profile: enter a name and choose which profile to copy settings from. The new profile becomes active when created. Custom profiles can be renamed and deleted; built-in profiles cannot. Restore default returns the selected profile to its original settings.\n\nEach profile remembers its own accessibility settings. Global settings, such as calculator voice, screen reader mode, and app theme, are shared and are not changed when you switch profiles.",
   "accessibilitySettings": "Accessibility Settings",
@@ -79,6 +81,7 @@
   "modeUnitConversion": "Unit conversion",
   "modeTime": "Time",
   "modeCurrency": "Currency",
+  "modeFinancial": "Financial",
   "modeSpeechBasic": "basic mode",
   "modeSpeechScientific": "scientific mode",
   "modeSpeechStatistics": "statistics mode",
@@ -86,6 +89,7 @@
   "modeSpeechUnitConversion": "unit conversion mode",
   "modeSpeechTime": "time mode",
   "modeSpeechCurrency": "currency mode",
+  "modeSpeechFinancial": "financial mode",
   "switchedToMode": "Switched to {mode}",
   "welcomeMessage": "Welcome to the talking calculator, active mode is {mode}",
   "displayEmpty": "Empty",
@@ -1173,5 +1177,37 @@
   "updateInstallCancelled": "Update installation was cancelled.",
   "updateSignatureError": "The new version has a different digital signature and cannot be installed over the current version.",
   "updateInvalidVersionError": "The downloaded package does not have a valid newer version.",
-  "updateInstallFailed": "Update installation failed."
+  "updateInstallFailed": "Update installation failed.",
+  "financialSimpleLabel": "Simple interest",
+  "financialCompoundLabel": "Compound interest",
+  "financialSimpleSelected": "Simple interest selected.",
+  "financialCompoundSelected": "Compound interest selected.",
+  "financialInputHint": "Order: principal;tax(%);interest(%);years — e.g. 10000;15;5;3",
+  "financialResultSimple": "Simple interest. Final amount is {amount}.",
+  "@financialResultSimple": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "financialResultCompound": "Compound interest. Final amount is {amount}.",
+  "@financialResultCompound": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "financialErrorInvalidFormat": "Enter 4 values separated by semicolons: principal;tax(%);interest(%);years.",
+  "financialErrorInvalidNumber": "All entered values must be valid numbers.",
+  "financialErrorNonFinite": "Values must be finite numbers.",
+  "financialErrorNegativePrincipal": "Initial principal must not be negative.",
+  "financialErrorTaxOutOfRange": "Interest tax must be between 0 and 100 percent.",
+  "financialErrorNegativeInterest": "Annual interest rate must not be negative.",
+  "financialErrorYearsNotInteger": "Number of years must be a whole number.",
+  "financialErrorNegativeYears": "Number of years must not be negative.",
+  "financialErrorOverflow": "Result exceeds the allowed numeric range.",
+  "financialHelpTitle": "Financial mode help",
+  "financialHelpTooltip": "Financial mode help"
 }

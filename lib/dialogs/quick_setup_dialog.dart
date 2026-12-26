@@ -738,6 +738,8 @@ class _QuickSetupDialogState extends State<QuickSetupDialog> {
         return _t('Čas', 'Time');
       case CalculatorMode.currency:
         return _t('Měna', 'Currency');
+      case CalculatorMode.financial:
+        return _t('Finanční', 'Financial');
     }
   }
 

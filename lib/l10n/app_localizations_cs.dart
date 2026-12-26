@@ -87,10 +87,13 @@ class AppLocalizationsCs extends AppLocalizations {
   String get tutorialTabCurrency => 'Měna';
 
   @override
+  String get tutorialTabFinancial => 'Finanční';
+
+  @override
   String get tutorialTabStatsManagement => 'Sady & čtení';
 
   @override
-  String get tutorialIntro => 'Vítejte v Mluvící kalkulačce.\n\nZákladní ovládání:\n- Tlačítka na obrazovce nebo klávesnice.\n- S TalkBack/NVDA gesty nebo Tab.\n- Každé tlačítko ohlásí funkci hlasem.\n- Výsledek po \'=\' / Enter se ohlásí automaticky.\n- Historie, Pokročilé funkce a Nastavení přístupnosti v horní liště.\n\nKlávesové zkratky (všechny režimy):\n- Enter: =  • Backspace: DEL  • Esc/Delete: C  • Ctrl+1 až Ctrl+7: přepnutí režimu  • Ctrl+, : přístupnost  • Ctrl+Tab / Shift+Ctrl+Tab: další/předchozí režim\n\nNápověda ke statistice: Podrobný popis statistického režimu najdete v záložkách Statistika a Sady & čtení. Rychlou nápovědu otevřete i z Pokročilých funkcí tlačítkem Nápověda ke statistice. Pořadí čtení statistického souhrnu se nastavuje přímo v dialogu STATS tlačítkem Pořadí čtení.';
+  String get tutorialIntro => 'Vítejte v Mluvící kalkulačce.\n\nZákladní ovládání:\n- Tlačítka na obrazovce nebo klávesnice.\n- S TalkBack/NVDA gesty nebo Tab.\n- Každé tlačítko ohlásí funkci hlasem.\n- Výsledek po \'=\' / Enter se ohlásí automaticky.\n- Historie, Pokročilé funkce a Nastavení přístupnosti v horní liště.\n\nKlávesové zkratky (všechny režimy):\n- Enter: =  • Backspace: DEL  • Esc/Delete: C  • Ctrl+1 až Ctrl+8: přepnutí režimu  • Ctrl+, : přístupnost  • Ctrl+Tab / Shift+Ctrl+Tab: další/předchozí režim\n\nNápověda ke statistice: Podrobný popis statistického režimu najdete v záložkách Statistika a Sady & čtení. Rychlou nápovědu otevřete i z Pokročilých funkcí tlačítkem Nápověda ke statistice. Pořadí čtení statistického souhrnu se nastavuje přímo v dialogu STATS tlačítkem Pořadí čtení.';
 
   @override
   String get tutorialScreenReader => 'Režim čtečky obrazovky\n\nNajdete jej v Nastavení přístupnosti. Toto nastavení určuje, kam aplikace posílá svá hlasová oznámení; čtečku obrazovky samo nezapíná ani nevypíná.\n\nVolby:\n- Automaticky podle čtečky (výchozí): aplikace se řídí rozpoznaným stavem čtečky systému. Při aktivní čtečce posílá oznámení jí, jinak použije hlas kalkulačky, pokud je zapnutý.\n- Zapnuto: oznámení kalkulačky posílá čtečce obrazovky. Vlastní hlas kalkulačky pro tato oznámení nepoužívá.\n- Vypnuto: oznámení kalkulačky čte vlastním hlasem, pokud je zapnutý. Systémová čtečka může dál samostatně číst ovládací prvky.\n\nCo funguje: názvy a funkce tlačítek lze procházet čtečkou; aplikace oznamuje zadávané hodnoty, výsledky a důležité změny či chyby. Na počítači lze používat také klávesnici a Tab.\n\nOmezení a tipy: Automatické rozpoznání se může lišit podle systému a zařízení. Pokud oznámení neslyšíte nebo jdou do nesprávného hlasového výstupu, vyberte Zapnuto či Vypnuto ručně a ověřte, že je systémová čtečka nebo hlas kalkulačky zapnutý. Gesta, rychlost a podrobnost čtení řídí samotná čtečka. Pohyb kurzoru uvnitř výrazu se může lišit podle čtečky a zařízení.';
@@ -115,6 +118,9 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get tutorialCurrency => 'Režim Měna – kurzy vztažené k CZK.\n\nKlávesnice číselná, volba Z měny / Na měnu s úplnými názvy měn přímo na hlavní obrazovce, PŘEVÉST nebo =. Tlačítka SPRÁVA KURZŮ (editace/přidání/smazání, CZK=1 pevně) a AKTUALIZOVAT KURZY (online ČNB, hlásí \"Aktualizuji…\" / \"Kurzy aktualizovány\" / offline chybu). Poslední aktualizace se zobrazuje. Výsledek: \"Převedeno X EUR na Y USD. Výsledek …\". Kurzy se ukládají.';
+
+  @override
+  String get tutorialFinancial => 'Finanční režim – jednoduché a složené úročení.\n\nPořadí zadávání na displeji (odděleno středníkem ;):\nK0;d;u;n\n- K0 = počáteční vklad (nezáporné číslo)\n- d = daň z úroku v procentech (0 až 100 %)\n- u = roční úroková sazba v procentech (nezáporná)\n- n = počet celých let (nezáporné celé číslo)\n\nPříklad: 10000;15;5;3 (vklad 10 000, daň 15 %, roční úrok 5 %, 3 roky).\n\nVarianty výpočtu:\n- Čistá roční sazba: r = (u / 100) × (1 - d / 100). Daň se strhává z úroku každý rok před jeho připsáním k jistině.\n- Jednoduché úročení: Kn = K0 × (1 + n × r) → pro příklad 11 275.\n- Složené úročení (výchozí): Kn = K0 × (1 + r)^n → pro příklad přibližně 11 329,96.\n\nKlávesové zkratky: Ctrl+8 přepne do finančního režimu, Ctrl+; vloží středník.';
 
   @override
   String get tutorialStatsManagement => 'Správa statistických sad a čtení souhrnu.\n\nDialog SETS:\n- Hledání podle názvu, řazení Poslední použití / Název / Počet, filtr Vše / Bez složky / konkrétní složka, přepínač Zobrazit archivované.\n- Každá sada má kartu s barvou (8 barev) a ikonou (8 ikon), odznak připnuto/archivováno, počet hodnot a název složky.\n- Menu ⋮ u sady: Vybrat, Přejmenovat, Upravit pole (+jednotky), Barva a ikona, Přesunout do složky, Kopírovat do složky, Duplikovat, Připnout/Odepnout (připnuté jsou vždy nahoře), Archivovat/Obnovit, Smazat (s potvrzením).\n- Tlačítka: Vytvořit novou sadu a Více (Rychlé vytvoření, Průvodce, Hlasové vytvoření) a Složky (Nová složka / Správa složek – přejmenovat/smazat, barva+ikona složky, sady zůstanou v Bez složky).\n- Vytvoření sady: název, počet polí, názvy polí a volitelné jednotky (kategorie Délka…Výkon). Jednotky se zobrazují v souhrnu a při hlasovém čtení.\n\nDialog STATS – Statistický souhrn:\n- Hlavička s názvem aktivní sady a přepínačem pole (klepnutím cykluje, ohlásí se hlasem i pro čtečku).\n- Zaškrtávátko Číst hodnoty v paměti – vypnutím se skryje sekce Všechny hodnoty v paměti a nečte se.\n- Sekce Všechny hodnoty v paměti (seřazené, s jednotkou) a Vypočtené statistiky (tabulka N + položky podle nastaveného pořadí).\n- Tlačítko Pořadí čtení (ikona reorder) otevře samostatný dialog pro nastavení pořadí čtení. Dříve bylo v Nastavení přístupnosti, nyní je přímo v souhrnu.\n\nDialog Pořadí čtení statistického souhrnu:\n- Nahoře: Rychlé presety (Výchozí / Hodnoty první / Statistiky první) – 1 Tab na celou skupinu, šipky a Enter vyberou preset a nastaví vše jedním klikem bez šipek.\n- Střed: Seznam Pořadí čtení – 3 položky (Hlavička / Hodnoty / Vypočtené), 1 Tab na celý seznam, šipky mění výběr, Alt+šipka nahoru/dolů přesune, Home/End na kraj, tlačítka Výše/Níže fungují myší i jako akce čtečky (Posunout výše/níže). Tlačítka Obnovit výchozí a Přehrát náhled.\n- Dole: Seznam uvnitř Vypočtené statistiky – 13 položek MEAN, SUM, VAR, SD, MED, MIN, MAX, MODE, CV, WMEAN, WVAR, WSD, WCV, stejný princip 1 Tab + šipky + Alt+šipka, synchronizováno s tabulkou.\n- Změny se ukládají automaticky a oznamují hlasem i pro čtečku obrazovky (včetně pozice X z Y).\n\nPřístupnost: Všechna důležitá oznámení (uložení, smazání, změna pořadí) se oznamují hlasem kalkulačky i přes čtečku (liveRegion/announce), podle Režimu čtečky obrazovky.';
@@ -252,6 +258,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get modeCurrency => 'Měna';
 
   @override
+  String get modeFinancial => 'Finanční';
+
+  @override
   String get modeSpeechBasic => 'základní režim';
 
   @override
@@ -271,6 +280,9 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get modeSpeechCurrency => 'měnový režim';
+
+  @override
+  String get modeSpeechFinancial => 'finanční režim';
 
   @override
   String switchedToMode(Object mode) {
@@ -1857,4 +1869,62 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get updateInstallFailed => 'Instalace aktualizace se nezdařila.';
+
+  @override
+  String get financialSimpleLabel => 'Jednoduché úročení';
+
+  @override
+  String get financialCompoundLabel => 'Složené úročení';
+
+  @override
+  String get financialSimpleSelected => 'Vybráno jednoduché úročení.';
+
+  @override
+  String get financialCompoundSelected => 'Vybráno složené úročení.';
+
+  @override
+  String get financialInputHint => 'Pořadí: vklad;daň(%);úrok(%);roky — např. 10000;15;5;3';
+
+  @override
+  String financialResultSimple(String amount) {
+    return 'Jednoduché úročení. Konečná částka je $amount.';
+  }
+
+  @override
+  String financialResultCompound(String amount) {
+    return 'Složené úročení. Konečná částka je $amount.';
+  }
+
+  @override
+  String get financialErrorInvalidFormat => 'Zadejte 4 hodnoty oddělené středníkem: vklad;daň(%);úrok(%);roky.';
+
+  @override
+  String get financialErrorInvalidNumber => 'Všechny zadané hodnoty musí být platná čísla.';
+
+  @override
+  String get financialErrorNonFinite => 'Hodnoty musí být konečná čísla.';
+
+  @override
+  String get financialErrorNegativePrincipal => 'Počáteční vklad nesmí být záporný.';
+
+  @override
+  String get financialErrorTaxOutOfRange => 'Daň z úroku musí být v rozsahu 0 až 100 procent.';
+
+  @override
+  String get financialErrorNegativeInterest => 'Roční úroková sazba nesmí být záporná.';
+
+  @override
+  String get financialErrorYearsNotInteger => 'Počet let musí být celé číslo.';
+
+  @override
+  String get financialErrorNegativeYears => 'Počet let nesmí být záporný.';
+
+  @override
+  String get financialErrorOverflow => 'Výsledek přesahuje povolený číselný rozsah.';
+
+  @override
+  String get financialHelpTitle => 'Nápověda k finančnímu režimu';
+
+  @override
+  String get financialHelpTooltip => 'Nápověda k finančnímu režimu';
 }

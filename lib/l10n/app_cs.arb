@@ -26,8 +26,9 @@
   "tutorialTabUnit": "Převody",
   "tutorialTabTime": "Čas",
   "tutorialTabCurrency": "Měna",
+  "tutorialTabFinancial": "Finanční",
   "tutorialTabStatsManagement": "Sady & čtení",
-  "tutorialIntro": "Vítejte v Mluvící kalkulačce.\n\nZákladní ovládání:\n- Tlačítka na obrazovce nebo klávesnice.\n- S TalkBack/NVDA gesty nebo Tab.\n- Každé tlačítko ohlásí funkci hlasem.\n- Výsledek po '=' / Enter se ohlásí automaticky.\n- Historie, Pokročilé funkce a Nastavení přístupnosti v horní liště.\n\nKlávesové zkratky (všechny režimy):\n- Enter: =  • Backspace: DEL  • Esc/Delete: C  • Ctrl+1 až Ctrl+7: přepnutí režimu  • Ctrl+, : přístupnost  • Ctrl+Tab / Shift+Ctrl+Tab: další/předchozí režim\n\nNápověda ke statistice: Podrobný popis statistického režimu najdete v záložkách Statistika a Sady & čtení. Rychlou nápovědu otevřete i z Pokročilých funkcí tlačítkem Nápověda ke statistice. Pořadí čtení statistického souhrnu se nastavuje přímo v dialogu STATS tlačítkem Pořadí čtení.",
+  "tutorialIntro": "Vítejte v Mluvící kalkulačce.\n\nZákladní ovládání:\n- Tlačítka na obrazovce nebo klávesnice.\n- S TalkBack/NVDA gesty nebo Tab.\n- Každé tlačítko ohlásí funkci hlasem.\n- Výsledek po '=' / Enter se ohlásí automaticky.\n- Historie, Pokročilé funkce a Nastavení přístupnosti v horní liště.\n\nKlávesové zkratky (všechny režimy):\n- Enter: =  • Backspace: DEL  • Esc/Delete: C  • Ctrl+1 až Ctrl+8: přepnutí režimu  • Ctrl+, : přístupnost  • Ctrl+Tab / Shift+Ctrl+Tab: další/předchozí režim\n\nNápověda ke statistice: Podrobný popis statistického režimu najdete v záložkách Statistika a Sady & čtení. Rychlou nápovědu otevřete i z Pokročilých funkcí tlačítkem Nápověda ke statistice. Pořadí čtení statistického souhrnu se nastavuje přímo v dialogu STATS tlačítkem Pořadí čtení.",
   "tutorialScreenReader": "Režim čtečky obrazovky\n\nNajdete jej v Nastavení přístupnosti. Toto nastavení určuje, kam aplikace posílá svá hlasová oznámení; čtečku obrazovky samo nezapíná ani nevypíná.\n\nVolby:\n- Automaticky podle čtečky (výchozí): aplikace se řídí rozpoznaným stavem čtečky systému. Při aktivní čtečce posílá oznámení jí, jinak použije hlas kalkulačky, pokud je zapnutý.\n- Zapnuto: oznámení kalkulačky posílá čtečce obrazovky. Vlastní hlas kalkulačky pro tato oznámení nepoužívá.\n- Vypnuto: oznámení kalkulačky čte vlastním hlasem, pokud je zapnutý. Systémová čtečka může dál samostatně číst ovládací prvky.\n\nCo funguje: názvy a funkce tlačítek lze procházet čtečkou; aplikace oznamuje zadávané hodnoty, výsledky a důležité změny či chyby. Na počítači lze používat také klávesnici a Tab.\n\nOmezení a tipy: Automatické rozpoznání se může lišit podle systému a zařízení. Pokud oznámení neslyšíte nebo jdou do nesprávného hlasového výstupu, vyberte Zapnuto či Vypnuto ručně a ověřte, že je systémová čtečka nebo hlas kalkulačky zapnutý. Gesta, rychlost a podrobnost čtení řídí samotná čtečka. Pohyb kurzoru uvnitř výrazu se může lišit podle čtečky a zařízení.",
   "tutorialBasic": "Režim Základní – běžné výpočty.\n\nTlačítka: C (vymazat), ( ) závorky, / * - + operátory, 0-9 . desetinná tečka, … perioda (krátký stisk přepne periodu, dlouhý otevře editor), % procenta, DEL, =.\n\nTip: Pro opakující se desetinná čísla zadejte např. 0,1(6) a pokračujte ve výpočtu. Krátký stisk … posune periodu vlevo, dlouhý otevře ruční editor.",
   "tutorialScientific": "Režim Vědecká – dvě stránky.\n\nČíselná stránka: C ( ), / 7 8 9 * 4 5 6 - 1 2 3 + 0 . … EXP % DEL = DMS ;. DMS lze použít také zde: postupně vloží stupně, minuty a sekundy. Středník (;) slouží jako oddělovač argumentů, např. pro logaritmus o libovolném základu ve tvaru LOG(argument;základ), například LOG(8;2) = 3. Zápis LOG(x) počítá dekadický logaritmus.\nFunkční stránka (FUNKCE): SIN COS TAN ASIN ACOS ATAN √ ∛ ⁿ√ ! LOG LN x² x³ ^ π DMS °→' '→° ABS ANS C DEL =.\nPřepínač ČÍSLA/FUNKCE dole, klávesově Ctrl+PageUp/PageDown. Tl. DEG/RAD přepíná stupně/radiány (oznamuje se). Paměť STO/RCL/CLR + proměnné A-F,X,Y,M a Pokročilé funkce (Goniometrie, Funkce, Paměť, Perioda, Zobrazení NORM/FIX/SCI/ENG).",
@@ -36,6 +37,7 @@
   "tutorialUnit": "Režim Převody jednotek.\n\nKategorie: Délka, Hmotnost, Plocha, Objem, Tlak, Čas, Napětí, Proud, Odpor, Výkon, Teplota, Rychlost.\nNa hlavní obrazovce vyberte kategorii, jednotku Z a Na (např. m → km), zadejte číslo a stiskněte PŘEVÉST nebo =. Výsledek se ohlásí i zapíše do historie (\"Převedeno z … na …\").\nKlávesnice v tomto režimu jen číselná (C 0-9 . DEL =).",
   "tutorialTime": "Režim Čas – práce s HH:MM[:SS].\n\nTlačítka: C : DEL / 7 8 9 * 4 5 6 - 1 2 3 + 0 ; NOW =.\nFormát: 12:34 nebo 12:34:56. Operátory + - přičítají/odečítají časy, ; = ROZDÍL (absolutní rozdíl). NOW/TEĎ vloží aktuální čas. Pokročilé: TO_SEC (čas→sekundy), TO_HMS/NA ČAS (sekundy→čas), DIFF. Příklad: 02:30 + 01:45 = 04:15:00.",
   "tutorialCurrency": "Režim Měna – kurzy vztažené k CZK.\n\nKlávesnice číselná, volba Z měny / Na měnu s úplnými názvy měn přímo na hlavní obrazovce, PŘEVÉST nebo =. Tlačítka SPRÁVA KURZŮ (editace/přidání/smazání, CZK=1 pevně) a AKTUALIZOVAT KURZY (online ČNB, hlásí \"Aktualizuji…\" / \"Kurzy aktualizovány\" / offline chybu). Poslední aktualizace se zobrazuje. Výsledek: \"Převedeno X EUR na Y USD. Výsledek …\". Kurzy se ukládají.",
+  "tutorialFinancial": "Finanční režim – jednoduché a složené úročení.\n\nPořadí zadávání na displeji (odděleno středníkem ;):\nK0;d;u;n\n- K0 = počáteční vklad (nezáporné číslo)\n- d = daň z úroku v procentech (0 až 100 %)\n- u = roční úroková sazba v procentech (nezáporná)\n- n = počet celých let (nezáporné celé číslo)\n\nPříklad: 10000;15;5;3 (vklad 10 000, daň 15 %, roční úrok 5 %, 3 roky).\n\nVarianty výpočtu:\n- Čistá roční sazba: r = (u / 100) × (1 - d / 100). Daň se strhává z úroku každý rok před jeho připsáním k jistině.\n- Jednoduché úročení: Kn = K0 × (1 + n × r) → pro příklad 11 275.\n- Složené úročení (výchozí): Kn = K0 × (1 + r)^n → pro příklad přibližně 11 329,96.\n\nKlávesové zkratky: Ctrl+8 přepne do finančního režimu, Ctrl+; vloží středník.",
   "tutorialStatsManagement": "Správa statistických sad a čtení souhrnu.\n\nDialog SETS:\n- Hledání podle názvu, řazení Poslední použití / Název / Počet, filtr Vše / Bez složky / konkrétní složka, přepínač Zobrazit archivované.\n- Každá sada má kartu s barvou (8 barev) a ikonou (8 ikon), odznak připnuto/archivováno, počet hodnot a název složky.\n- Menu ⋮ u sady: Vybrat, Přejmenovat, Upravit pole (+jednotky), Barva a ikona, Přesunout do složky, Kopírovat do složky, Duplikovat, Připnout/Odepnout (připnuté jsou vždy nahoře), Archivovat/Obnovit, Smazat (s potvrzením).\n- Tlačítka: Vytvořit novou sadu a Více (Rychlé vytvoření, Průvodce, Hlasové vytvoření) a Složky (Nová složka / Správa složek – přejmenovat/smazat, barva+ikona složky, sady zůstanou v Bez složky).\n- Vytvoření sady: název, počet polí, názvy polí a volitelné jednotky (kategorie Délka…Výkon). Jednotky se zobrazují v souhrnu a při hlasovém čtení.\n\nDialog STATS – Statistický souhrn:\n- Hlavička s názvem aktivní sady a přepínačem pole (klepnutím cykluje, ohlásí se hlasem i pro čtečku).\n- Zaškrtávátko Číst hodnoty v paměti – vypnutím se skryje sekce Všechny hodnoty v paměti a nečte se.\n- Sekce Všechny hodnoty v paměti (seřazené, s jednotkou) a Vypočtené statistiky (tabulka N + položky podle nastaveného pořadí).\n- Tlačítko Pořadí čtení (ikona reorder) otevře samostatný dialog pro nastavení pořadí čtení. Dříve bylo v Nastavení přístupnosti, nyní je přímo v souhrnu.\n\nDialog Pořadí čtení statistického souhrnu:\n- Nahoře: Rychlé presety (Výchozí / Hodnoty první / Statistiky první) – 1 Tab na celou skupinu, šipky a Enter vyberou preset a nastaví vše jedním klikem bez šipek.\n- Střed: Seznam Pořadí čtení – 3 položky (Hlavička / Hodnoty / Vypočtené), 1 Tab na celý seznam, šipky mění výběr, Alt+šipka nahoru/dolů přesune, Home/End na kraj, tlačítka Výše/Níže fungují myší i jako akce čtečky (Posunout výše/níže). Tlačítka Obnovit výchozí a Přehrát náhled.\n- Dole: Seznam uvnitř Vypočtené statistiky – 13 položek MEAN, SUM, VAR, SD, MED, MIN, MAX, MODE, CV, WMEAN, WVAR, WSD, WCV, stejný princip 1 Tab + šipky + Alt+šipka, synchronizováno s tabulkou.\n- Změny se ukládají automaticky a oznamují hlasem i pro čtečku obrazovky (včetně pozice X z Y).\n\nPřístupnost: Všechna důležitá oznámení (uložení, smazání, změna pořadí) se oznamují hlasem kalkulačky i přes čtečku (liveRegion/announce), podle Režimu čtečky obrazovky.",
   "tutorialAccessibilityProfiles": "Co je profil přístupnosti?\n\nProfil je uložená sada úprav vzhledu a chování kalkulačky. Můžete mít například jeden profil pro větší písmo a lépe čitelné výsledky a jiný pro hlasové oznamování výrazů. Profily jsou součástí aplikace – nemění nastavení telefonu ani nezapínají čtečku obrazovky.\n\nVestavěné profily:\n- Standardní: běžné výchozí nastavení.\n- Nevidomý: zapíná oznamování zadávaného výrazu.\n- Slabozraký: zvětšuje text, výsledky a prvky displeje a používá širší dialogy.\n\nPoužití:\n1. Otevřete Nastavení přístupnosti z horní lišty.\n2. V části Profil přístupnosti vyberte profil ze seznamu.\n3. Tlačítkem Aktivovat použijete vybraný profil. Aktivní profil je označený zvlášť.\n\nVýběr profilu v seznamu slouží jen k jeho správě; sám o sobě profil nepřepne. Tlačítkem Upravit změníte jeho nastavení a změny uložíte. Při úpravě aktivního profilu se změny průběžně zobrazují jako náhled; Zrušit je vrátí.\n\nVlastní profil vytvoříte tlačítkem Nový profil: zadejte název a vyberte profil, z jehož nastavení má vycházet. Nový profil se po vytvoření aktivuje. Vlastní profily lze přejmenovat a smazat; vestavěné profily ne. Tlačítko Obnovit výchozí vrátí vybraný profil k původním hodnotám.\n\nKaždý profil si pamatuje vlastní nastavení přístupnosti. Globální nastavení, například hlas kalkulačky, režim čtečky obrazovky a motiv aplikace, jsou společná a změna profilu je nepřepíná.",
   "accessibilitySettings": "Nastavení přístupnosti",
@@ -100,6 +102,7 @@
   "modeUnitConversion": "Převody jednotek",
   "modeTime": "Čas",
   "modeCurrency": "Měna",
+  "modeFinancial": "Finanční",
   "modeSpeechBasic": "základní režim",
   "modeSpeechScientific": "vědecký režim",
   "modeSpeechStatistics": "statistický režim",
@@ -107,6 +110,7 @@
   "modeSpeechUnitConversion": "režim převodů jednotek",
   "modeSpeechTime": "časový režim",
   "modeSpeechCurrency": "měnový režim",
+  "modeSpeechFinancial": "finanční režim",
   "switchedToMode": "Přepnuto na {mode}",
   "@switchedToMode": {
     "placeholders": {
@@ -1245,5 +1249,37 @@
   "updateInstallCancelled": "Instalace aktualizace byla zrušena.",
   "updateSignatureError": "Nová verze má odlišný digitální podpis a nelze ji nainstalovat přes stávající verzi.",
   "updateInvalidVersionError": "Stažený balíček nemá platnou novější verzi.",
-  "updateInstallFailed": "Instalace aktualizace se nezdařila."
+  "updateInstallFailed": "Instalace aktualizace se nezdařila.",
+  "financialSimpleLabel": "Jednoduché úročení",
+  "financialCompoundLabel": "Složené úročení",
+  "financialSimpleSelected": "Vybráno jednoduché úročení.",
+  "financialCompoundSelected": "Vybráno složené úročení.",
+  "financialInputHint": "Pořadí: vklad;daň(%);úrok(%);roky — např. 10000;15;5;3",
+  "financialResultSimple": "Jednoduché úročení. Konečná částka je {amount}.",
+  "@financialResultSimple": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "financialResultCompound": "Složené úročení. Konečná částka je {amount}.",
+  "@financialResultCompound": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "financialErrorInvalidFormat": "Zadejte 4 hodnoty oddělené středníkem: vklad;daň(%);úrok(%);roky.",
+  "financialErrorInvalidNumber": "Všechny zadané hodnoty musí být platná čísla.",
+  "financialErrorNonFinite": "Hodnoty musí být konečná čísla.",
+  "financialErrorNegativePrincipal": "Počáteční vklad nesmí být záporný.",
+  "financialErrorTaxOutOfRange": "Daň z úroku musí být v rozsahu 0 až 100 procent.",
+  "financialErrorNegativeInterest": "Roční úroková sazba nesmí být záporná.",
+  "financialErrorYearsNotInteger": "Počet let musí být celé číslo.",
+  "financialErrorNegativeYears": "Počet let nesmí být záporný.",
+  "financialErrorOverflow": "Výsledek přesahuje povolený číselný rozsah.",
+  "financialHelpTitle": "Nápověda k finančnímu režimu",
+  "financialHelpTooltip": "Nápověda k finančnímu režimu"
 }

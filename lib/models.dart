@@ -8,6 +8,7 @@ enum CalculatorMode {
   unitConversion,
   time,
   currency,
+  financial,
 }
 
 class _TimeInputException implements Exception {
@@ -471,6 +472,7 @@ class CalculationHistoryEntry {
   final String? conversionFrom;
   final String? conversionTo;
   final double? conversionInputValue;
+  final String? financialMethod;
   final bool success;
   final String? errorMessage;
 
@@ -491,6 +493,7 @@ class CalculationHistoryEntry {
     this.conversionFrom,
     this.conversionTo,
     this.conversionInputValue,
+    this.financialMethod,
     this.success = true,
     this.errorMessage,
   });
@@ -528,6 +531,7 @@ class CalculationHistoryEntry {
     String? conversionFrom,
     String? conversionTo,
     double? conversionInputValue,
+    String? financialMethod,
     bool success = true,
     String? errorMessage,
   }) {
@@ -548,6 +552,7 @@ class CalculationHistoryEntry {
       conversionFrom: conversionFrom,
       conversionTo: conversionTo,
       conversionInputValue: conversionInputValue,
+      financialMethod: financialMethod,
       success: success,
       errorMessage: errorMessage,
     );
@@ -571,6 +576,7 @@ class CalculationHistoryEntry {
     if (conversionFrom != null) 'convFrom': conversionFrom,
     if (conversionTo != null) 'convTo': conversionTo,
     if (conversionInputValue != null) 'convIn': conversionInputValue,
+    if (financialMethod != null) 'finMethod': financialMethod,
     if (!success) 'ok': false,
     if (errorMessage != null) 'error': errorMessage,
   };
@@ -598,6 +604,7 @@ class CalculationHistoryEntry {
       conversionFrom: asString(json['convFrom']),
       conversionTo: asString(json['convTo']),
       conversionInputValue: asDouble(json['convIn']),
+      financialMethod: asString(json['finMethod']),
       success: json['ok'] != false,
       errorMessage: asString(json['error']),
     );
@@ -618,6 +625,7 @@ class CalculationHistoryEntry {
         conversionFrom != null ||
         conversionTo != null ||
         conversionInputValue != null ||
+        financialMethod != null ||
         !success ||
         errorMessage != null) {
       return jsonEncode(toJson());

@@ -105,4 +105,49 @@ void main() {
     expect(legacyCurrency.expression, '100.0 CZK → EUR');
     expect(legacyCurrency.numericResult, '4.073');
   });
+
+  test('financial entries round trip and keep legacy json compatibility', () {
+    final oldJson = CalculationHistoryEntry.fromStorageString(
+      '{"v":1,"exp":"1+1","res":"2","dbl":2.0}',
+    );
+    expect(oldJson.financialMethod, isNull);
+
+    final compound = CalculationHistoryEntry.fromSurd(
+      'FIN_COMPOUND(10000;15;5;3)',
+      '11329.96',
+      numericValue: 11329.95515625,
+      mode: 'financial',
+      originalInput: '10000;15;5;3',
+      financialMethod: 'compound',
+    );
+    final compoundRestored = CalculationHistoryEntry.fromStorageString(
+      compound.toStorageString(),
+    );
+    expect(compoundRestored.mode, 'financial');
+    expect(compoundRestored.originalInput, '10000;15;5;3');
+    expect(compoundRestored.financialMethod, 'compound');
+    expect(compoundRestored.resultDouble, closeTo(11329.95515625, 1e-9));
+    expect(compoundRestored.numericResult, '11329.96');
+    expect(compoundRestored.success, isTrue);
+
+    final failed = CalculationHistoryEntry.fromSurd(
+      'FIN_SIMPLE(100;120;5;3)',
+      '',
+      mode: 'financial',
+      originalInput: '100;120;5;3',
+      financialMethod: 'simple',
+      success: false,
+      errorMessage: 'Daň z úroku musí být v rozsahu 0 až 100 procent.',
+    );
+    final failedRestored = CalculationHistoryEntry.fromStorageString(
+      failed.toStorageString(),
+    );
+    expect(failedRestored.mode, 'financial');
+    expect(failedRestored.financialMethod, 'simple');
+    expect(failedRestored.success, isFalse);
+    expect(
+      failedRestored.errorMessage,
+      'Daň z úroku musí být v rozsahu 0 až 100 procent.',
+    );
+  });
 }

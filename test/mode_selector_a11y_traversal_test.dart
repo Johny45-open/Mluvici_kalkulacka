@@ -11,7 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  /// Názvy režimů podle cs lokalizace (l10n modeBasic … modeCurrency).
+  /// Názvy režimů podle cs lokalizace (l10n modeBasic … modeFinancial).
   const modeLabels = <String>{
     'Základní',
     'Vědecká',
@@ -20,6 +20,7 @@ void main() {
     'Převody jednotek',
     'Čas',
     'Měna',
+    'Finanční',
   };
 
   setUp(() {
@@ -102,9 +103,9 @@ void main() {
     await pumpApp(tester);
 
     final chipNodes = findModeChipNodes(tester);
-    // Musíme najít všech 7 režimů.
-    expect(chipNodes.length, equals(7),
-        reason: 'Přepínač režimů musí mít 7 chipů');
+    // Musíme najít všech 8 režimů.
+    expect(chipNodes.length, equals(8),
+        reason: 'Přepínač režimů musí mít 8 chipů');
 
     for (final node in chipNodes) {
       final d = node.getSemanticsData();
@@ -181,7 +182,7 @@ void main() {
 
     // Všechny chipy musí mít onTap i po přepnutí.
     final chipNodes = findModeChipNodes(tester);
-    expect(chipNodes.length, equals(7));
+    expect(chipNodes.length, equals(8));
     for (final node in chipNodes) {
       final d = node.getSemanticsData();
       expect(d.hasAction(SemanticsAction.tap), isTrue,

@@ -167,6 +167,7 @@ void main() {
         CalculatorMode.unitConversion: 15,
         CalculatorMode.time: 22,
         CalculatorMode.currency: 15,
+        CalculatorMode.financial: 15,
       };
       final state = await pumpApp(tester, size: const Size(412, 860));
       state.setAndroidPlatformForLayoutForTest(true);
@@ -227,6 +228,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(category.hitTestable(), findsOneWidget);
     expect(convert.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    state.switchModeForTest(CalculatorMode.financial);
+    await tester.pumpAndSettle();
+    final finSelector = find.byKey(const ValueKey('financial_method_selector'));
+    await tester.ensureVisible(finSelector);
+    await tester.pumpAndSettle();
+    expect(finSelector.hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

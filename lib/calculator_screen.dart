@@ -1275,6 +1275,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   // Generace brání použití po chybě, vymazání nebo obnovení zadání.
   String? _electricianResultSpeech;
   int _electricianResultSpeechGeneration = -1;
+  FinancialMethod _selectedFinancialMethod = FinancialMethod.compound;
+  String? _financialResultSpeech;
+  int _financialResultSpeechGeneration = -1;
   // --- Prezentační zlomkový náhled (DEC <-> a/b) ---
   // Čistě prezentační stav: _fractionOverride nikdy nepřepisuje _lastResult,
   // _lastNumericValue, ANS, historii ani exact metadata. Význam:
@@ -2545,6 +2548,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         return l10n.modeSpeechTime;
       case CalculatorMode.currency:
         return l10n.modeSpeechCurrency;
+      case CalculatorMode.financial:
+        return l10n.modeSpeechFinancial;
     }
   }
 
@@ -3124,6 +3129,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     if (label == ';' && _currentMode == CalculatorMode.scientific) {
       return _isEnglish() ? 'Argument separator' : 'Oddělovač argumentů';
     }
+    if (label == ';' && _currentMode == CalculatorMode.financial) {
+      return _isEnglish() ? 'Value separator' : 'Oddělovač hodnot';
+    }
     final pair = _buttonNames[label];
     if (pair != null) {
       return _isEnglish() ? pair[1] : pair[0];
@@ -3334,6 +3342,47 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   Future<void> _restoreCalculationFromHistory(
     CalculationHistoryEntry entry,
   ) async {
+    if (entry.mode == 'financial') {
+      final method = entry.financialMethod == FinancialMethod.simple.name
+          ? FinancialMethod.simple
+          : FinancialMethod.compound;
+      setState(() {
+        _currentMode = CalculatorMode.financial;
+        _selectedFinancialMethod = method;
+        display = (entry.originalInput ?? '').replaceAll(',', '.');
+        _cursorPosition = display.length;
+        _pendingNegOpens.clear();
+        _hasResult = false;
+        _lastResult = '';
+        _lastResultIsPlainNumeric = false;
+        _invalidateApproxStatFractionFlags();
+        _fractionOverride = null;
+        _lastExact = null;
+        _lastExactKey = '';
+        _resultGeneration++;
+        _lastExactGeneration = _resultGeneration;
+        _electricianResultSpeech = null;
+        _electricianResultSpeechGeneration = -1;
+        _financialResultSpeech = null;
+        _financialResultSpeechGeneration = -1;
+        _recomputePendingResult();
+        _lastValidPendingString = null;
+      });
+      final dialogCompletion = _historyDialogCompletion;
+      Navigator.pop(context);
+      if (dialogCompletion != null) await dialogCompletion;
+      await _waitForHistoryRestoreFocus();
+      if (!mounted) return;
+      final restoredExpression = _financialHistoryExpressionToSpeech(
+        entry.originalInput ?? entry.expression,
+        method: method,
+      );
+      final message = entry.success
+          ? _l10n.historyCalculationRestored(restoredExpression)
+          : _l10n.historyFailedInputRestored(restoredExpression);
+      await announceEvent(message, category: SpeechCategory.actionConfirm);
+      return;
+    }
     final operation =
         entry.electricianOperation ??
         _matchElectricianHistoryIdentifier(entry.expression)?.group(1);
@@ -3389,6 +3438,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           _lastExactGeneration = _resultGeneration;
           _electricianResultSpeech = null;
           _electricianResultSpeechGeneration = -1;
+          _financialResultSpeech = null;
+          _financialResultSpeechGeneration = -1;
           _recomputePendingResult();
           _lastValidPendingString = null;
         });
@@ -3423,6 +3474,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         _lastExactGeneration = _resultGeneration;
         _electricianResultSpeech = null;
         _electricianResultSpeechGeneration = -1;
+        _financialResultSpeech = null;
+        _financialResultSpeechGeneration = -1;
         _recomputePendingResult();
         _lastValidPendingString = null;
       });
@@ -3470,6 +3523,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       _lastExactGeneration = _resultGeneration;
       _electricianResultSpeech = null;
       _electricianResultSpeechGeneration = -1;
+      _financialResultSpeech = null;
+      _financialResultSpeechGeneration = -1;
       _recomputePendingResult();
       _lastValidPendingString = null;
       variantRestored = _restoreElectricianVariant(entry, operation: operation);
@@ -6183,6 +6238,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         return _l10n.modeTime;
       case CalculatorMode.currency:
         return _l10n.modeCurrency;
+      case CalculatorMode.financial:
+        return _l10n.modeFinancial;
     }
   }
 
@@ -6740,6 +6797,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       } else if (isControl && event.logicalKey == LogicalKeyboardKey.digit7) {
         _changeMode(CalculatorMode.currency);
         return KeyEventResult.ignored;
+      } else if (isControl && event.logicalKey == LogicalKeyboardKey.digit8) {
+        _changeMode(CalculatorMode.financial);
+        return KeyEventResult.ignored;
       } else if (isControl && event.logicalKey == LogicalKeyboardKey.comma) {
         _showAccessibilityDialog();
         return KeyEventResult.ignored;
@@ -6779,10 +6839,11 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         return KeyEventResult.ignored;
       } else if (isControl &&
           event.logicalKey == LogicalKeyboardKey.semicolon) {
-        // Vložení středníku ve vědeckém, statistickém a elektrotechnickém režimu.
+        // Vložení středníku ve vědeckém, statistickém, elektrotechnickém a finančním režimu.
         if (_currentMode == CalculatorMode.scientific ||
             _currentMode == CalculatorMode.statistics ||
-            _currentMode == CalculatorMode.electrician) {
+            _currentMode == CalculatorMode.electrician ||
+            _currentMode == CalculatorMode.financial) {
           _handleButtonPressed(';');
         }
         return KeyEventResult.ignored;
@@ -6855,6 +6916,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       _lastExactGeneration = _resultGeneration;
       _electricianResultSpeech = null;
       _electricianResultSpeechGeneration = -1;
+      _financialResultSpeech = null;
+      _financialResultSpeechGeneration = -1;
       _recomputePendingResult();
       _lastValidPendingString = null;
     });
@@ -8268,6 +8331,29 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       } else if (_currentMode == CalculatorMode.currency) {
         _convertCurrency();
         return;
+      } else if (_currentMode == CalculatorMode.financial) {
+        final inputs = parseFinancialInput(display);
+        final result = _selectedFinancialMethod == FinancialMethod.simple
+            ? simpleInterest(
+                principal: inputs.principal,
+                taxPercent: inputs.taxPercent,
+                annualInterestPercent: inputs.annualInterestPercent,
+                years: inputs.years,
+              )
+            : compoundInterest(
+                principal: inputs.principal,
+                taxPercent: inputs.taxPercent,
+                annualInterestPercent: inputs.annualInterestPercent,
+                years: inputs.years,
+              );
+        resStr = _formatFinancialDisplayResult(result);
+        final spokenAmount = _formatFinancialSpokenAmount(result);
+        spoken = _selectedFinancialMethod == FinancialMethod.simple
+            ? _l10n.financialResultSimple(spokenAmount)
+            : _l10n.financialResultCompound(spokenAmount);
+        currentExpression =
+            '${_financialMethodHistoryKey(_selectedFinancialMethod)}($display)';
+        _lastNumericValue = result;
       } else {
         bool isDms = RegExp(r'''\d+(?:\.\d+)?[°'"]''').hasMatch(display);
         bool isTrig =
@@ -8458,6 +8544,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       if (_currentMode == CalculatorMode.electrician) {
         _electricianResultSpeech = spoken;
         _electricianResultSpeechGeneration = _resultGeneration;
+      } else if (_currentMode == CalculatorMode.financial) {
+        _financialResultSpeech = spoken;
+        _financialResultSpeechGeneration = _resultGeneration;
       }
 
       // R2/R4: jediná výsledková hláška jednotným kanálem.
@@ -8476,8 +8565,14 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         exact: historyExact,
         rational: historyRational,
         numericValue: _lastNumericValue,
-        mode: _currentMode == CalculatorMode.electrician ? 'electrician' : null,
-        originalInput: _currentMode == CalculatorMode.electrician
+        mode: _currentMode == CalculatorMode.electrician
+            ? 'electrician'
+            : _currentMode == CalculatorMode.financial
+            ? 'financial'
+            : null,
+        originalInput:
+            (_currentMode == CalculatorMode.electrician ||
+                _currentMode == CalculatorMode.financial)
             ? originalInput
             : null,
         electricianOperation: _currentMode == CalculatorMode.electrician
@@ -8485,6 +8580,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
             : null,
         electricianVariant: _currentMode == CalculatorMode.electrician
             ? _electricianVariantHistoryKey()
+            : null,
+        financialMethod: _currentMode == CalculatorMode.financial
+            ? _selectedFinancialMethod.name
             : null,
       );
       if (_showIntermediateStepsAutomatically &&
@@ -8505,6 +8603,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       String msg = _l10n.expressionNotUnderstood;
       if (e is _ElectricianInputException) {
         msg = e.message;
+      } else if (e is FinancialInputException) {
+        msg = _financialErrorMessage(e);
       } else if (e is _TimeInputException) {
         msg = e.message;
       } else if (e is CalcError) {
@@ -8531,6 +8631,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         _lastExactGeneration = _resultGeneration;
         _electricianResultSpeech = null;
         _electricianResultSpeechGeneration = -1;
+        _financialResultSpeech = null;
+        _financialResultSpeechGeneration = -1;
         // Nech pending pro opravu, ale pokud byl prázdný, vyčisti
       });
       // R4: chyba jednou, jejím kanálem (při SR liveRegion, jinak TTS).
@@ -8561,6 +8663,27 @@ class _CalculatorScreenState extends State<CalculatorScreen>
             originalInput: display,
             electricianOperation: operation,
             electricianVariant: variant,
+            success: false,
+            errorMessage: msg,
+          );
+        }
+      } else if (_currentMode == CalculatorMode.financial && display.isNotEmpty) {
+        final methodKey = _financialMethodHistoryKey(_selectedFinancialMethod);
+        final methodName = _selectedFinancialMethod.name;
+        final previous = _history.isEmpty ? null : _history.first;
+        final duplicate =
+            previous != null &&
+            !previous.success &&
+            previous.mode == 'financial' &&
+            previous.originalInput == display &&
+            (previous.financialMethod ?? '') == methodName;
+        if (!duplicate) {
+          _addToHistory(
+            '$methodKey($display)',
+            '',
+            mode: 'financial',
+            originalInput: display,
+            financialMethod: methodName,
             success: false,
             errorMessage: msg,
           );
@@ -9728,6 +9851,11 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         _lastResult != 'Error') {
       return _electricianResultSpeech!;
     }
+    if (_financialResultSpeech != null &&
+        _financialResultSpeechGeneration == _resultGeneration &&
+        _lastResult != 'Error') {
+      return _financialResultSpeech!;
+    }
     if (_isForceDecimalActive) {
       if (_lastResult == 'Error') return _s('Chyba', 'Error');
       return _spokenForDisplay(_numericDisplayResult);
@@ -10008,6 +10136,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         _lastExactGeneration = _resultGeneration;
         _electricianResultSpeech = null;
         _electricianResultSpeechGeneration = -1;
+        _financialResultSpeech = null;
+        _financialResultSpeechGeneration = -1;
       });
       _addToHistory(
         '${value.toString()} $_unitFrom → $_unitTo',
@@ -10482,6 +10612,182 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     return result;
   }
 
+  String _financialMethodHistoryKey(FinancialMethod method) =>
+      method == FinancialMethod.simple ? 'FIN_SIMPLE' : 'FIN_COMPOUND';
+
+  String _financialMethodLabel(FinancialMethod method) =>
+      method == FinancialMethod.simple
+          ? _l10n.financialSimpleLabel
+          : _l10n.financialCompoundLabel;
+
+  String _financialErrorMessage(FinancialInputException e) {
+    switch (e.kind) {
+      case FinancialErrorKind.invalidFormat:
+        return _l10n.financialErrorInvalidFormat;
+      case FinancialErrorKind.invalidNumber:
+        return _l10n.financialErrorInvalidNumber;
+      case FinancialErrorKind.nonFinite:
+        return _l10n.financialErrorNonFinite;
+      case FinancialErrorKind.negativePrincipal:
+        return _l10n.financialErrorNegativePrincipal;
+      case FinancialErrorKind.taxOutOfRange:
+        return _l10n.financialErrorTaxOutOfRange;
+      case FinancialErrorKind.negativeInterest:
+        return _l10n.financialErrorNegativeInterest;
+      case FinancialErrorKind.yearsNotInteger:
+        return _l10n.financialErrorYearsNotInteger;
+      case FinancialErrorKind.negativeYears:
+        return _l10n.financialErrorNegativeYears;
+      case FinancialErrorKind.overflow:
+        return _l10n.financialErrorOverflow;
+      case FinancialErrorKind.other:
+        return _l10n.financialErrorInvalidNumber;
+    }
+  }
+
+  String _formatFinancialDisplayResult(double value) {
+    if ((value - value.roundToDouble()).abs() < 1e-9) {
+      return value.round().toString();
+    }
+    return value.toStringAsFixed(2);
+  }
+
+  String _formatFinancialSpokenAmount(double value) {
+    final fixed = value.toStringAsFixed(2);
+    final raw = fixed.endsWith('.00')
+        ? fixed.substring(0, fixed.length - 3)
+        : fixed;
+    final parts = raw.split('.');
+    final intPart = parts[0];
+    final buf = StringBuffer();
+    for (int i = 0; i < intPart.length; i++) {
+      if (i > 0 && (intPart.length - i) % 3 == 0) {
+        buf.write(' ');
+      }
+      buf.write(intPart[i]);
+    }
+    if (parts.length > 1) {
+      buf.write(_isEnglish() ? '.' : ',');
+      buf.write(parts[1]);
+    }
+    return buf.toString();
+  }
+
+  String _financialHistoryExpressionToSpeech(
+    String rawInput, {
+    required FinancialMethod method,
+  }) {
+    final methodLabel = _financialMethodLabel(method);
+    final parts = rawInput.split(';');
+    if (parts.length == 4) {
+      final k0 = _spokenForDisplay(parts[0].trim());
+      final d = _spokenForDisplay(parts[1].trim());
+      final u = _spokenForDisplay(parts[2].trim());
+      final n = _spokenForDisplay(parts[3].trim());
+      return _s(
+        '$methodLabel, vklad $k0, daň $d procent, úrok $u procent, $n let',
+        '$methodLabel, principal $k0, tax $d percent, interest $u percent, $n years',
+      );
+    }
+    return '$methodLabel, ${_expressionToSpeech(rawInput)}';
+  }
+
+  /// Panel finančního režimu přímo na hlavní obrazovce (mimo 7×4 rastr,
+  /// v běžné fokusové cestě).
+  Widget _buildFinancialPanel() {
+    final s = _responsiveScale(context);
+    final l10n = _l10n;
+    final sysFactor = MediaQuery.textScalerOf(
+      context,
+    ).scale(1.0).clamp(1.0, 1.6);
+    final textFontSize = (13.0 * s * sysFactor).clamp(12.0, 15.0);
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 8 * s, vertical: 2 * s),
+      child: MediaQuery(
+        data: MediaQuery.of(context).copyWith(textScaler: TextScaler.noScaling),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: SegmentedButton<FinancialMethod>(
+                    key: const ValueKey('financial_method_selector'),
+                    segments: [
+                      ButtonSegment<FinancialMethod>(
+                        value: FinancialMethod.simple,
+                        label: Text(
+                          l10n.financialSimpleLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: textFontSize),
+                        ),
+                      ),
+                      ButtonSegment<FinancialMethod>(
+                        value: FinancialMethod.compound,
+                        label: Text(
+                          l10n.financialCompoundLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: textFontSize),
+                        ),
+                      ),
+                    ],
+                    selected: {_selectedFinancialMethod},
+                    onSelectionChanged: (selection) {
+                      if (selection.isEmpty) return;
+                      final next = selection.first;
+                      if (next == _selectedFinancialMethod) return;
+                      setState(() {
+                        _selectedFinancialMethod = next;
+                      });
+                      final announcement = next == FinancialMethod.simple
+                          ? l10n.financialSimpleSelected
+                          : l10n.financialCompoundSelected;
+                      unawaited(
+                        announceEvent(
+                          announcement,
+                          category: SpeechCategory.actionConfirm,
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                SizedBox(width: 4 * s),
+                IconButton(
+                  key: const ValueKey('financial_wizard_button'),
+                  icon: const Icon(Icons.assistant),
+                  tooltip: 'Průvodce výpočtem',
+                  onPressed: _showFinancialWizardDialog,
+                ),
+                SizedBox(width: 4 * s),
+                IconButton(
+                  key: const ValueKey('financial_help_button'),
+                  icon: const Icon(Icons.help_outline),
+                  tooltip: l10n.financialHelpTooltip,
+                  onPressed: _showFinancialHelpDialog,
+                ),
+              ],
+            ),
+            SizedBox(height: 4 * s),
+            Text(
+              l10n.financialInputHint,
+              key: const ValueKey('financial_input_hint'),
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: (12.0 * s * sysFactor).clamp(11.0, 14.0),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildMainResultDisplay({double fitScale = 1.0}) {
     // Zlomkový náhled má přednost před globálním ResultDisplayMode, ale NEMĚNÍ
     // ho: vždy matematický text se zlomkem, návrat obnoví skutečnou větev.
@@ -10778,8 +11084,13 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         _electricianResultSpeech != null &&
         _electricianResultSpeechGeneration == _resultGeneration &&
         _lastResult != 'Error';
+    final hasStoredFinancialResult =
+        _financialResultSpeech != null &&
+        _financialResultSpeechGeneration == _resultGeneration &&
+        _lastResult != 'Error';
     final hasValidResult =
-        (_hasResult || hasStoredElectricianResult) && _lastResult != 'Error';
+        (_hasResult || hasStoredElectricianResult || hasStoredFinancialResult) &&
+        _lastResult != 'Error';
     final message = hasValidResult
         ? _currentResultSpeech()
         : _l10n.infoNoResult;
@@ -12782,6 +13093,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     String? conversionFrom,
     String? conversionTo,
     double? conversionInputValue,
+    String? financialMethod,
     bool success = true,
     String? errorMessage,
   }) {
@@ -12802,6 +13114,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           conversionFrom: conversionFrom,
           conversionTo: conversionTo,
           conversionInputValue: conversionInputValue,
+          financialMethod: financialMethod,
           success: success,
           errorMessage: errorMessage,
         ),
@@ -14104,6 +14417,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       (label: l10n.tutorialTabUnit, text: l10n.tutorialUnit),
       (label: l10n.tutorialTabTime, text: l10n.tutorialTime),
       (label: l10n.tutorialTabCurrency, text: l10n.tutorialCurrency),
+      (label: l10n.tutorialTabFinancial, text: l10n.tutorialFinancial),
     ];
     showAppDialog(
       context: context,
@@ -14198,6 +14512,155 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           ),
         ),
         actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l10n.close),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showFinancialWizardDialog() {
+    final l10n = _l10n;
+    FinancialMethod method = _selectedFinancialMethod;
+    final k0Controller = TextEditingController();
+    final dController = TextEditingController();
+    final uController = TextEditingController();
+    final nController = TextEditingController();
+    int step = 1;
+    String? errorText;
+
+    showAppDialog(
+      context: context,
+      dialogLabel: 'Financial wizard',
+      builder: (context) => StatefulBuilder(
+        builder: (context, setD) {
+          Widget content;
+          switch (step) {
+            case 1:
+              content = Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SegmentedButton<FinancialMethod>(
+                    segments: [
+                      ButtonSegment(
+                        value: FinancialMethod.simple,
+                        label: Text(l10n.financialSimpleLabel),
+                      ),
+                      ButtonSegment(
+                        value: FinancialMethod.compound,
+                        label: Text(l10n.financialCompoundLabel),
+                      ),
+                    ],
+                    selected: {method},
+                    onSelectionChanged: (s) {
+                      if (s.isEmpty) return;
+                      setD(() => method = s.first);
+                    },
+                  ),
+                ],
+              );
+              break;
+            case 2:
+              content = TextField(
+                controller: k0Controller,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(
+                    labelText: 'Počáteční vklad (K0)', errorText: errorText),
+              );
+              break;
+            case 3:
+              content = TextField(
+                controller: dController,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(
+                    labelText: 'Daň z úroku v % (d)', errorText: errorText),
+              );
+              break;
+            case 4:
+              content = TextField(
+                controller: uController,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(
+                    labelText: 'Roční úroková sazba v % (u)', errorText: errorText),
+              );
+              break;
+            default:
+              content = TextField(
+                controller: nController,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                    labelText: 'Počet celých let (n)', errorText: errorText),
+              );
+          }
+          return AlertDialog(
+            semanticLabel: 'Průvodce finančním výpočtem',
+            title: Text('Krok $step z 5'),
+            content: content,
+            actions: [
+              if (step > 1)
+                TextButton(
+                  onPressed: () => setD(() {
+                    step--;
+                    errorText = null;
+                  }),
+                  child: const Text('Zpět'),
+                ),
+              TextButton(
+                onPressed: () {
+                  if (step < 5) {
+                    setD(() {
+                      step++;
+                      errorText = null;
+                    });
+                  } else {
+                    setState(() {
+                      _selectedFinancialMethod = method;
+                      display =
+                          '${k0Controller.text};${dController.text};${uController.text};${nController.text}';
+                    });
+                    Navigator.pop(context);
+                    calculateResult();
+                  }
+                },
+                child: Text(step < 5 ? 'Další' : 'Spočítat'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  void _showFinancialHelpDialog() {
+    final l10n = _l10n;
+    showAppDialog(
+      context: context,
+      dialogLabel: l10n.financialHelpTitle,
+      builder: (context) => AlertDialog(
+        semanticLabel: l10n.financialHelpTitle,
+        insetPadding: _dialogInsetPadding(),
+        title: Semantics(header: true, child: Text(l10n.financialHelpTitle)),
+        content: SingleChildScrollView(
+          child: Text(l10n.tutorialFinancial),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              unawaited(
+                announceEvent(
+                  l10n.tutorialFinancial,
+                  category: SpeechCategory.actionConfirm,
+                  interruptCurrentSpeech: true,
+                ),
+              );
+            },
+            child: Text(_s('Přečíst', 'Read')),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: Text(l10n.close),
@@ -16051,6 +16514,25 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           '±',
           'DEL',
           '=',
+        ];
+        break;
+      case CalculatorMode.financial:
+        btns = [
+          'C',
+          'DEL',
+          ';',
+          '=',
+          '7',
+          '8',
+          '9',
+          '4',
+          '5',
+          '6',
+          '1',
+          '2',
+          '3',
+          '0',
+          '.',
         ];
         break;
     }
@@ -19570,6 +20052,15 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       _electricianResistanceType?.name;
 
   @visibleForTesting
+  FinancialMethod get selectedFinancialMethodForTest =>
+      _selectedFinancialMethod;
+
+  @visibleForTesting
+  void setFinancialMethodForTest(FinancialMethod method) {
+    setState(() => _selectedFinancialMethod = method);
+  }
+
+  @visibleForTesting
   String? get electricianPowerVariantForTest =>
       _electricianPowerCombination?.name;
 
@@ -20418,6 +20909,31 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     );
     if (conversionSpeech != null) {
       return conversionSpeech;
+    }
+
+    if (entry.mode == 'financial') {
+      final method = entry.financialMethod == FinancialMethod.simple.name
+          ? FinancialMethod.simple
+          : FinancialMethod.compound;
+      final exprSpeech = _financialHistoryExpressionToSpeech(
+        entry.originalInput ?? entry.expression,
+        method: method,
+      );
+      if (forDelete) {
+        return exprSpeech.toLowerCase();
+      }
+      if (!entry.success) {
+        return _s(
+          'Neúspěšný pokus: ${entry.errorMessage ?? ''}',
+          'Failed attempt: ${entry.errorMessage ?? ''}',
+        );
+      }
+      final resolvedDisplay = displayResult ?? _historyDisplayResult(entry);
+      final spokenResult = _spokenForDisplay(resolvedDisplay);
+      return _s(
+        '$exprSpeech, konečná částka: $spokenResult.',
+        '$exprSpeech, final amount: $spokenResult.',
+      );
     }
 
     if (forDelete) {
@@ -22050,7 +22566,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                 final double displayFlex = (totalHeight < 600) ? 1.0 : 1.2;
                 double keyboardFlex = 3.0;
                 if (_currentMode == CalculatorMode.unitConversion ||
-                    _currentMode == CalculatorMode.currency) {
+                    _currentMode == CalculatorMode.currency ||
+                    _currentMode == CalculatorMode.financial) {
                   // Panely převodů (~200 px) jsou součástí sloupce pouze
                   // v těchto dvou režimech: klávesnice ustoupí, aby displej
                   // (primární výstup) měl dost místa a sloupec nepřetekl
@@ -22373,6 +22890,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                     _buildUnitConversionPanel(),
                   if (_currentMode == CalculatorMode.currency)
                     _buildCurrencyPanel(),
+                  if (_currentMode == CalculatorMode.financial)
+                    _buildFinancialPanel(),
                   if (_currentMode == CalculatorMode.scientific)
                     _buildScientificPageToggle(),
                 ];

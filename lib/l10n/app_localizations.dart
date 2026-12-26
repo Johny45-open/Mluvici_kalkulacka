@@ -248,6 +248,12 @@ abstract class AppLocalizations {
   /// **'Currency'**
   String get tutorialTabCurrency;
 
+  /// No description provided for @tutorialTabFinancial.
+  ///
+  /// In en, this message translates to:
+  /// **'Financial'**
+  String get tutorialTabFinancial;
+
   /// No description provided for @tutorialTabStatsManagement.
   ///
   /// In en, this message translates to:
@@ -257,7 +263,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutorialIntro.
   ///
   /// In en, this message translates to:
-  /// **'Welcome to Talking Calculator.\n\nBasic controls:\n- On-screen buttons or keyboard.\n- With TalkBack/NVDA use gestures or Tab.\n- Each button announces its function.\n- Result after \'=\' / Enter is announced automatically.\n- History, Advanced functions and Accessibility in the top bar.\n\nGlobal shortcuts:\n- Enter: =  • Backspace: DEL  • Esc/Delete: C  • Ctrl+1 to Ctrl+7: switch mode  • Ctrl+, : accessibility  • Ctrl+Tab / Shift+Ctrl+Tab: next/previous mode\n\nStatistics help: See tabs Statistics and Sets & Reading for details. Quick help is also in Advanced functions via Statistics Help. Reading order of the summary is set directly in the STATS dialog with the Reading order button.'**
+  /// **'Welcome to Talking Calculator.\n\nBasic controls:\n- On-screen buttons or keyboard.\n- With TalkBack/NVDA use gestures or Tab.\n- Each button announces its function.\n- Result after \'=\' / Enter is announced automatically.\n- History, Advanced functions and Accessibility in the top bar.\n\nGlobal shortcuts:\n- Enter: =  • Backspace: DEL  • Esc/Delete: C  • Ctrl+1 to Ctrl+8: switch mode  • Ctrl+, : accessibility  • Ctrl+Tab / Shift+Ctrl+Tab: next/previous mode\n\nStatistics help: See tabs Statistics and Sets & Reading for details. Quick help is also in Advanced functions via Statistics Help. Reading order of the summary is set directly in the STATS dialog with the Reading order button.'**
   String get tutorialIntro;
 
   /// No description provided for @tutorialScreenReader.
@@ -307,6 +313,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Currency mode – rates relative to CZK.\n\nNumeric keyboard, pick From / To currency with full names right on the main screen, CONVERT or =. Buttons MANAGE RATES (edit/add/delete, CZK=1 fixed) and UPDATE RATES (online CNB, announces \"Updating…\" / \"Rates updated\" / offline error). Last update is shown. Result: \"Converted X EUR to Y USD. Result …\". Rates are persisted.'**
   String get tutorialCurrency;
+
+  /// No description provided for @tutorialFinancial.
+  ///
+  /// In en, this message translates to:
+  /// **'Financial mode – simple and compound interest.\n\nInput order on the display (separated by semicolons ;):\nK0;d;u;n\n- K0 = initial principal (non-negative)\n- d = interest tax in percent (0 to 100%)\n- u = annual interest rate in percent (non-negative)\n- n = number of whole years (non-negative integer)\n\nExample: 10000;15;5;3 (principal 10,000, tax 15%, annual interest 5%, 3 years).\n\nCalculation methods:\n- Net annual rate: r = (u / 100) × (1 - d / 100). Tax is deducted from interest each year before compounding.\n- Simple interest: Kn = K0 × (1 + n × r) → 11,275 for the example.\n- Compound interest (default): Kn = K0 × (1 + r)^n → approx. 11,329.96 for the example.\n\nKeyboard shortcuts: Ctrl+8 switches to financial mode, Ctrl+; inserts a semicolon.'**
+  String get tutorialFinancial;
 
   /// No description provided for @tutorialStatsManagement.
   ///
@@ -566,6 +578,12 @@ abstract class AppLocalizations {
   /// **'Currency'**
   String get modeCurrency;
 
+  /// No description provided for @modeFinancial.
+  ///
+  /// In en, this message translates to:
+  /// **'Financial'**
+  String get modeFinancial;
+
   /// No description provided for @modeSpeechBasic.
   ///
   /// In en, this message translates to:
@@ -607,6 +625,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'currency mode'**
   String get modeSpeechCurrency;
+
+  /// No description provided for @modeSpeechFinancial.
+  ///
+  /// In en, this message translates to:
+  /// **'financial mode'**
+  String get modeSpeechFinancial;
 
   /// No description provided for @switchedToMode.
   ///
@@ -3451,6 +3475,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Update installation failed.'**
   String get updateInstallFailed;
+
+  /// No description provided for @financialSimpleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Simple interest'**
+  String get financialSimpleLabel;
+
+  /// No description provided for @financialCompoundLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Compound interest'**
+  String get financialCompoundLabel;
+
+  /// No description provided for @financialSimpleSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Simple interest selected.'**
+  String get financialSimpleSelected;
+
+  /// No description provided for @financialCompoundSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Compound interest selected.'**
+  String get financialCompoundSelected;
+
+  /// No description provided for @financialInputHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Order: principal;tax(%);interest(%);years — e.g. 10000;15;5;3'**
+  String get financialInputHint;
+
+  /// No description provided for @financialResultSimple.
+  ///
+  /// In en, this message translates to:
+  /// **'Simple interest. Final amount is {amount}.'**
+  String financialResultSimple(String amount);
+
+  /// No description provided for @financialResultCompound.
+  ///
+  /// In en, this message translates to:
+  /// **'Compound interest. Final amount is {amount}.'**
+  String financialResultCompound(String amount);
+
+  /// No description provided for @financialErrorInvalidFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter 4 values separated by semicolons: principal;tax(%);interest(%);years.'**
+  String get financialErrorInvalidFormat;
+
+  /// No description provided for @financialErrorInvalidNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'All entered values must be valid numbers.'**
+  String get financialErrorInvalidNumber;
+
+  /// No description provided for @financialErrorNonFinite.
+  ///
+  /// In en, this message translates to:
+  /// **'Values must be finite numbers.'**
+  String get financialErrorNonFinite;
+
+  /// No description provided for @financialErrorNegativePrincipal.
+  ///
+  /// In en, this message translates to:
+  /// **'Initial principal must not be negative.'**
+  String get financialErrorNegativePrincipal;
+
+  /// No description provided for @financialErrorTaxOutOfRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Interest tax must be between 0 and 100 percent.'**
+  String get financialErrorTaxOutOfRange;
+
+  /// No description provided for @financialErrorNegativeInterest.
+  ///
+  /// In en, this message translates to:
+  /// **'Annual interest rate must not be negative.'**
+  String get financialErrorNegativeInterest;
+
+  /// No description provided for @financialErrorYearsNotInteger.
+  ///
+  /// In en, this message translates to:
+  /// **'Number of years must be a whole number.'**
+  String get financialErrorYearsNotInteger;
+
+  /// No description provided for @financialErrorNegativeYears.
+  ///
+  /// In en, this message translates to:
+  /// **'Number of years must not be negative.'**
+  String get financialErrorNegativeYears;
+
+  /// No description provided for @financialErrorOverflow.
+  ///
+  /// In en, this message translates to:
+  /// **'Result exceeds the allowed numeric range.'**
+  String get financialErrorOverflow;
+
+  /// No description provided for @financialHelpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Financial mode help'**
+  String get financialHelpTitle;
+
+  /// No description provided for @financialHelpTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Financial mode help'**
+  String get financialHelpTooltip;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

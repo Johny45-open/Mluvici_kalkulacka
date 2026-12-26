@@ -219,5 +219,21 @@ void main() {
       expect(state.displayForTest as String, ';;');
       expect(state.cursorForTest as int, 2);
     });
+
+    testWidgets('Ctrl+8 přepne do finančního režimu a Ctrl+; vloží středník', (
+      tester,
+    ) async {
+      final state = await pumpApp(tester);
+      await ctrlDigit(tester, LogicalKeyboardKey.digit8);
+      await tester.pump();
+      expect(state.currentModeForTest, CalculatorMode.financial);
+
+      state.setDisplayForTest('10000', 5);
+      await tester.pump();
+      await ctrlSemicolon(tester);
+
+      expect(state.displayForTest as String, '10000;');
+      expect(state.cursorForTest as int, 6);
+    });
   });
 }

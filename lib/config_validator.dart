@@ -1084,6 +1084,7 @@ void _validateGlobalSettings(
         'unitConversion',
         'time',
         'currency',
+        'financial',
       }.contains(dm)) {
     res.errors.add(
       ValidationIssue(

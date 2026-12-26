@@ -214,6 +214,23 @@ void main() {
       'DEL',
       '=',
     ],
+    CalculatorMode.financial: [
+      'C',
+      'DEL',
+      ';',
+      '=',
+      '7',
+      '8',
+      '9',
+      '4',
+      '5',
+      '6',
+      '1',
+      '2',
+      '3',
+      '0',
+      '.',
+    ],
   };
   const expectedScientificNum = [
     'C',
@@ -409,6 +426,7 @@ void main() {
           CalculatorMode.unitConversion,
           CalculatorMode.time,
           CalculatorMode.currency,
+          CalculatorMode.financial,
         ]) {
           await switchMode(tester, state, mode);
           final h = tester.getSize(keypadRow(0)).height;

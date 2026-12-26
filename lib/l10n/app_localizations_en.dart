@@ -87,10 +87,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tutorialTabCurrency => 'Currency';
 
   @override
+  String get tutorialTabFinancial => 'Financial';
+
+  @override
   String get tutorialTabStatsManagement => 'Sets & Reading';
 
   @override
-  String get tutorialIntro => 'Welcome to Talking Calculator.\n\nBasic controls:\n- On-screen buttons or keyboard.\n- With TalkBack/NVDA use gestures or Tab.\n- Each button announces its function.\n- Result after \'=\' / Enter is announced automatically.\n- History, Advanced functions and Accessibility in the top bar.\n\nGlobal shortcuts:\n- Enter: =  • Backspace: DEL  • Esc/Delete: C  • Ctrl+1 to Ctrl+7: switch mode  • Ctrl+, : accessibility  • Ctrl+Tab / Shift+Ctrl+Tab: next/previous mode\n\nStatistics help: See tabs Statistics and Sets & Reading for details. Quick help is also in Advanced functions via Statistics Help. Reading order of the summary is set directly in the STATS dialog with the Reading order button.';
+  String get tutorialIntro => 'Welcome to Talking Calculator.\n\nBasic controls:\n- On-screen buttons or keyboard.\n- With TalkBack/NVDA use gestures or Tab.\n- Each button announces its function.\n- Result after \'=\' / Enter is announced automatically.\n- History, Advanced functions and Accessibility in the top bar.\n\nGlobal shortcuts:\n- Enter: =  • Backspace: DEL  • Esc/Delete: C  • Ctrl+1 to Ctrl+8: switch mode  • Ctrl+, : accessibility  • Ctrl+Tab / Shift+Ctrl+Tab: next/previous mode\n\nStatistics help: See tabs Statistics and Sets & Reading for details. Quick help is also in Advanced functions via Statistics Help. Reading order of the summary is set directly in the STATS dialog with the Reading order button.';
 
   @override
   String get tutorialScreenReader => 'Screen reader mode\n\nFind it in Accessibility settings. This setting controls where the app sends its spoken announcements; it does not turn the system screen reader on or off.\n\nOptions:\n- Automatic (default): follows the detected system screen-reader state. When a screen reader is active, announcements go to it; otherwise the calculator voice is used if enabled.\n- On: sends calculator announcements to the screen reader instead of using the calculator\'s own voice for those announcements.\n- Off: speaks calculator announcements with its own voice, if enabled. The system screen reader may still read controls independently.\n\nWhat works: button names and functions can be browsed with a screen reader; the app announces entered values, results, and important changes or errors. A physical keyboard and Tab can also be used on computers.\n\nLimitations and tips: Automatic detection can vary by operating system and device. If announcements are silent or use the wrong output, select On or Off manually and check that the system screen reader or calculator voice is enabled. Gestures, speech rate, and reading detail are controlled by the screen reader itself. Moving the cursor within an expression may vary by screen reader and device.';
@@ -115,6 +118,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutorialCurrency => 'Currency mode – rates relative to CZK.\n\nNumeric keyboard, pick From / To currency with full names right on the main screen, CONVERT or =. Buttons MANAGE RATES (edit/add/delete, CZK=1 fixed) and UPDATE RATES (online CNB, announces \"Updating…\" / \"Rates updated\" / offline error). Last update is shown. Result: \"Converted X EUR to Y USD. Result …\". Rates are persisted.';
+
+  @override
+  String get tutorialFinancial => 'Financial mode – simple and compound interest.\n\nInput order on the display (separated by semicolons ;):\nK0;d;u;n\n- K0 = initial principal (non-negative)\n- d = interest tax in percent (0 to 100%)\n- u = annual interest rate in percent (non-negative)\n- n = number of whole years (non-negative integer)\n\nExample: 10000;15;5;3 (principal 10,000, tax 15%, annual interest 5%, 3 years).\n\nCalculation methods:\n- Net annual rate: r = (u / 100) × (1 - d / 100). Tax is deducted from interest each year before compounding.\n- Simple interest: Kn = K0 × (1 + n × r) → 11,275 for the example.\n- Compound interest (default): Kn = K0 × (1 + r)^n → approx. 11,329.96 for the example.\n\nKeyboard shortcuts: Ctrl+8 switches to financial mode, Ctrl+; inserts a semicolon.';
 
   @override
   String get tutorialStatsManagement => 'Managing statistics sets and reading order.\n\nSETS dialog:\n- Search by name, sort by Last used / Name / Count, filter All / No folder / specific folder, toggle Show archived.\n- Each set card has color (8) and icon (8), pinned/archived badge, value count and folder name.\n- ⋮ menu: Select, Rename, Edit fields (+units), Color & icon, Move to folder, Copy to folder, Duplicate, Pin/Unpin (pinned stay on top), Archive/Restore, Delete (with confirmation).\n- Buttons: Create new set and More (Quick create, Guided wizard, Voice creation) and Folders (New folder / Manage folders – rename/delete, folder color+icon; sets stay in No folder after deletion).\n- Creating a set: name, field count, field names and optional units (categories Length…Power). Units appear in the summary and are spoken.\n\nSTATS – Statistics summary:\n- Header with active set name and field switcher (tap cycles, announced via voice and screen reader).\n- Checkbox Read values in memory – off hides the All values in memory section and skips it in speech.\n- Sections All values in memory (sorted, with unit) and Computed statistics (table N + items in custom order).\n- Reading order button (reorder icon) opens the dedicated dialog. Previously in Accessibility settings, now directly in the summary.\n\nReading order dialog:\n- Top: Quick presets (Default / Values first / Stats first) – 1 Tab for whole group, arrows and Enter select preset and set all without arrows.\n- Middle: Reading order list – 3 items (Header / Values / Computed), 1 Tab for whole list, arrows change selection, Alt+Arrow Up/Down moves, Home/End to edges, Up/Down buttons work with mouse and as screen reader actions (Move up/down). Buttons Restore default and Play preview.\n- Bottom: List inside Computed statistics – 13 items MEAN, SUM, VAR, SD, MED, MIN, MAX, MODE, CV, WMEAN, WVAR, WSD, WCV, same 1 Tab + arrows + Alt+Arrow, synced with table.\n- Changes are saved automatically and announced via voice and screen reader (including position X of Y).\n\nAccessibility: All important announcements (save, delete, order change) go via calculator voice and screen reader (liveRegion/announce) according to Screen reader mode.';
@@ -252,6 +258,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get modeCurrency => 'Currency';
 
   @override
+  String get modeFinancial => 'Financial';
+
+  @override
   String get modeSpeechBasic => 'basic mode';
 
   @override
@@ -271,6 +280,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get modeSpeechCurrency => 'currency mode';
+
+  @override
+  String get modeSpeechFinancial => 'financial mode';
 
   @override
   String switchedToMode(Object mode) {
@@ -1857,4 +1869,62 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get updateInstallFailed => 'Update installation failed.';
+
+  @override
+  String get financialSimpleLabel => 'Simple interest';
+
+  @override
+  String get financialCompoundLabel => 'Compound interest';
+
+  @override
+  String get financialSimpleSelected => 'Simple interest selected.';
+
+  @override
+  String get financialCompoundSelected => 'Compound interest selected.';
+
+  @override
+  String get financialInputHint => 'Order: principal;tax(%);interest(%);years — e.g. 10000;15;5;3';
+
+  @override
+  String financialResultSimple(String amount) {
+    return 'Simple interest. Final amount is $amount.';
+  }
+
+  @override
+  String financialResultCompound(String amount) {
+    return 'Compound interest. Final amount is $amount.';
+  }
+
+  @override
+  String get financialErrorInvalidFormat => 'Enter 4 values separated by semicolons: principal;tax(%);interest(%);years.';
+
+  @override
+  String get financialErrorInvalidNumber => 'All entered values must be valid numbers.';
+
+  @override
+  String get financialErrorNonFinite => 'Values must be finite numbers.';
+
+  @override
+  String get financialErrorNegativePrincipal => 'Initial principal must not be negative.';
+
+  @override
+  String get financialErrorTaxOutOfRange => 'Interest tax must be between 0 and 100 percent.';
+
+  @override
+  String get financialErrorNegativeInterest => 'Annual interest rate must not be negative.';
+
+  @override
+  String get financialErrorYearsNotInteger => 'Number of years must be a whole number.';
+
+  @override
+  String get financialErrorNegativeYears => 'Number of years must not be negative.';
+
+  @override
+  String get financialErrorOverflow => 'Result exceeds the allowed numeric range.';
+
+  @override
+  String get financialHelpTitle => 'Financial mode help';
+
+  @override
+  String get financialHelpTooltip => 'Financial mode help';
 }
