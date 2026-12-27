@@ -16570,8 +16570,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         final List<Widget> cells = List<Widget>.generate(
           _kKeypadCellCount,
           (i) {
-            final b = btns[i];
-            if (b == null) {
+            if (i >= btns.length || btns[i] == null) {
               return SizedBox(
                 height: rowH,
                 child: const ExcludeFocus(
@@ -16579,7 +16578,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                 ),
               );
             }
-            return SizedBox(height: rowH, child: buttonFor(b, fitScale));
+            return SizedBox(height: rowH, child: buttonFor(btns[i]!, fitScale));
           },
         );
 
