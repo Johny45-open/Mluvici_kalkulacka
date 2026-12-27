@@ -3494,6 +3494,36 @@ abstract class AppLocalizations {
   /// **'Update installation failed.'**
   String get updateInstallFailed;
 
+  /// No description provided for @updateDownloadTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'The update download timed out. Please check your internet connection.'**
+  String get updateDownloadTimeout;
+
+  /// No description provided for @updateConnectionLost.
+  ///
+  /// In en, this message translates to:
+  /// **'The connection was lost during the update download.'**
+  String get updateConnectionLost;
+
+  /// No description provided for @updateHttpError.
+  ///
+  /// In en, this message translates to:
+  /// **'The server returned an error while downloading the update.'**
+  String get updateHttpError;
+
+  /// No description provided for @updateWriteError.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to write the update file to storage.'**
+  String get updateWriteError;
+
+  /// No description provided for @updateInvalidSize.
+  ///
+  /// In en, this message translates to:
+  /// **'The downloaded update file has an invalid size.'**
+  String get updateInvalidSize;
+
   /// No description provided for @financialSimpleLabel.
   ///
   /// In en, this message translates to:

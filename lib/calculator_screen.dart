@@ -5552,6 +5552,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     double progress = 0.0;
     String statusText = _l10n.downloadingUpdate;
     int lastAnnouncedMilestone = -1;
+    DateTime? _lastProgressUpdate;
     StateSetter? dialogSetState;
     BuildContext? progressDialogContext;
 
@@ -5626,6 +5627,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         return;
       }
 
+      statusText = _l10n.verifyingUpdate;
+      dialogSetState?.call(() {});
+
       final apkFile = await updater.downloadAndVerifyApk(
         asset: apkAsset,
         expectedSha256: expectedSha256,
@@ -5644,7 +5648,14 @@ class _CalculatorScreenState extends State<CalculatorScreen>
               );
             }
           }
-          dialogSetState?.call(() {});
+          // Throttlování překreslení dialogu: maximálně jednou za 200 ms.
+          final now = DateTime.now();
+          if (_lastProgressUpdate == null ||
+              now.difference(_lastProgressUpdate!) >=
+                  const Duration(milliseconds: 200)) {
+            _lastProgressUpdate = now;
+            dialogSetState?.call(() {});
+          }
         },
       );
 
@@ -5696,26 +5707,40 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           break;
       }
     } on AppUpdateDownloadException catch (e) {
+      debugPrint('Update download error: code=${e.code}, details=${e.details}');
       if (progressDialogContext != null &&
           Navigator.of(progressDialogContext!).canPop()) {
         Navigator.of(progressDialogContext!).pop();
       }
       if (!mounted) return;
       switch (e.code) {
-        case 'cancelled':
+        case AppUpdateErrorCode.cancelled:
           _showAccessibleSnackBar(_l10n.updateDownloadCancelled);
           break;
-        case 'checksum_mismatch':
+        case AppUpdateErrorCode.checksumMismatch:
           _showAccessibleSnackBar(_l10n.updateChecksumFailed);
           break;
-        case 'insufficient_storage':
+        case AppUpdateErrorCode.insufficientStorage:
           _showAccessibleSnackBar(_l10n.updateInsufficientStorage);
           break;
-        default:
-          _showAccessibleSnackBar(_l10n.updateNetworkError);
+        case AppUpdateErrorCode.invalidSize:
+          _showAccessibleSnackBar(_l10n.updateInvalidSize);
+          break;
+        case AppUpdateErrorCode.timeout:
+          _showAccessibleSnackBar(_l10n.updateDownloadTimeout);
+          break;
+        case AppUpdateErrorCode.connectionLost:
+          _showAccessibleSnackBar(_l10n.updateConnectionLost);
+          break;
+        case AppUpdateErrorCode.httpError:
+          _showAccessibleSnackBar(_l10n.updateHttpError);
+          break;
+        case AppUpdateErrorCode.writeError:
+          _showAccessibleSnackBar(_l10n.updateWriteError);
           break;
       }
-    } catch (_) {
+    } catch (e, st) {
+      debugPrint('Update download failed: $e\n$st');
       if (progressDialogContext != null &&
           Navigator.of(progressDialogContext!).canPop()) {
         Navigator.of(progressDialogContext!).pop();

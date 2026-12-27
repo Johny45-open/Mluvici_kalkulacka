@@ -1884,6 +1884,21 @@ class AppLocalizationsCs extends AppLocalizations {
   String get updateInstallFailed => 'Instalace aktualizace se nezdařila.';
 
   @override
+  String get updateDownloadTimeout => 'Stahování aktualizace vypršelo. Zkontrolujte připojení k internetu.';
+
+  @override
+  String get updateConnectionLost => 'Při stahování aktualizace bylo spojení ztraceno.';
+
+  @override
+  String get updateHttpError => 'Server vrátil chybu při stahování aktualizace.';
+
+  @override
+  String get updateWriteError => 'Nepodařilo se zapsat soubor aktualizace do úložiště.';
+
+  @override
+  String get updateInvalidSize => 'Stažený soubor aktualizace má neplatnou velikost.';
+
+  @override
   String get financialSimpleLabel => 'Jednoduché úročení';
 
   @override

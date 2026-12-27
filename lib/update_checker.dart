@@ -156,10 +156,12 @@ class GitHubFetchResult {
 }
 
 class GitHubReleaseChecker {
-  GitHubReleaseChecker({http.Client? client})
-    : _client = client ?? http.Client();
+  GitHubReleaseChecker({http.Client? client, Duration? checkTimeout})
+    : _client = client ?? http.Client(),
+      _checkTimeout = checkTimeout ?? const Duration(seconds: 10);
 
   final http.Client _client;
+  final Duration _checkTimeout;
 
   static Map<String, String> _headers() {
     return {
@@ -180,7 +182,7 @@ class GitHubReleaseChecker {
       );
       final response = await _client
           .get(uri, headers: _headers())
-          .timeout(const Duration(seconds: 10));
+          .timeout(_checkTimeout);
 
       if (response.statusCode != 200) {
         final snippet = response.body.length > 200
@@ -246,7 +248,7 @@ class GitHubReleaseChecker {
       });
       final response = await _client
           .get(uri, headers: _headers())
-          .timeout(const Duration(seconds: 10));
+          .timeout(_checkTimeout);
 
       if (response.statusCode != 200) {
         debugPrint(
@@ -384,7 +386,7 @@ class GitHubReleaseChecker {
     try {
       final response = await _client
           .get(Uri.parse(checksumAsset.downloadUrl), headers: _headers())
-          .timeout(const Duration(seconds: 10));
+          .timeout(_checkTimeout);
       if (response.statusCode != 200) {
         return null;
       }

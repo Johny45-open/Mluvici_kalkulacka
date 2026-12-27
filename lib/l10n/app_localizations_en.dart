@@ -1884,6 +1884,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updateInstallFailed => 'Update installation failed.';
 
   @override
+  String get updateDownloadTimeout => 'The update download timed out. Please check your internet connection.';
+
+  @override
+  String get updateConnectionLost => 'The connection was lost during the update download.';
+
+  @override
+  String get updateHttpError => 'The server returned an error while downloading the update.';
+
+  @override
+  String get updateWriteError => 'Failed to write the update file to storage.';
+
+  @override
+  String get updateInvalidSize => 'The downloaded update file has an invalid size.';
+
+  @override
   String get financialSimpleLabel => 'Simple interest';
 
   @override

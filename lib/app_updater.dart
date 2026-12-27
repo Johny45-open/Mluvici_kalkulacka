@@ -37,6 +37,32 @@ class AppUpdateDownloadException implements Exception {
   String toString() => 'AppUpdateDownloadException($code, $details)';
 }
 
+/// Timeouty pro stahování aktualizace.
+///
+/// [connect] – maximální čas pro navázání spojení a získání hlaviček odpovědi.
+/// [inactivity] – maximální nečinnost mezi datovými bloky během streamování.
+class DownloadTimeouts {
+  final Duration connect;
+  final Duration inactivity;
+
+  const DownloadTimeouts({
+    this.connect = const Duration(seconds: 30),
+    this.inactivity = const Duration(seconds: 60),
+  });
+}
+
+/// Chybové kódy aktualizačního stahování.
+abstract class AppUpdateErrorCode {
+  static const String timeout = 'timeout';
+  static const String connectionLost = 'connection_lost';
+  static const String httpError = 'http_error';
+  static const String writeError = 'write_error';
+  static const String insufficientStorage = 'insufficient_storage';
+  static const String invalidSize = 'invalid_size';
+  static const String checksumMismatch = 'checksum_mismatch';
+  static const String cancelled = 'cancelled';
+}
+
 /// Služba pro bezpečné stažení, ověření a instalaci APK aktualizace na Androidu.
 class AppUpdater {
   static const MethodChannel _channel = MethodChannel(
@@ -45,12 +71,15 @@ class AppUpdater {
 
   final http.Client _client;
   final Future<Directory> Function() _tempDirProvider;
+  final DownloadTimeouts _timeouts;
 
   AppUpdater({
     http.Client? client,
     Future<Directory> Function()? tempDirProvider,
+    DownloadTimeouts? timeouts,
   }) : _client = client ?? http.Client(),
-       _tempDirProvider = tempDirProvider ?? getTemporaryDirectory;
+       _tempDirProvider = tempDirProvider ?? getTemporaryDirectory,
+       _timeouts = timeouts ?? const DownloadTimeouts();
 
   Future<bool> canRequestPackageInstalls() async {
     if (!Platform.isAndroid) return false;
@@ -77,6 +106,9 @@ class AppUpdater {
   }
 
   /// Stáhne APK do interní cache, průběžně počítá SHA-256 a ověří integritu.
+  ///
+  /// Používá samostatné timeouty pro připojení a nečinnost streamu, automatické
+  /// opakování při dočasných chybách a povinné ověření SHA-256 i velikosti.
   Future<File> downloadAndVerifyApk({
     required GitHubReleaseAsset asset,
     required String expectedSha256,
@@ -87,7 +119,9 @@ class AppUpdater {
     if (availableBytes != null &&
         asset.size > 0 &&
         availableBytes < asset.size + 1024 * 1024) {
-      throw const AppUpdateDownloadException('insufficient_storage');
+      throw const AppUpdateDownloadException(
+        AppUpdateErrorCode.insufficientStorage,
+      );
     }
 
     final tempDir = await _tempDirProvider();
@@ -96,59 +130,216 @@ class AppUpdater {
       await targetFile.delete();
     }
 
+    final expectedHash = expectedSha256.toLowerCase();
+    int receivedBytes = 0;
+    int? totalBytes;
+    const maxAttempts = 3;
+
+    for (var attempt = 1; attempt <= maxAttempts; attempt++) {
+      final lastAttempt = attempt == maxAttempts;
+
+      File? result;
+      try {
+        result = await _downloadOnce(
+          asset: asset,
+          expectedHash: expectedHash,
+          onProgress: onProgress,
+          isCancelled: isCancelled,
+          timeouts: _timeouts,
+          startAt: receivedBytes,
+          totalBytes: totalBytes,
+          targetFile: targetFile,
+        );
+        return result;
+      } on AppUpdateDownloadException catch (e) {
+        // Netýkavé chyby – neopakovat.
+        if (e.code == AppUpdateErrorCode.cancelled ||
+            e.code == AppUpdateErrorCode.checksumMismatch ||
+            e.code == AppUpdateErrorCode.invalidSize ||
+            e.code == AppUpdateErrorCode.insufficientStorage) {
+          rethrow;
+        }
+
+        // HTTP chyba klienta (4xx) není vhodná k opakování (kromě 429).
+        if (e.code == AppUpdateErrorCode.httpError) {
+          final status = int.tryParse(e.details ?? '');
+          if (status != null && status < 500 && status != 429) {
+            rethrow;
+          }
+        }
+
+        if (lastAttempt) {
+          rethrow;
+        }
+
+        // Dočasná chyba – zkusit znovu s Range pokud je k dispozici částečný soubor.
+        try {
+          receivedBytes = await targetFile.length();
+        } catch (_) {
+          receivedBytes = 0;
+        }
+        totalBytes = null; // bude znovu zjištěno z hlaviček odpovědi
+        if (await targetFile.exists()) {
+          await targetFile.delete();
+        }
+
+        await _retryDelay(attempt);
+      } catch (e) {
+        if (lastAttempt) {
+          throw AppUpdateDownloadException(
+            AppUpdateErrorCode.connectionLost,
+            e.toString(),
+          );
+        }
+        receivedBytes = await _safeFileLength(targetFile);
+        totalBytes = null;
+        if (await targetFile.exists()) {
+          await targetFile.delete();
+        }
+        await _retryDelay(attempt);
+      }
+    }
+
+    throw const AppUpdateDownloadException(AppUpdateErrorCode.timeout);
+  }
+
+  /// Jedno pokusí o stažení a ověření APK.
+  Future<File> _downloadOnce({
+    required GitHubReleaseAsset asset,
+    required String expectedHash,
+    required void Function(double progress) onProgress,
+    bool Function()? isCancelled,
+    required DownloadTimeouts timeouts,
+    required int startAt,
+    required int? totalBytes,
+    required File targetFile,
+  }) async {
     final request = http.Request('GET', Uri.parse(asset.downloadUrl));
     request.headers['User-Agent'] = 'MluviciKalkulackaApp';
 
-    final streamedResponse = await _client
-        .send(request)
-        .timeout(const Duration(seconds: 30));
+    // Range pouze když máme částečně stažený soubor stejného assetu.
+    if (startAt > 0) {
+      request.headers['Range'] = 'bytes=$startAt-';
+    }
 
-    if (streamedResponse.statusCode != 200) {
+    http.StreamedResponse streamedResponse;
+    try {
+      streamedResponse = await _client.send(request).timeout(timeouts.connect);
+    } on TimeoutException {
+      throw const AppUpdateDownloadException(AppUpdateErrorCode.timeout);
+    } on SocketException {
+      throw const AppUpdateDownloadException(AppUpdateErrorCode.connectionLost);
+    }
+
+    if (streamedResponse.statusCode == 416) {
+      // Range not satisfiable – zahazujeme částečný soubor a začínáme od nuly.
+      if (await targetFile.exists()) {
+        await targetFile.delete();
+      }
+      throw const AppUpdateDownloadException(AppUpdateErrorCode.invalidSize);
+    }
+
+    if (streamedResponse.statusCode != 200 && streamedResponse.statusCode != 206) {
+      await streamedResponse.stream.drain();
       throw AppUpdateDownloadException(
-        'http_error',
+        AppUpdateErrorCode.httpError,
         'Status ${streamedResponse.statusCode}',
       );
     }
 
-    final totalBytes = streamedResponse.contentLength ?? asset.size;
-    var receivedBytes = 0;
-    final sink = targetFile.openWrite();
+    // Rozlišení celkové velikosti.
+    int? resolvedTotal = totalBytes;
+    if (streamedResponse.statusCode == 206) {
+      final contentRange = streamedResponse.headers['content-range'];
+      if (contentRange != null) {
+        final match = RegExp(r'bytes \d+-\d+/(\d+)').firstMatch(contentRange);
+        if (match != null) {
+          resolvedTotal = int.parse(match.group(1)!);
+        }
+      }
+      if (resolvedTotal == null && streamedResponse.contentLength != null) {
+        resolvedTotal = startAt + streamedResponse.contentLength!;
+      }
+    } else {
+      resolvedTotal = streamedResponse.contentLength ?? asset.size;
+    }
+
+    // Ověření, že velikost souhlasí s očekávanou velikostí assetu.
+    if (resolvedTotal != null && resolvedTotal > 0 && asset.size > 0 &&
+        resolvedTotal != asset.size) {
+      await streamedResponse.stream.drain();
+      throw const AppUpdateDownloadException(AppUpdateErrorCode.invalidSize);
+    }
+
+    final sink = targetFile.openWrite(
+      mode: startAt > 0 ? FileMode.append : FileMode.write,
+    );
     final hashSink = _DigestSink();
     final hasher = sha256.startChunkedConversion(hashSink);
+    var received = startAt;
 
     try {
-      await for (final chunk in streamedResponse.stream.timeout(
-        const Duration(seconds: 30),
-      )) {
+      final stream = streamedResponse.stream.timeout(timeouts.inactivity);
+      await for (final chunk in stream) {
         if (isCancelled != null && isCancelled()) {
-          throw const AppUpdateDownloadException('cancelled');
+          throw const AppUpdateDownloadException(AppUpdateErrorCode.cancelled);
         }
         sink.add(chunk);
         hasher.add(chunk);
-        receivedBytes += chunk.length;
-        if (totalBytes > 0) {
-          onProgress((receivedBytes / totalBytes).clamp(0.0, 1.0));
+        received += chunk.length;
+        if (resolvedTotal != null && resolvedTotal > 0) {
+          onProgress((received / resolvedTotal).clamp(0.0, 1.0));
         }
       }
-      await sink.flush();
+    } on TimeoutException {
+      if (isCancelled != null && isCancelled()) {
+        throw const AppUpdateDownloadException(AppUpdateErrorCode.cancelled);
+      }
+      throw const AppUpdateDownloadException(AppUpdateErrorCode.connectionLost);
+    } on SocketException {
+      throw const AppUpdateDownloadException(AppUpdateErrorCode.connectionLost);
+    } on AppUpdateDownloadException {
+      rethrow;
+    } catch (e) {
+      throw AppUpdateDownloadException(AppUpdateErrorCode.writeError,
+          e.toString());
+    } finally {
       await sink.close();
       hasher.close();
+    }
 
-      final actualHash = hashSink.digest.toString().toLowerCase();
-      if (actualHash != expectedSha256.toLowerCase()) {
-        if (await targetFile.exists()) {
-          await targetFile.delete();
-        }
-        throw const AppUpdateDownloadException('checksum_mismatch');
-      }
-
-      return targetFile;
-    } catch (e) {
-      await sink.close();
+    // Validace velikosti staženého souboru.
+    if (resolvedTotal != null && resolvedTotal > 0 && received < resolvedTotal) {
       if (await targetFile.exists()) {
         await targetFile.delete();
       }
-      rethrow;
+      throw const AppUpdateDownloadException(AppUpdateErrorCode.invalidSize);
+    }
+
+    // Povinné ověření SHA-256.
+    final actualHash = hashSink.digest.toString().toLowerCase();
+    if (actualHash != expectedHash) {
+      if (await targetFile.exists()) {
+        await targetFile.delete();
+      }
+      throw const AppUpdateDownloadException(AppUpdateErrorCode.checksumMismatch);
+    }
+
+    return targetFile;
+  }
+
+  /// Prodleva mezi pokusy (exponenciální backoff: 2 s, 4 s, 8 s).
+  static Future<void> _retryDelay(int attempt) async {
+    final delayMs = (2 * (1 << (attempt - 1))) * 1000;
+    await Future.delayed(Duration(milliseconds: delayMs));
+  }
+
+  /// Délka souboru bez vyjímky, pokud soubor neexistuje nebo není čitelný.
+  static Future<int> _safeFileLength(File file) async {
+    try {
+      return await file.length();
+    } catch (_) {
+      return 0;
     }
   }
 
