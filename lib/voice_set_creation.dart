@@ -1,5 +1,7 @@
 part of 'main.dart';
 
+enum _YesNo { yes, no, unclear }
+
 /// Řízený hlasový rozhovor, který vytvoří novou statistickou sadu:
 /// zeptá se na název sady, poté postupně na názvy polí a sadu uloží.
 /// Během celého rozhovoru fungují příkazy „zrušit" a „zopakuj".
@@ -14,6 +16,7 @@ class _VoiceSetCreationSession {
   bool _recognizerAvailable = false;
   bool listening = false;
   bool finished = false;
+  int? _listeningGeneration;
 
   String _name = '';
   final List<String> _fields = <String>[];
@@ -78,8 +81,9 @@ class _VoiceSetCreationSession {
   /// nabije jednorázovou milost aktuálního kola.
   void _hintRound() {
     final completer = _resultCompleter;
+    final gen = _listeningGeneration ?? _rounds.generation;
     _rounds.armHint(
-      _rounds.generation,
+      gen,
       pending: completer != null && !completer.isCompleted,
     );
   }
@@ -144,7 +148,7 @@ class _VoiceSetCreationSession {
     await Future<void>.delayed(const Duration(milliseconds: 250));
   }
 
-  Future<String?> _listenOnce(String prompt) async {
+  Future<String?> _listenOnce(String prompt, {bool shortAnswer = false}) async {
     // Nové kolo zneplatní časovače předchozího JEŠTĚ PŘED TTS mezerou,
     // aby opožděný hint padl do neaktivního kola a byl ignorován.
     final int generation = _rounds.beginRound();
@@ -153,14 +157,13 @@ class _VoiceSetCreationSession {
 
     final completer = Completer<String?>();
     _resultCompleter = completer;
+    _listeningGeneration = generation;
     _rounds.activate(generation);
     _setListening(true);
     try {
       await _stt!.listen(
         onResult: (result) {
           // Jediný důvěryhodný zdroj hodnoty: vlastní finální výsledek.
-          // (Cizí finále doručené do aktivního kola API nerozliší —
-          // viz audit; brány kryjí TTS-okno, duplicitu a ukončení.)
           if (!result.finalResult) return;
           if (!_rounds.acceptFinal(generation)) return;
           if (completer.isCompleted) return;
@@ -171,8 +174,10 @@ class _VoiceSetCreationSession {
           cancelOnError: true,
           listenMode: ListenMode.dictation,
           localeId: parent._isEnglish() ? 'en-US' : 'cs-CZ',
-          listenFor: const Duration(seconds: 12),
-          pauseFor: const Duration(seconds: 4),
+          listenFor:
+              shortAnswer ? const Duration(seconds: 8) : const Duration(seconds: 12),
+          pauseFor:
+              shortAnswer ? const Duration(milliseconds: 1500) : const Duration(seconds: 4),
         ),
       );
     } catch (_) {
@@ -193,6 +198,7 @@ class _VoiceSetCreationSession {
     // kola a je ignorován místo otrávení následujícího kola.
     _rounds.closeRound(generation);
     await _stopListening();
+    _listeningGeneration = null;
     _setListening(false);
     if (!mounted) return null;
     if (heard == null || heard.isEmpty) return null;
@@ -327,6 +333,7 @@ class _VoiceSetCreationSession {
         '$count. pole uloženo. Chcete přidat další pole? Řekněte ano, nebo ne.',
         'Field number $count saved. Do you want to add another field? Say yes or no.',
       ),
+      shortAnswer: true,
     );
     if (!mounted) return;
     if (_handleCancel(heard)) return;
@@ -334,12 +341,41 @@ class _VoiceSetCreationSession {
       await _retryOrAbort(_askAnotherField);
       return;
     }
-    if (_isYes(heard)) {
+    final decision = _classifyYesNo(heard);
+    if (decision == _YesNo.yes) {
       _attempts = 0;
       await _askFieldName(_fields.length);
       return;
     }
-    if (_isNo(heard)) {
+    if (decision == _YesNo.no) {
+      _attempts = 0;
+      await _finishCreation();
+      return;
+    }
+    await _askAnotherFieldClarification();
+  }
+
+  Future<void> _askAnotherFieldClarification() async {
+    final heard = await _listenOnce(
+      parent._s(
+        'Nerozuměl jsem odpovědi. Řekněte ano, nebo ne.',
+        'I did not understand the answer. Say yes or no.',
+      ),
+      shortAnswer: true,
+    );
+    if (!mounted) return;
+    if (_handleCancel(heard)) return;
+    if (heard == null) {
+      await _retryOrAbort(_askAnotherField);
+      return;
+    }
+    final decision = _classifyYesNo(heard);
+    if (decision == _YesNo.yes) {
+      _attempts = 0;
+      await _askFieldName(_fields.length);
+      return;
+    }
+    if (decision == _YesNo.no) {
       _attempts = 0;
       await _finishCreation();
       return;
@@ -403,6 +439,7 @@ class _VoiceSetCreationSession {
 
   void _abortWithMessage(String message) {
     finished = true;
+    _listeningGeneration = null;
     // Záměrné ukončení (nikoli nejednoznačná událost rozpoznávače):
     // kolo se deaktivuje a čekání se probudí přímo.
     _rounds.shutdown();
@@ -431,6 +468,7 @@ class _VoiceSetCreationSession {
 
   void dispose() {
     finished = true;
+    _listeningGeneration = null;
     _rounds.shutdown();
     _completeResult(null);
     unawaited(_stopListening());
@@ -520,6 +558,7 @@ class _VoiceSetCreationSession {
         t == 'jo' ||
         t == 'áno' ||
         t == 'ano prosím' ||
+        t == 'jasne' ||
         t == 'yes' ||
         t == 'yeah' ||
         t == 'yep' ||
@@ -529,7 +568,22 @@ class _VoiceSetCreationSession {
 
   bool _isNo(String text) {
     final t = _normalize(text);
-    return t == 'ne' || t == 'ne ne' || t == 'no' || t == 'nope' || t == 'nah';
+    return t == 'ne' ||
+        t == 'ne ne' ||
+        t == 'no' ||
+        t == 'nope' ||
+        t == 'nah' ||
+        t == 'ne diky' ||
+        t == 'ne dekuju' ||
+        t == 'uz ne' ||
+        t == 'nechci' ||
+        t == 'nic';
+  }
+
+  _YesNo _classifyYesNo(String text) {
+    if (_isYes(text)) return _YesNo.yes;
+    if (_isNo(text)) return _YesNo.no;
+    return _YesNo.unclear;
   }
 
   bool _isCancel(String text) {
