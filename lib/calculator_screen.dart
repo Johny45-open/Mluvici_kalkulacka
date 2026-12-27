@@ -1076,6 +1076,19 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   /// Jednotné přístupné oznámení: čtečka -> Semantics kanál, jinak vlastní TTS.
   /// Nikdy obojí (prevence duplicit na TalkBacku/NVDA).
   /// Tenká obálka nad [announceEvent] pro zpětnou kompatibilitu.
+  void _announceCollapsibleSectionToggle(String title, bool expanded) {
+    unawaited(
+      announceEvent(
+        _s(
+          '$title, ${expanded ? "rozbaleno" : "sbaleno"}.',
+          '$title, ${expanded ? "expanded" : "collapsed"}.',
+        ),
+        category: SpeechCategory.actionConfirm,
+        interruptCurrentSpeech: true,
+      ),
+    );
+  }
+
   void say(String message, [BuildContext? ctx]) {
     if (message.isEmpty || !mounted) return;
     unawaited(announceEvent(message, category: SpeechCategory.actionConfirm));

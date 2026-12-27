@@ -527,7 +527,9 @@ class _AdvancedFunctionsDialogState extends State<_AdvancedFunctionsDialog> {
     if (parent._currentMode == CalculatorMode.statistics) {
       sections.add(
         _CollapsibleSection(
-          title: parent._l10n.modeStatistics,
+           title: parent._l10n.modeStatistics,
+           onExpandedChanged: (title, expanded) =>
+               parent._announceCollapsibleSectionToggle(title, expanded),
           children: [
             Padding(
               padding: const EdgeInsets.all(8.0),
@@ -1198,7 +1200,9 @@ class _AdvancedFunctionsDialogState extends State<_AdvancedFunctionsDialog> {
     if (parent._currentMode == CalculatorMode.scientific) {
       sections.add(
         _CollapsibleSection(
-          title: parent._s('Rychlý přístup', 'Quick access'),
+           title: parent._s('Rychlý přístup', 'Quick access'),
+           onExpandedChanged: (title, expanded) =>
+               parent._announceCollapsibleSectionToggle(title, expanded),
           children: [
             Padding(
               padding: const EdgeInsets.all(8),
@@ -1346,10 +1350,10 @@ class _AdvancedFunctionsDialogState extends State<_AdvancedFunctionsDialog> {
                           child: Semantics(
                             container: true,
                             explicitChildNodes: true,
-                            label: parent._s(
-                              '$label, pozice $position',
-                              '$label, position $position',
-                            ),
+                             label: parent._s(
+                               '${parent._getButtonName(label)}, pozice $position',
+                               '${parent._getButtonName(label)}, position $position',
+                             ),
                             child: Row(
                               children: [
                                 Expanded(
@@ -1378,12 +1382,12 @@ class _AdvancedFunctionsDialogState extends State<_AdvancedFunctionsDialog> {
                                       () => parent._quickAccessFunctions
                                           .removeAt(index),
                                     );
-                                    await announceAndSave(
-                                      parent._s(
-                                        '$label odebráno z rychlého přístupu',
-                                        '$label removed from quick access',
-                                      ),
-                                    );
+                                     await announceAndSave(
+                                       parent._s(
+                                         '${parent._getButtonName(label)} odebráno z rychlého přístupu',
+                                         '${parent._getButtonName(label)} removed from quick access',
+                                       ),
+                                     );
                                   },
                                   icon: const Icon(Icons.remove_circle_outline),
                                 ),
@@ -1413,7 +1417,9 @@ class _AdvancedFunctionsDialogState extends State<_AdvancedFunctionsDialog> {
       );
       sections.add(
         _CollapsibleSection(
-          title: parent._l10n.sectionTrigonometry,
+           title: parent._l10n.sectionTrigonometry,
+           onExpandedChanged: (title, expanded) =>
+               parent._announceCollapsibleSectionToggle(title, expanded),
           children: [
             Padding(
               padding: const EdgeInsets.all(8.0),
@@ -1447,7 +1453,9 @@ class _AdvancedFunctionsDialogState extends State<_AdvancedFunctionsDialog> {
 
     sections.add(
       _CollapsibleSection(
-        title: parent._l10n.sectionFunctions,
+         title: parent._l10n.sectionFunctions,
+         onExpandedChanged: (title, expanded) =>
+             parent._announceCollapsibleSectionToggle(title, expanded),
         children: [
           Padding(
             padding: const EdgeInsets.all(8.0),
@@ -1500,7 +1508,9 @@ class _AdvancedFunctionsDialogState extends State<_AdvancedFunctionsDialog> {
 
     sections.add(
       _CollapsibleSection(
-        title: parent._s('Paměť', 'Memory'),
+         title: parent._s('Paměť', 'Memory'),
+         onExpandedChanged: (title, expanded) =>
+             parent._announceCollapsibleSectionToggle(title, expanded),
         children: [
           Padding(
             padding: const EdgeInsets.all(8.0),
@@ -1590,7 +1600,9 @@ class _AdvancedFunctionsDialogState extends State<_AdvancedFunctionsDialog> {
 
     sections.add(
       _CollapsibleSection(
-        title: parent._s('Periodická čísla', 'Repeating decimals'),
+         title: parent._s('Periodická čísla', 'Repeating decimals'),
+         onExpandedChanged: (title, expanded) =>
+             parent._announceCollapsibleSectionToggle(title, expanded),
         children: [
           Padding(
             padding: const EdgeInsets.all(8.0),
@@ -1686,7 +1698,9 @@ class _AdvancedFunctionsDialogState extends State<_AdvancedFunctionsDialog> {
 
     sections.add(
       _CollapsibleSection(
-        title: parent._s('Zobrazení', 'Display'),
+         title: parent._s('Zobrazení', 'Display'),
+         onExpandedChanged: (title, expanded) =>
+             parent._announceCollapsibleSectionToggle(title, expanded),
         children: [
           Padding(
             padding: const EdgeInsets.all(8.0),
@@ -3156,7 +3170,9 @@ class _AccessibilityDialogState extends State<_AccessibilityDialog> {
               ),
             ],
             _CollapsibleSection(
-              title: widget.parent._l10n.globalSettingsSection,
+               title: widget.parent._l10n.globalSettingsSection,
+               onExpandedChanged: (title, expanded) =>
+                   widget.parent._announceCollapsibleSectionToggle(title, expanded),
               children: [
                 _GlobalSettingsControls(
                   parent: widget.parent,

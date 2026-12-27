@@ -3,7 +3,12 @@ part of 'main.dart';
 class _CollapsibleSection extends StatefulWidget {
   final String title;
   final List<Widget> children;
-  const _CollapsibleSection({required this.title, required this.children});
+  final void Function(String title, bool expanded)? onExpandedChanged;
+  const _CollapsibleSection({
+    required this.title,
+    required this.children,
+    this.onExpandedChanged,
+  });
   @override
   State<_CollapsibleSection> createState() => _CollapsibleSectionState();
 }
@@ -40,6 +45,7 @@ class _CollapsibleSectionState extends State<_CollapsibleSection>
         _controller.reverse();
       }
     });
+    widget.onExpandedChanged?.call(widget.title, _isExpanded);
   }
 
   void _toggleExpanded() => _setExpanded(!_isExpanded);

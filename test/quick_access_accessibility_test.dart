@@ -390,7 +390,7 @@ void main() {
             .getSemantics(find.byKey(const ValueKey('quick_access_COS')))
             .getSemanticsData()
             .label,
-        'COS, pozice 1 z 3',
+        'Kosinus, pozice 1 z 3',
       );
     } finally {
       semantics.dispose();
@@ -420,7 +420,7 @@ void main() {
             .getSemantics(find.byKey(const ValueKey('quick_access_SIN')))
             .getSemanticsData()
             .label,
-        'SIN, pozice 2 z 3',
+        'Sinus, pozice 2 z 3',
       );
     } finally {
       semantics.dispose();
