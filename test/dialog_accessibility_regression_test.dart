@@ -1009,5 +1009,166 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+
+    testWidgets(
+      'Windows + ON: otázka vymazání historie jednou v systémových oznámeních, žádné TTS',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final announcements = captureWindowsAnnouncements();
+        final state = await pumpApp(tester, mode: ScreenReaderMode.on);
+        state.addHistoryEntryForTest(
+          CalculationHistoryEntry(expression: '2+2', numericResult: '4'),
+        );
+        announcements.clear();
+        ttsLog.clear();
+        state.showClearHistoryConfirmationForTest();
+        await tester.pumpAndSettle();
+
+        expect(
+          announcements.where(
+            (m) => m == 'Opravdu chcete smazat celou historii výpočtů?',
+          ),
+          hasLength(1),
+        );
+        expect(ttsLog, isEmpty);
+        // Samostatné oznámení nadpisu není duplicita otázky.
+        expect(announcements.any((m) => m == 'Potvrzení'), isTrue);
+        expect(
+          tester.widget<AlertDialog>(find.byType(AlertDialog)).semanticLabel,
+          'Potvrzení',
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'Android + ON: otázka vymazání historie do dialogového live regionu',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.android;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final state = await pumpApp(tester, mode: ScreenReaderMode.on);
+        state.addHistoryEntryForTest(
+          CalculationHistoryEntry(expression: '2+2', numericResult: '4'),
+        );
+        state.showClearHistoryConfirmationForTest();
+        await tester.pumpAndSettle();
+
+        final liveRegion = find.byKey(
+          const ValueKey<String>('dialog_announcement_live_region'),
+        );
+        expect(liveRegion, findsOneWidget);
+        final liveData = tester.getSemantics(liveRegion).getSemanticsData();
+        expect(
+          liveData.label,
+          'Opravdu chcete smazat celou historii výpočtů?',
+        );
+        expect(liveData.hasFlag(SemanticsFlag.isLiveRegion), isTrue);
+        expect(ttsLog, isEmpty);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'Windows + OFF: otázka vymazání historie jednou přes vlastní TTS, žádné Semantics',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final announcements = captureWindowsAnnouncements();
+        final state = await pumpApp(tester, mode: ScreenReaderMode.off);
+        state.showClearHistoryConfirmationForTest();
+        await tester.pumpAndSettle();
+
+        expect(ttsLog, hasLength(1));
+        expect(
+          ttsLog.single,
+          'Opravdu chcete smazat celou historii výpočtů?',
+        );
+        expect(announcements, isEmpty);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'AUTO + UNKNOWN: žádné předčasné oznámení přes TTS ani Semantics',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final announcements = captureWindowsAnnouncements();
+        final state = await pumpApp(
+          tester,
+          mode: ScreenReaderMode.auto,
+        );
+        state.showClearHistoryConfirmationForTest();
+        await tester.pumpAndSettle();
+
+        expect(ttsLog, isEmpty);
+        expect(announcements, isEmpty);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'Tlačítka Ano/Ne: Ano smaže historii, Ne ji zachová a zavře dialog',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final state = await pumpApp(tester, mode: ScreenReaderMode.on);
+        state.addHistoryEntryForTest(
+          CalculationHistoryEntry(expression: '2+2', numericResult: '4'),
+        );
+        expect(state.historyForTest, hasLength(1));
+        state.showClearHistoryConfirmationForTest();
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsOneWidget);
+        // Přístupný nadpis a názvy obou tlačítek.
+        expect(
+          tester.widget<AlertDialog>(find.byType(AlertDialog)).semanticLabel,
+          'Potvrzení',
+        );
+        expect(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.text('ANO, SMAZAT'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.text('NE, ZŮSTAT'),
+          ),
+          findsOneWidget,
+        );
+
+        // Ano -> historie smazána, dialog zavřen.
+        await tester.tap(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.byType(TextButton),
+          ).first,
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(state.historyForTest, isEmpty);
+
+        // Ne -> dialog zavřen, historie zachována.
+        state.addHistoryEntryForTest(
+          CalculationHistoryEntry(expression: '3+3', numericResult: '6'),
+        );
+        state.showClearHistoryConfirmationForTest();
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.byType(TextButton),
+          ).last,
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(state.historyForTest, hasLength(1));
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }

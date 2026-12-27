@@ -21206,6 +21206,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     showAppDialog(
       context: context,
       dialogLabel: _l10n.confirmationTitle,
+      announceWhenOpened: question,
       builder: (context) => AlertDialog(
         semanticLabel: _l10n.confirmationTitle,
         insetPadding: _dialogInsetPadding(),
@@ -21239,7 +21240,6 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         ],
       ),
     );
-    speak(question);
   }
 
   /// Názvy obsazených paměťových proměnných v kanonickém pořadí
