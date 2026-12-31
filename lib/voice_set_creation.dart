@@ -100,16 +100,17 @@ class _VoiceSetCreationSession {
   void _announceUnavailable() {
     finished = true;
     parent._onVoiceSessionEnded();
-    parent.speak(
-      parent._s(
-        'Hlasové rozpoznávání není dostupné nebo nebylo povoleno oprávnění k '
-            'mikrofonu. Zkontrolujte oprávnění aplikace v nastavení systému, nebo '
-            'sadu vytvořte ručně tlačítkem SETS.',
-        'Speech recognition is not available or the microphone permission was '
-            'not granted. Check the app permissions in system settings, or create '
-            'the set manually using the SETS button.',
+    unawaited(
+      _announceViaChannel(
+        parent._s(
+          'Hlasové rozpoznávání není dostupné nebo nebylo povoleno oprávnění k '
+              'mikrofonu. Zkontrolujte oprávnění aplikace v nastavení systému, nebo '
+              'sadu vytvořte ručně tlačítkem SETS.',
+          'Speech recognition is not available or the microphone permission was '
+              'not granted. Check the app permissions in system settings, or create '
+              'the set manually using the SETS button.',
+        ),
       ),
-      force: true,
     );
     if (parent.mounted) {
       parent._showAccessibleSnackBar(
@@ -118,19 +119,63 @@ class _VoiceSetCreationSession {
           'Speech recognition is not available.',
         ),
         scaffoldContext: parent.context,
+        announce: false,
       );
     }
   }
 
-  /// Přečte výzvu a počká, dokud nedoběhne syntéza řeči (s pojistným
-  /// časovým limitem), aby mikrofon nezachycoval vlastní otázky aplikace.
+  static const Duration _announcementBaseWait = Duration(milliseconds: 1000);
+  static const int _announcementMsPerChar = 90;
+  static const Duration _announcementMinWait = Duration(milliseconds: 1500);
+  static const Duration _announcementMaxWait = Duration(seconds: 20);
+
+  /// Přečte výzvu a počká, dokud není bezpečně dokončená, aby mikrofon
+  /// nezachycoval vlastní otázku aplikace. Při aktivní čtečce neexistuje
+  /// callback dokončení vyslovu, proto se použije konzervativní odhad;
+  /// při vlastním TTS zůstává completion handler a časová pojistka.
   Future<void> _speakAndWait(String text) async {
+    var sr = await parent.waitForScreenReaderDetection();
+    if (sr == null) {
+      _abortWithMessage(
+        _detectionFailedMessage(),
+        showSnackBar: true,
+        forceFallback: true,
+      );
+      return;
+    }
+
+    await _announceAndWait(text, sr);
+
+    final after = await parent.waitForScreenReaderDetection();
+    if (after == null) {
+      _abortWithMessage(
+        _detectionFailedMessage(),
+        showSnackBar: true,
+        forceFallback: true,
+      );
+      return;
+    }
+    if (after != sr) {
+      await _announceAndWait(text, after);
+    }
+  }
+
+  Future<void> _announceAndWait(String text, bool screenReader) async {
     await parent.tts.stop();
-    final willSpeak = parent.ttsEnabled;
-    if (!willSpeak) {
+    if (screenReader) {
+      await parent.announceEvent(
+        text,
+        category: SpeechCategory.actionConfirm,
+        interruptCurrentSpeech: true,
+      );
+      await _waitForAnnouncementSpeech(text);
+      return;
+    }
+    if (!parent.ttsEnabled) {
       await Future<void>.delayed(const Duration(milliseconds: 300));
       return;
     }
+
     final done = Completer<void>();
     var completed = false;
     void finish() {
@@ -142,10 +187,60 @@ class _VoiceSetCreationSession {
 
     parent.tts.setCompletionHandler(finish);
     parent.speak(text, force: true);
-    // Pojistný odhad délky promluvy pro případ, že completion handler nedorazí.
     final estimate = Duration(milliseconds: 800 + text.length * 75);
     await done.future.timeout(estimate, onTimeout: finish);
     await Future<void>.delayed(const Duration(milliseconds: 250));
+  }
+
+  Future<void> _waitForAnnouncementSpeech(String text) async {
+    final milliseconds =
+        (_announcementBaseWait.inMilliseconds +
+            text.length * _announcementMsPerChar)
+            .clamp(
+              _announcementMinWait.inMilliseconds,
+              _announcementMaxWait.inMilliseconds,
+            )
+            .toInt();
+    await Future<void>.delayed(Duration(milliseconds: milliseconds));
+  }
+
+  Future<void> _announceViaChannel(
+    String message, {
+    bool forceFallback = false,
+  }) async {
+    final bool? sr = forceFallback
+        ? null
+        : await parent.waitForScreenReaderDetection();
+    if (sr == true) {
+      await parent.tts.stop();
+      await parent.announceEvent(
+        message,
+        category: SpeechCategory.actionConfirm,
+        interruptCurrentSpeech: true,
+      );
+      return;
+    }
+    if (sr == false) {
+      await parent.speak(message, force: true);
+      return;
+    }
+    await parent.tts.stop();
+    await parent.announceEvent(
+      message,
+      category: SpeechCategory.actionConfirm,
+      interruptCurrentSpeech: true,
+      semanticsWhenUnknown: true,
+    );
+  }
+
+  String _detectionFailedMessage() {
+    return parent._s(
+      'Nepodařilo se zjistit, zda je zapnutá čtečka obrazovky. Hlasové '
+          'vytváření ukončuji. Sadu můžete vytvořit ručně tlačítkem SETS.',
+      'Could not determine whether a screen reader is active. Voice set '
+          'creation is ending. You can create the set manually using the SETS '
+          'button.',
+    );
   }
 
   Future<String?> _listenOnce(String prompt, {bool shortAnswer = false}) async {
@@ -153,7 +248,7 @@ class _VoiceSetCreationSession {
     // aby opožděný hint padl do neaktivního kola a byl ignorován.
     final int generation = _rounds.beginRound();
     await _speakAndWait(prompt);
-    if (!mounted) return null;
+    if (!mounted || finished) return null;
 
     final completer = Completer<String?>();
     _resultCompleter = completer;
@@ -409,14 +504,13 @@ class _VoiceSetCreationSession {
     finished = true;
     parent._onVoiceSessionEnded();
     final fieldsSpoken = fieldNames.join(', ');
-    parent.speak(
+    await _announceViaChannel(
       parent._s(
         'Sada $name byla vytvořena. Pole: $fieldsSpoken. Hodnoty můžete '
             'přidávat tlačítkem M plus.',
         'Set $name was created. Fields: $fieldsSpoken. You can add values '
             'using the M+ button.',
       ),
-      force: true,
     );
   }
 
@@ -437,7 +531,11 @@ class _VoiceSetCreationSession {
     );
   }
 
-  void _abortWithMessage(String message) {
+  void _abortWithMessage(
+    String message, {
+    bool showSnackBar = false,
+    bool forceFallback = false,
+  }) {
     finished = true;
     _listeningGeneration = null;
     // Záměrné ukončení (nikoli nejednoznačná událost rozpoznávače):
@@ -447,10 +545,14 @@ class _VoiceSetCreationSession {
     unawaited(_stopListening());
     listening = false;
     parent._onVoiceSessionEnded();
-    parent.speak(message, force: true);
+    unawaited(_announceViaChannel(message, forceFallback: forceFallback));
+    if (showSnackBar && parent.mounted) {
+      parent._showAccessibleSnackBar(message, announce: false);
+    }
   }
 
   Future<void> _retryOrAbort(Future<void> Function() retryAsk) async {
+    if (finished) return;
     _attempts++;
     if (_attempts >= _maxAttempts) {
       _abortWithMessage(

@@ -6358,17 +6358,39 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     }
   }
 
+  /// Zajistí, aby režim čtečky v režimu `auto` nezůstal neznámý. Při
+  /// timeoutu vrátí `null`; volající musí zvolit bezpečný fallback (nikoli
+  /// tiché pokračování ani vlastní TTS při možné čtečce).
+  Future<bool?> waitForScreenReaderDetection({
+    Duration timeout = const Duration(seconds: 2),
+  }) async {
+    if (_screenReaderMode != ScreenReaderMode.auto) {
+      return _isScreenReaderActive;
+    }
+    if (_accessibleNavigation != null) return _accessibleNavigation;
+    try {
+      await _refreshAccessibilityState().timeout(timeout);
+    } catch (_) {
+      // Zůstane UNKNOWN; volající rozhodne o bezpečném fallbacku.
+    }
+    return _accessibleNavigation;
+  }
+
   /// Centrální accessibility mechanismus (R-architektura):
   /// jedna událost → jedno oznámení právě jedním kanálem.
   /// - [isNumeric]: true = číslo/matematický zápis (číselný formatter),
   ///   false = běžná věta (větný formatter, interpunkce se nemění).
   /// - [interruptCurrentSpeech]: zda přerušit právě mluvené vlastní TTS.
   ///   NIKDY neobchází ochranu aktivní čtečky (na rozdíl od starého force).
+  /// - [semanticsWhenUnknown]: při `auto` a ještě neznámém stavu publikovat
+  ///   do Semantics místo tichého návratu. Používá se jen bezpečný fallback,
+  ///   když nelze zajistit resoluti detekce a není možné použít vlastní TTS.
   Future<void> announceEvent(
     String message, {
     required SpeechCategory category,
     bool isNumeric = false,
     bool interruptCurrentSpeech = false,
+    bool semanticsWhenUnknown = false,
   }) async {
     if (message.isEmpty || !mounted) return;
     // R6: číselná zpráva projde číselným formatterem a pak větným
@@ -6390,9 +6412,14 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       return;
     }
     // UNKNOWN (auto + nedoběhlá detekce): vlastní TTS by mohlo způsobit
-    // double-speech souběžně s čtečkou – raději mlčet (R5).
+    // double-speech souběžně s čtečkou – raději mlčet (R5), pokud volající
+    // nepovolí explicitní bezpečný Semantics fallback.
     if (_isScreenReaderActive == null &&
         _screenReaderMode == ScreenReaderMode.auto) {
+      if (semanticsWhenUnknown) {
+        _publishSemanticsAnnouncement(formatted);
+        return;
+      }
       return;
     }
     await _speakTts(formatted, interrupt: interruptCurrentSpeech);
@@ -20285,6 +20312,19 @@ class _CalculatorScreenState extends State<CalculatorScreen>
 
   @visibleForTesting
   void switchModeForTest(CalculatorMode mode) => _changeMode(mode);
+
+  /// Zahájí hlasové vytváření sady bez dialogu SETS/create-choice
+  /// (pro testy; produkční cesta přes tlačítko M + volá tutéž metodu).
+  @visibleForTesting
+  void startVoiceSetCreationForTest() => _startVoiceSetCreation();
+
+  @visibleForTesting
+  bool get voiceCreationFinishedForTest =>
+      _voiceCreationSession?.finished ?? false;
+
+  @visibleForTesting
+  bool get voiceCreationListeningForTest =>
+      _voiceCreationSession?.listening ?? false;
 
   @visibleForTesting
   void toggleScientificPageForTest() => _toggleScientificFunctionsPage();
