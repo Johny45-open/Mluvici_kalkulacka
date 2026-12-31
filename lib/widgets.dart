@@ -16,6 +16,7 @@ class _CollapsibleSection extends StatefulWidget {
 class _CollapsibleSectionState extends State<_CollapsibleSection>
     with SingleTickerProviderStateMixin {
   bool _isExpanded = false;
+  bool _showChildren = false;
   late final AnimationController _controller;
   late final CurvedAnimation _easeIn;
 
@@ -37,14 +38,30 @@ class _CollapsibleSectionState extends State<_CollapsibleSection>
 
   void _setExpanded(bool expanded) {
     if (_isExpanded == expanded) return;
-    setState(() {
-      _isExpanded = expanded;
-      if (_isExpanded) {
+    if (expanded && defaultTargetPlatform == TargetPlatform.android) {
+      setState(() {
+        _isExpanded = true;
+        _showChildren = false;
         _controller.forward();
-      } else {
-        _controller.reverse();
-      }
-    });
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _isExpanded) {
+          setState(() {
+            _showChildren = true;
+          });
+        }
+      });
+    } else {
+      setState(() {
+        _isExpanded = expanded;
+        _showChildren = expanded;
+        if (expanded) {
+          _controller.forward();
+        } else {
+          _controller.reverse();
+        }
+      });
+    }
     widget.onExpandedChanged?.call(widget.title, _isExpanded);
   }
 
@@ -113,7 +130,7 @@ class _CollapsibleSectionState extends State<_CollapsibleSection>
             duration: const Duration(milliseconds: 200),
             switchInCurve: Curves.easeIn,
             switchOutCurve: Curves.easeIn,
-            child: _isExpanded
+            child: _showChildren
                 ? Column(
                     key: const ValueKey('expanded'),
                     mainAxisSize: MainAxisSize.min,
@@ -181,7 +198,7 @@ class _CollapsibleSectionState extends State<_CollapsibleSection>
             duration: const Duration(milliseconds: 200),
             switchInCurve: Curves.easeIn,
             switchOutCurve: Curves.easeIn,
-            child: _isExpanded
+            child: _showChildren
                 ? Column(
                     key: const ValueKey('expanded'),
                     mainAxisSize: MainAxisSize.min,
@@ -252,7 +269,7 @@ class _CollapsibleSectionState extends State<_CollapsibleSection>
                 duration: const Duration(milliseconds: 200),
                 switchInCurve: Curves.easeIn,
                 switchOutCurve: Curves.easeIn,
-                child: _isExpanded
+                child: _showChildren
                     ? Column(
                         key: const ValueKey('expanded'),
                         mainAxisSize: MainAxisSize.min,
