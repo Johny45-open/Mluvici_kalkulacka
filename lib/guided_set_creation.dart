@@ -146,12 +146,7 @@ extension on _CalculatorScreenState {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Semantics(
-                    label: _s(
-                      'Jak se bude jmenovat nová sada',
-                      'What will be the name of the new set',
-                    ),
-                    child: TextField(
+                  TextField(
                       controller: nameController,
                       autofocus: true,
                       decoration: InputDecoration(
@@ -170,7 +165,6 @@ extension on _CalculatorScreenState {
                         );
                       },
                     ),
-                  ),
                   const SizedBox(height: 8),
                   Text(
                     _s(
@@ -209,15 +203,14 @@ extension on _CalculatorScreenState {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Semantics(
-                    label: _s('Počet polí 1 až 10', 'Number of fields 1 to 10'),
-                    child: TextField(
+                  TextField(
                       controller: countController,
                       keyboardType: TextInputType.text,
                       decoration: InputDecoration(
                         labelText: _s('Počet polí', 'Number of fields'),
                         hintText: _s('Např. 3 nebo tri', 'E.g. 3 or three'),
                       ),
+                      textInputAction: TextInputAction.next,
                       onChanged: (v) {
                         final parsed = _parseNumberAnswer(v);
                         if (parsed != null && parsed >= 1 && parsed <= 10) {
@@ -228,8 +221,7 @@ extension on _CalculatorScreenState {
                         }
                       },
                     ),
-                  ),
-                  const SizedBox(height: 8),
+                    const SizedBox(height: 8),
                   Wrap(
                     spacing: 6,
                     children: List.generate(10, (i) {
@@ -239,11 +231,14 @@ extension on _CalculatorScreenState {
                         label: Text('$n'),
                         selected: selected,
                         onSelected: (_) {
-                          setDialogState(() {
-                            fieldCount = n;
-                            countController.text = '$n';
-                            ensureFieldControllers();
-                          });
+setDialogState(() {
+                             fieldCount = n;
+                             countController.value = TextEditingValue(
+                               text: '$n',
+                               selection: TextSelection.collapsed(offset: '$n'.length),
+                             );
+                             ensureFieldControllers();
+                           });
                           speak(_s('Zvoleno $n polí', 'Selected $n fields'));
                         },
                       );
@@ -273,16 +268,14 @@ extension on _CalculatorScreenState {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Semantics(
-                    label: _s('Název pole ${idx + 1}', 'Field ${idx + 1} name'),
-                    child: TextField(
+                  TextField(
                       controller: controller,
                       decoration: InputDecoration(
                         labelText: '${_s('Pole', 'Field')} ${idx + 1}',
                         hintText: _s('Bez háčků a čárek', 'Without diacritics'),
                       ),
+                      textInputAction: TextInputAction.next,
                     ),
-                  ),
                   const SizedBox(height: 8),
                   Semantics(
                     label: _s('Rychlá volba názvu', 'Quick name picks'),
@@ -296,10 +289,17 @@ extension on _CalculatorScreenState {
                         return ChoiceChip(
                           label: Text(q),
                           selected: isSelected,
-                          onSelected: (_) {
-                            setDialogState(() => controller.text = q);
-                            speak(_s('Zvoleno $q', 'Selected $q'), force: true);
-                          },
+onSelected: (_) {
+                             setDialogState(() {
+                               controller.value = TextEditingValue(
+                                 text: q,
+                                 selection: TextSelection.collapsed(
+                                   offset: q.length,
+                                 ),
+                               );
+                             });
+                             speak(_s('Zvoleno $q', 'Selected $q'), force: true);
+                           },
                         );
                       }).toList(),
                     ),

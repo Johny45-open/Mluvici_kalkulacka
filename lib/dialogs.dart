@@ -2229,11 +2229,34 @@ class _CurrencyManagerDialog extends StatefulWidget {
 class _CurrencyManagerDialogState extends State<_CurrencyManagerDialog> {
   late _CalculatorScreenState parent;
   late Map<String, double> _rates;
+  final Map<String, TextEditingController> _rateControllers =
+      <String, TextEditingController>{};
+
+  TextEditingController _controllerFor(String code) {
+    return _rateControllers.putIfAbsent(
+      code,
+      () => TextEditingController(
+        text: _rates[code]!.toStringAsFixed(4).replaceAll('.', ','),
+      ),
+    );
+  }
+
   @override
   void initState() {
     super.initState();
     parent = widget.parent;
     _rates = Map<String, double>.from(parent._currencyRates);
+    for (final code in _rates.keys) {
+      _controllerFor(code);
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final c in _rateControllers.values) {
+      c.dispose();
+    }
+    super.dispose();
   }
 
   @override
@@ -2254,11 +2277,9 @@ class _CurrencyManagerDialogState extends State<_CurrencyManagerDialog> {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (sortedKeys.isEmpty) Text(parent._l10n.currencyNoRates),
-              ...sortedKeys.map((code) {
+                ...sortedKeys.map((code) {
                 final isCzk = code == 'CZK';
-                final controller = TextEditingController(
-                  text: _rates[code]!.toStringAsFixed(4).replaceAll('.', ','),
-                );
+                final controller = _controllerFor(code);
                 return Padding(
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Row(
@@ -2327,6 +2348,8 @@ class _CurrencyManagerDialogState extends State<_CurrencyManagerDialog> {
                           ),
                           icon: const Icon(Icons.delete, size: 20),
                           onPressed: () {
+                            _rateControllers[code]?.dispose();
+                            _rateControllers.remove(code);
                             setState(() => _rates.remove(code));
                             parent.speak(
                               parent._s(
@@ -2411,6 +2434,8 @@ class _CurrencyManagerDialogState extends State<_CurrencyManagerDialog> {
                         return;
                       }
                       setState(() => _rates[code] = 1.0);
+                      _controllerFor(code).text =
+                          (1.0).toStringAsFixed(4).replaceAll('.', ',');
                       parent.speak(
                         parent._s('Měna $code přidána', 'Currency $code added'),
                       );
