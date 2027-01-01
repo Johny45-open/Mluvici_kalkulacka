@@ -54,6 +54,9 @@ part 'config_contract.dart';
 part 'quick_setup_draft.dart';
 part 'config_store.dart';
 part 'dialogs/quick_setup_dialog.dart';
+part 'direct_import_contract.dart';
+part 'direct_import_service.dart';
+part 'statistics_import.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();

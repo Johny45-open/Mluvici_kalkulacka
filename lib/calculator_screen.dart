@@ -1677,6 +1677,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   final List<StatisticsSet> _statsSets = [];
   final List<StatisticsFolder> _statsFolders = [];
   int _currentStatsSetIndex = 0;
+  DirectImportService? _directImportService;
+  bool _directImportInProgress = false;
   int _selectedFieldIndex = 0;
   List<StatisticsRecord> _lastAddedBatch = [];
   bool _statsSummaryInitialized = false;
@@ -5000,6 +5002,12 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     _refreshAccessibilityState();
     _initTts();
     _initAppVersion();
+    _directImportService = DirectImportService(onImport: _handleDirectImport);
+    unawaited(
+      _directImportService!.start().catchError((Object error) {
+        debugPrint('Direct import service start failed: $error');
+      }),
+    );
     // Jednotný Quick Setup: plánování nezávislé na stats/TTS načítání,
     // aby visící I/O nemohlo zablokovat onboarding. Draft se staví až po
     // dokončení _configLoaded (globály + profily), viz _maybeShowQuickSetup.
@@ -5204,6 +5212,11 @@ class _CalculatorScreenState extends State<CalculatorScreen>
 
   @override
   void dispose() {
+    final directImportService = _directImportService;
+    _directImportService = null;
+    if (directImportService != null) {
+      unawaited(directImportService.stop());
+    }
     WidgetsBinding.instance.removeObserver(this);
     FocusManager.instance.removeListener(_handlePrimaryFocusChanged);
     _dialogAnnouncementStack.clear();
@@ -5278,6 +5291,22 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     }
     if (state == AppLifecycleState.resumed) {
       _refreshAccessibilityState();
+      final service = _directImportService;
+      if (service != null && !service.isRunning) {
+        unawaited(
+          service.start().catchError((Object error) {
+            debugPrint('Direct import service resume failed: $error');
+          }),
+        );
+      }
+    } else if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached ||
+        state == AppLifecycleState.hidden) {
+      final service = _directImportService;
+      if (service != null) {
+        unawaited(service.stop());
+      }
     }
   }
 
@@ -13390,6 +13419,228 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           interruptCurrentSpeech: true,
         ),
       );
+    }
+  }
+
+  Future<Map<String, dynamic>> _handleDirectImport(
+    Map<String, dynamic> raw,
+  ) async {
+    String requestId = '';
+    try {
+      final request = DirectImportRequest.fromJson(raw);
+      requestId = request.requestId;
+      final validation = validateContract(request.configuration);
+      if (!validation.ok) {
+        throw DirectImportException(
+          DirectImportStatus.unsupportedConfiguration,
+          validation.errors
+              .map((error) => '${error.path}: ${error.message}')
+              .join('\n'),
+        );
+      }
+      validateDirectStatisticsShape(request.statistics);
+      final parsed = parseContract(request.configuration);
+      final merged = mergeImportedStatistics(
+        existingSets: _statsSets,
+        existingFolders: _statsFolders,
+        existingCurrentIndex: _currentStatsSetIndex,
+        incoming: request.statistics,
+      );
+      final accepted = await showAppDialog<bool>(
+        context: context,
+        dialogLabel: _s(
+          'Přijetí konfigurace z počítače',
+          'Accept configuration from computer',
+        ),
+        barrierDismissible: false,
+        builder: (dialogContext) => AlertDialog(
+          semanticLabel: _s(
+            'Přijetí konfigurace z počítače',
+            'Accept configuration from computer',
+          ),
+          title: Semantics(
+            header: true,
+            child: Text(
+              _s(
+                'Přijetí konfigurace z počítače',
+                'Accept configuration from computer',
+              ),
+            ),
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _s(
+                    'Konfigurace přišla z připojeného počítače.',
+                    'Configuration arrived from a connected computer.',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  _s(
+                    'Počet profilů: ${parsed.profiles.length}',
+                    'Profile count: ${parsed.profiles.length}',
+                  ),
+                ),
+                Text(
+                  _s(
+                    'Globální nastavení budou importována.',
+                    'Global settings will be imported.',
+                  ),
+                ),
+                Text(
+                  _s(
+                    'Nových statistických sad: ${merged.addedSets}',
+                    'New statistics sets: ${merged.addedSets}',
+                  ),
+                ),
+                Text(
+                  _s(
+                    'Nových složek: ${merged.addedFolders}',
+                    'New folders: ${merged.addedFolders}',
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(_s('Odmítnout', 'Decline')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(_s('Importovat', 'Import')),
+            ),
+          ],
+        ),
+      );
+      if (accepted != true) {
+        return directImportResponse(
+          requestId: request.requestId,
+          status: DirectImportStatus.cancelled,
+          message: _s('Import byl odmítnut.', 'Import was cancelled.'),
+        );
+      }
+      if (_directImportInProgress) {
+        throw const DirectImportException(
+          DirectImportStatus.internalError,
+          'Jiný přímý import již probíhá.',
+        );
+      }
+      _directImportInProgress = true;
+      final prefs = await SharedPreferences.getInstance();
+      final prefsSnapshot = _snapshotPreferences(prefs);
+      final statsFile = await StatsStorage.file();
+      final oldStatsBytes = await statsFile.exists()
+          ? await statsFile.readAsBytes()
+          : null;
+      try {
+        await StatsStorage.save(
+          sets: merged.sets,
+          folders: merged.folders,
+          currentIndex: merged.currentIndex,
+        );
+        await _applyContract(parsed, request.configuration);
+        if (!mounted) {
+          throw StateError('Calculator screen stopped during import.');
+        }
+        setState(() {
+          _statsSets
+            ..clear()
+            ..addAll(merged.sets);
+          _statsFolders
+            ..clear()
+            ..addAll(merged.folders);
+          _currentStatsSetIndex = merged.currentIndex;
+        });
+        return directImportResponse(
+          requestId: request.requestId,
+          status: DirectImportStatus.success,
+          message: _s(
+            'Konfigurace a statistiky byly importovány.',
+            'Configuration and statistics were imported.',
+          ),
+          details: {
+            'profilesImported': parsed.profiles.length,
+            'statsSetsAdded': merged.addedSets,
+            'statsFoldersAdded': merged.addedFolders,
+          },
+        );
+      } catch (error) {
+        await _restorePreferences(prefs, prefsSnapshot);
+        await _restoreStatsFile(statsFile, oldStatsBytes);
+        await _loadGlobalSettings();
+        await _loadProfilesV2();
+        await _loadStatsData();
+        if (mounted) setState(() {});
+        rethrow;
+      } finally {
+        _directImportInProgress = false;
+      }
+    } on DirectImportException catch (error) {
+      return directImportResponse(
+        requestId: requestId,
+        status: error.status,
+        message: error.message,
+      );
+    } catch (error) {
+      return directImportResponse(
+        requestId: requestId,
+        status: DirectImportStatus.internalError,
+        message: _s(
+          'Import selhal: ${error.toString()}',
+          'Import failed: ${error.toString()}',
+        ),
+      );
+    }
+  }
+
+  Map<String, Object?> _snapshotPreferences(SharedPreferences prefs) =>
+      {for (final key in prefs.getKeys()) key: prefs.get(key)};
+
+  Future<void> _restorePreferences(
+    SharedPreferences prefs,
+    Map<String, Object?> snapshot,
+  ) async {
+    for (final key in prefs.getKeys()) {
+      if (!snapshot.containsKey(key)) await prefs.remove(key);
+    }
+    for (final entry in snapshot.entries) {
+      final key = entry.key;
+      final value = entry.value;
+      bool restored;
+      if (value == null) {
+        restored = await prefs.remove(key);
+      } else if (value is String) {
+        restored = await prefs.setString(key, value);
+      } else if (value is bool) {
+        restored = await prefs.setBool(key, value);
+      } else if (value is int) {
+        restored = await prefs.setInt(key, value);
+      } else if (value is double) {
+        restored = await prefs.setDouble(key, value);
+      } else if (value is List<String>) {
+        restored = await prefs.setStringList(key, value);
+      } else {
+        continue;
+      }
+      if (!restored) debugPrint('Preference rollback failed for $key.');
+    }
+  }
+
+  Future<void> _restoreStatsFile(File file, List<int>? bytes) async {
+    try {
+      if (bytes == null) {
+        if (await file.exists()) await file.delete();
+      } else {
+        await file.writeAsBytes(bytes, flush: true);
+      }
+    } catch (error) {
+      debugPrint('Statistics rollback failed: $error');
     }
   }
 

@@ -29,11 +29,15 @@ class StatsStorage {
   }
 
   static Future<void> _writeFileJson(Map<String, dynamic> data) async {
-    try {
-      final f = await _file();
-      final jsonStr = jsonEncode(data);
-      await f.writeAsString(jsonStr, flush: true);
-    } catch (_) {}
+    final f = await _file();
+    final temp = File('${f.path}.tmp');
+    final jsonStr = jsonEncode(data);
+    await temp.writeAsString(jsonStr, flush: true);
+    await temp.rename(f.path);
+    final verified = await f.readAsString();
+    if (jsonDecode(verified) is! Map) {
+      throw StateError('Statistical storage verification failed.');
+    }
   }
 
   static Future<
@@ -130,6 +134,8 @@ class StatsStorage {
         await prefs.remove(_prefsSetsKey);
         await prefs.remove(_prefsFoldersKey);
       }
-    } catch (_) {}
+    } catch (error) {
+      throw StateError('Statistical compatibility storage failed: $error');
+    }
   }
 }
