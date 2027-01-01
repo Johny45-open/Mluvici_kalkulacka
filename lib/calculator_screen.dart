@@ -9624,6 +9624,25 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     return (mantissa: mant, exponent: exp, negative: neg);
   }
 
+  String _formatDisplayPrecisionAnnouncement(DisplayFormat format, int count) {
+    final formatName = switch (format) {
+      DisplayFormat.fix => _s(
+        'zobrazení s pevným počtem desetinných míst',
+        'fixed decimal places display',
+      ),
+      DisplayFormat.sci => _s('vědecký zápis', 'scientific notation'),
+      DisplayFormat.eng => _s('inženýrský zápis', 'engineering notation'),
+      DisplayFormat.standard => _s('standardní zobrazení', 'standard display'),
+    };
+    final places = count == 1
+        ? _s('1 desetinné místo', '1 decimal place')
+        : _s('$count desetinných míst', '$count decimal places');
+    return _s(
+      'Nastaveno $formatName: $places',
+      '$formatName set: $places',
+    );
+  }
+
   String _formatNumber(double value) {
     if (value.isNaN || value.isInfinite) {
       return value.toString();
@@ -9635,7 +9654,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         return value.toStringAsExponential(_precision).toUpperCase();
       case DisplayFormat.eng:
         if (value == 0) {
-          return "0.00E+00";
+          return "${(0.0).toStringAsFixed(_precision)}E+00";
         }
         int engExp =
             ((math.log(value.abs()) / math.ln10).floor() / 3).floor() * 3;
@@ -14719,8 +14738,11 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                     _lastExactKey = _lastResult;
                   }
                 });
-                speak(_l10n.decimalPlacesSet(i));
-                Navigator.pop(context);
+                 announceEvent(
+                   _formatDisplayPrecisionAnnouncement(format, i),
+                   category: SpeechCategory.actionConfirm,
+                 );
+                 Navigator.pop(context);
               },
               child: Text('$i'),
             ),

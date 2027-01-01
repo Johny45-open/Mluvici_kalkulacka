@@ -1720,24 +1720,18 @@ class _AdvancedFunctionsDialogState extends State<_AdvancedFunctionsDialog> {
                     ),
                     onPressed: () {
                       // ignore: invalid_use_of_protected_member
-                      parent.setState(
-                        () => parent._displayFormat = DisplayFormat.standard,
-                      );
-                      parent.speak(
-                        parent._s(
-                          'Nastaveno standardní zobrazení',
-                          'Standard display set',
-                        ),
-                      );
-                      if (parent.mounted) {
-                        parent._showAccessibleSnackBar(
-                          parent._s(
-                            'Nastaveno standardní zobrazení',
-                            'Standard display set',
-                          ),
-                          scaffoldContext: ctx,
-                        );
-                      }
+                       parent.setState(
+                         () => parent._displayFormat = DisplayFormat.standard,
+                       );
+                       if (parent.mounted) {
+                         parent._showAccessibleSnackBar(
+                           parent._s(
+                             'Nastaveno standardní zobrazení',
+                             'Standard display set',
+                           ),
+                           scaffoldContext: ctx,
+                         );
+                       }
                     },
                     expanded: false,
                   ),
